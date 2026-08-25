@@ -1,9 +1,10 @@
 package com.Hospital.api.dto.response;
 
 import com.Hospital.api.entity.Booking;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.DoctorSchedule;
 
 import java.util.Date;
-import java.util.Optional;
 import java.util.UUID;
 
 public record BookingItemResponse(
@@ -15,13 +16,18 @@ public record BookingItemResponse(
         boolean status,
         boolean cancelled
 ) {
-    public static BookingItemResponse from (Booking booking){
+    public static BookingItemResponse from(Booking booking) {
         DoctorSchedule schedule = booking.getTimeSlot().getDoctorSchedule();
         Doctor doctor = schedule.getDoctor();
 
         return new BookingItemResponse(
                 booking.getBookingId(),
-                Optional.ofNullable(doctor)
-        )
+                doctor != null && doctor.getDepartment() != null ? doctor.getDepartment().getDepartmentName() : null,
+                doctor != null ? doctor.getFullName() : null,
+                schedule.getDate(),
+                booking.getQueueNumber(),
+                !booking.isCancelled(),
+                booking.isCancelled()
+        );
     }
 }
