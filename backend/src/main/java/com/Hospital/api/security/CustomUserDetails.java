@@ -28,9 +28,9 @@ public class CustomUserDetails implements UserDetails {
     private String secretHashPassword;
 
     @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
+    public Collection<? extends GrantedAuthority> getAuthorities(){
         String role= resolveRole(account.getStaff());
-        return List.of((GrantedAuthority) ()->"ROLE_" +role);
+        return List.of((GrantedAuthority) ()-> "ROLE_"+role);
     }
 
     private String resolveRole(Staff staff){

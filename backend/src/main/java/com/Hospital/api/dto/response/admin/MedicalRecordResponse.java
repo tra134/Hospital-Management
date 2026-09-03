@@ -1,0 +1,65 @@
+package com.Hospital.api.dto.response.admin;
+
+import com.Hospital.api.constant.MedicalExamState;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.entity.PrescriptionItem;
+import com.Hospital.api.entity.Room;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+
+public record MedicalRecordResponse(
+        String roomName,
+        String departmentName,
+        String doctorName,
+        String doctorEmail,
+        Date reExamDate,
+        DoctorScheduleRoomResponse doctorSchedule,
+        double price,
+        List<PrescriptionItemResponse> prescription,
+        String diagnosis,
+        String symptom,
+        MedicalExamState state
+) {
+    public static MedicalRecordResponse from(MedicalExaminationRecord record, List<PrescriptionItemResponse> unusedPrescriptionParam) {
+        Doctor doctor = record.getDoctorSchedule().getDoctor();
+        Room room = record.getDoctorSchedule().getRoom();
+        Prescription prescription = record.getPrescription();
+
+        return new MedicalRecordResponse(
+                Optional.ofNullable(room).map(Room::getRoomName).orElse(null),
+                Optional.ofNullable(room)
+                        .map(Room::getDepartment)
+                        .map(department -> department.getDepartmentName())
+                        .orElse(null),
+                doctor.getFullName(),
+                resolveDoctorEmail(doctor),
+                record.getReExaminationDate(),
+                new DoctorScheduleRoomResponse(record.getDoctorSchedule(), 0),
+                prescription != null ? prescription.getTotalCost() : 0,
+                resolvePrescriptionItems(prescription),
+                record.getDiagnosis(),
+                record.getSymptom(),
+                record.getState()
+        );
+    }
+
+    private static String resolveDoctorEmail(Doctor doctor) {
+        return Optional.ofNullable(doctor.getAccount())
+                .map(account -> account.getEmail())
+                .orElse("Chưa cập nhật");
+    }
+
+    private static List<PrescriptionItemResponse> resolvePrescriptionItems(Prescription prescription) {
+        if (prescription == null || prescription.getPrescriptionItems() == null) {
+            return List.of();
+        }
+        return prescription.getPrescriptionItems().stream()
+                .filter(item -> !item.isDeleted())
+                .map(PrescriptionItemResponse::new) // or ::from if you convert this DTO too
+                .toList();
+    }
+}

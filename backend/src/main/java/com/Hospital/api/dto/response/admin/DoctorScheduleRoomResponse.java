@@ -1,0 +1,68 @@
+package com.Hospital.api.dto.response.admin;
+
+import com.Hospital.api.constant.Degree;
+import com.Hospital.api.constant.Gender;
+import com.Hospital.api.constant.ScheduleSession;
+import com.Hospital.api.constant.ScheduleType;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.entity.Room;
+
+import java.util.Date;
+import java.util.Optional;
+import java.util.UUID;
+
+public record DoctorScheduleRoomResponse(
+        UUID doctorScheduleId,
+        ScheduleSession scheduleSession,
+        ScheduleType scheduleType,
+        int dayOfWeek,
+        String doctorName,
+        Gender doctorGender,
+        Degree doctorDegree,
+        double price,
+        String departmentName,
+        String serviceName,
+        String roomName,
+        String phoneNumber,
+        String identityNumber,
+        int queueNumber,
+        long numberOfBookings,
+        int slot,
+        Date date
+) {
+    public static DoctorScheduleRoomResponse from(DoctorSchedule schedule, long numberOfBookings) {
+        Doctor doctor = schedule.getDoctor();
+        MedicalService service = schedule.getMedicalService();
+        Room room = schedule.getRoom();
+
+
+        return new DoctorScheduleRoomResponse(
+                schedule.getDoctorScheduleId(),
+                schedule.getScheduleSession(),
+                schedule.getScheduleType(),
+                schedule.getDayOfWeek(),
+                doctor != null ? doctor.getFullName() : null,
+                doctor != null ? doctor.getGender() : null,
+                doctor != null ? doctor.getDegree() : null,
+                service != null ? service.getPrice() : 0,
+                resolveDepartmentName(doctor),
+                service != null ? service.getServiceName() : null,
+                room != null ? room.getRoomName() : null,
+                doctor != null ? doctor.getPhoneNumber() : null,
+                doctor != null ? doctor.getIdentityNumber() : null,
+                schedule.getQueueNumber(),
+                numberOfBookings,
+                schedule.getSlot(),
+                schedule.getDate()
+        );
+    }
+
+    private static String resolveDepartmentName(Doctor doctor) {
+        return Optional.ofNullable(doctor)
+                .map(Doctor::getDepartment)
+                .map(department -> department.getDepartmentName())
+                .orElse(null);
+    }
+}

@@ -11,12 +11,11 @@ import com.Hospital.api.dto.response.DeviceResponse;
 import com.Hospital.api.dto.response.admin.AccountResponse;
 import com.Hospital.api.dto.response.admin.FilteredAccountsResponse;
 import com.Hospital.api.entity.Account;
-import org.hibernate.annotations.Check;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.Map;
+import java.util.UUID;
 
 public interface IAccountServices {
     Account findAccount(String emailOrPhone);
@@ -27,7 +26,7 @@ public interface IAccountServices {
     boolean sendOTP(String emailOrPhone) throws FirebaseMessagingException;
     CheckTokenResponse checkToken(String token);
     Account findAccountByToken(String token);
-    FilteredAccountsResponse getPaginationFilteredAccounts(
+    FilteredAccountsResponseResponse getPaginationFilteredAccounts(
             String search,
             int page,
             int limit,
