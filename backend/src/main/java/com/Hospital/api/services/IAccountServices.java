@@ -26,13 +26,14 @@ public interface IAccountServices {
     boolean sendOTP(String emailOrPhone) throws FirebaseMessagingException;
     CheckTokenResponse checkToken(String token);
     Account findAccountByToken(String token);
-    FilteredAccountsResponseResponse getPaginationFilteredAccounts(
+    FilteredAccountsResponse getPaginationFilteredAccounts(
             String search,
             int page,
             int limit,
             List<Role> accountRole,
             List<Boolean> accountStatus
     );
+
     AccountResponse getAccountById(UUID userId);
     boolean deleteAccount(UUID userID);
     AccountResponse restoreAccount(UUID userId);

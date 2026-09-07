@@ -53,7 +53,7 @@ public class Account {
 
     // --- OTP (sensitive — never serialized) ---
     @JsonIgnore
-    private int otp;
+    private String otp;
 
     @JsonIgnore
     private int otpCount;

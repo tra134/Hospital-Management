@@ -144,8 +144,8 @@ public class AuthController {
         // Record must be created with its values.
         // No setter / no empty constructor.
         LoginRequest loginRequest = new LoginRequest(
-                request.getPhoneNumber(),
-                request.getPassword()
+                request.phoneNumber(),
+                request.password()
         );
 
         return authenticate(loginRequest);
@@ -219,7 +219,7 @@ public class AuthController {
         return success(
                 "Send OTP success",
                 accountServices.sendOTPForgetPassword(
-                        request.getPhoneNumber()
+                        request.phoneNumber()
                 )
         );
     }
@@ -290,7 +290,7 @@ public class AuthController {
         return success(
                 "Remote logout success",
                 accountServices.remoteLogout(
-                        request.getLogoutTokenId(),
+                        request.logOutTokenId(),
                         token
                 )
         );

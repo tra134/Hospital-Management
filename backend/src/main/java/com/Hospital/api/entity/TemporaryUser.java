@@ -33,7 +33,7 @@ public class TemporaryUser {
     private String phoneNumber;
 
     @JsonIgnore
-    private int otp;
+    private String otp;
 
     @JsonIgnore
     private int otpCount;

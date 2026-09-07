@@ -1,6 +1,5 @@
 package com.Hospital.api.services.impl;
 
-import com.google.firebase.messaging.FirebaseMessagingException;
 import com.Hospital.api.constant.NurseType;
 import com.Hospital.api.constant.Role;
 import com.Hospital.api.constant.RoleCommon;
@@ -12,11 +11,14 @@ import com.Hospital.api.dto.response.CheckTokenResponse;
 import com.Hospital.api.dto.response.DeviceResponse;
 import com.Hospital.api.dto.response.admin.AccountResponse;
 import com.Hospital.api.dto.response.admin.FilteredAccountsResponse;
+import com.Hospital.api.entity.*;
 import com.Hospital.api.error.AccessDeniedException;
-import com.Hospital.api.error.NotFoundException;
 import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.repository.*;
 import com.Hospital.api.security.JwtTokenProvider;
 import com.Hospital.api.services.*;
+import com.google.firebase.messaging.FirebaseMessagingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -27,22 +29,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.Hospital.api.entity.*;
-import com.Hospital.api.repository.*;
-
-
-
 import java.util.*;
 
-import static com.Hospital.api.constant.Role.*;
+import static com.Hospital.api.constant.Role.PATIENT;
 
 @Service
 @RequiredArgsConstructor
-public class
-AccountServicesImpl implements IAccountServices {
-
-    @Value("${settings.fcm.token}")
-    private String fcmToken;
+public class AccountServicesImpl implements IAccountServices {
 
     private final AccountRepository accountRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
@@ -57,6 +50,8 @@ AccountServicesImpl implements IAccountServices {
     private final JwtTokenProvider tokenProvider;
     private final IDeviceServices deviceServices;
     private final ICloudinaryServices cloudinaryServices;
+    @Value("${settings.fcm.token}")
+    private String fcmToken;
 
     @Override
     public Account findAccount(String emailOrPhone) {
@@ -82,13 +77,10 @@ AccountServicesImpl implements IAccountServices {
         if (account == null) {
             return false;
         }
-
-        try {
-            int otpNumber = Integer.parseInt(otp);
-            return otpServices.verifyOTP(account, otpNumber);
-        } catch (NumberFormatException e) {
+        if (otp == null || otp.isBlank()) {
             return false;
         }
+        return otpServices.verifyOTP(account, otp);
     }
 
     @Override
@@ -110,7 +102,7 @@ AccountServicesImpl implements IAccountServices {
         TemporaryUser temporaryUser = new TemporaryUser();
         temporaryUser.setPhoneNumber(emailOrPhone);
 
-        int otp = otpServices.generateOTP(temporaryUser);
+        String otp = otpServices.generateOTP(temporaryUser);
         Map<String, String> data = new HashMap<>();
         data.put("phoneNumber", emailOrPhone);
         data.put("message", "Mã xác nhận của bạn là: " + otp);
@@ -128,7 +120,6 @@ AccountServicesImpl implements IAccountServices {
     @Override
     @Transactional
     public Account register(RegisterRequest request) {
-        // Updated to use record accessors: .phoneNumber(), .otp(), .password(), .fullName()
         Account account = findAccount(request.phoneNumber());
         if (account != null) {
             throw new BadRequestException("Account already exist");
@@ -137,10 +128,8 @@ AccountServicesImpl implements IAccountServices {
         TemporaryUser user = temporaryUserRepository.findTemporaryUserByPhoneNumber(request.phoneNumber())
                 .orElseThrow(() -> new BadRequestException("Invalid request"));
 
-        int otp;
-        try {
-            otp = Integer.parseInt(request.otp());
-        } catch (Exception e) {
+        String otp = request.otp();
+        if (otp == null || otp.isBlank()) {
             throw new BadRequestException("OTP is not valid");
         }
 
@@ -166,7 +155,7 @@ AccountServicesImpl implements IAccountServices {
             return false;
         }
 
-        int otp = otpServices.generateOTP(account);
+        String otp = otpServices.generateOTP(account);
 
         if (emailOrPhone.contains("@")) {
             boolean result = graphServices.sendEmail(
@@ -276,13 +265,16 @@ AccountServicesImpl implements IAccountServices {
         try {
             if (phone.contains("@")) {
                 Account account = accountRepository.findAccountByEmailAndDeletedIsFalse(phone);
-                return String.valueOf(account.getOtp());
+                return account.getOtp();
             }
             Account account = accountRepository.findUserByPhoneNumber(phone);
-            return String.valueOf(account.getOtp());
+            return account.getOtp();
         } catch (Exception e) {
             Optional<TemporaryUser> temporaryUser = temporaryUserRepository.findTemporaryUserByPhoneNumber(phone);
-            return temporaryUser.map(user -> String.valueOf(user.getOtp())).orElse("Not found");
+            return temporaryUser
+                    .map(TemporaryUser::getOtp)
+                    .map(String::valueOf)
+                    .orElse("Not Found");
         }
     }
 
@@ -336,7 +328,7 @@ AccountServicesImpl implements IAccountServices {
         }
 
         List<AccountResponse> response = accounts.getContent().stream()
-                .map(AccountResponse::new)
+                .map(AccountResponse::from)
                 .toList();
 
         return FilteredAccountsResponse.builder()
@@ -350,7 +342,7 @@ AccountServicesImpl implements IAccountServices {
     @Override
     public AccountResponse getAccountById(UUID userId) {
         return accountRepository.findById(userId)
-                .map(AccountResponse::new)
+                .map(AccountResponse::from)
                 .orElseThrow(() -> new NotFoundException("Account not found"));
     }
 
@@ -419,7 +411,7 @@ AccountServicesImpl implements IAccountServices {
             });
         }
 
-        return new AccountResponse(accountRepository.save(account));
+        return AccountResponse.from(accountRepository.save(account));
     }
 
     @Override
@@ -429,7 +421,7 @@ AccountServicesImpl implements IAccountServices {
             throw new NotFoundException("Account not found: " + phoneNumber);
         }
 
-        int otp = otpServices.generateOTP(account);
+        String otp = otpServices.generateOTP(account);
 
         Map<String, String> data = new HashMap<>();
         data.put("phoneNumber", phoneNumber);
@@ -448,10 +440,8 @@ AccountServicesImpl implements IAccountServices {
     public boolean verifyForgetPassword(ForgetPasswordDataRequest request) {
         Account account = findAccount(request.phoneNumber());
 
-        int otp;
-        try {
-            otp = Integer.parseInt(request.otp());
-        } catch (Exception e) {
+        String otp = request.otp();
+        if (otp == null || otp.isBlank()) {
             throw new BadRequestException("OTP is not valid");
         }
 

@@ -38,7 +38,7 @@ public record MedicalRecordResponse(
                 doctor.getFullName(),
                 resolveDoctorEmail(doctor),
                 record.getReExaminationDate(),
-                new DoctorScheduleRoomResponse(record.getDoctorSchedule(), 0),
+                DoctorScheduleRoomResponse.from(record.getDoctorSchedule(), 0),
                 prescription != null ? prescription.getTotalCost() : 0,
                 resolvePrescriptionItems(prescription),
                 record.getDiagnosis(),
@@ -59,7 +59,7 @@ public record MedicalRecordResponse(
         }
         return prescription.getPrescriptionItems().stream()
                 .filter(item -> !item.isDeleted())
-                .map(PrescriptionItemResponse::new) // or ::from if you convert this DTO too
+                .map(PrescriptionItemResponse::from) //Take each PrescriptionItem and convert it into a PrescriptionItemResponse.
                 .toList();
     }
 }
