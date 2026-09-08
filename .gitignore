@@ -85,6 +85,9 @@ yarn-error.log*
 ### Firebase ###
 **/firebase-service-account.json
 
+### Backend Resources ###
+backend/src/main/resources/
+
 ### Kubernetes ###
 *.pem
 *.key
