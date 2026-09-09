@@ -1,0 +1,124 @@
+// =============================================================================
+// auth-stress-test.js — Scalability / Stress Test
+//
+// Purpose: Find the breaking point of the auth system by gradually increasing
+//          virtual users beyond expected capacity.
+//
+// Scenario:阶梯式 ramp from 10 → 50 → 100 → 150 → 200 VUs, each level held
+//          for 30s. Identifies at what point latency degrades or errors spike.
+//
+// Run:  k6 run --out json=results/auth-stress.json k6/auth-stress-test.js
+// =============================================================================
+
+import { sleep, group, check } from 'k6';
+import http from 'k6/http';
+import {
+  loginWithPassword, logout, checkToken, checkInfo,
+  extractToken, assertStatus,
+  loginSuccess, loginFail,
+  loginDuration, logoutDuration, tokenCheckDuration,
+  setupAccount,
+} from './helpers.js';
+
+// ── Options ───────────────────────────────────────────────────────────
+export const options = {
+  stages: [
+    { duration: '30s', target: 10 },   // baseline
+    { duration: '30s', target: 50 },   // moderate load
+    { duration: '30s', target: 100 },  // heavy load
+    { duration: '30s', target: 150 },  // stress
+    { duration: '30s', target: 200 },  // extreme stress
+    { duration: '30s', target: 0 },    // cool down
+  ],
+  thresholds: {
+    http_req_duration: ['p(95)<2000', 'p(99)<5000'],
+    http_req_failed:   ['rate<0.10'],
+  },
+};
+
+// ── Setup ─────────────────────────────────────────────────────────────
+let account;
+
+export function setup() {
+  account = setupAccount('920');
+  return { phone: account.phone, password: account.password };
+}
+
+// ── Main ──────────────────────────────────────────────────────────────
+export default function (data) {
+  group('Auth Stress Test', () => {
+    // ── Login ──
+    const t0 = Date.now();
+    const loginRes = loginWithPassword(data.phone, data.password);
+    loginDuration.add(Date.now() - t0);
+
+    if (assertStatus(loginRes, 200, 'login-stress')) {
+      loginSuccess.add(1);
+    } else {
+      loginFail.add(1);
+      return; // can't continue without token
+    }
+
+    const token = extractToken(loginRes);
+    if (!token) return;
+
+    sleep(0.5);
+
+    // ── Check Token ──
+    const t1 = Date.now();
+    const tokenRes = checkToken(token);
+    tokenCheckDuration.add(Date.now() - t1);
+    assertStatus(tokenRes, 200, 'check-token-stress');
+
+    // ── Check Info ──
+    const infoRes = checkInfo(token);
+    assertStatus(infoRes, 200, 'check-info-stress');
+
+    // ── Logout ──
+    const t2 = Date.now();
+    const logoutRes = logout(token);
+    logoutDuration.add(Date.now() - t2);
+    assertStatus(logoutRes, 200, 'logout-stress');
+
+    sleep(0.3);
+  });
+}
+
+// ── Summary ───────────────────────────────────────────────────────────
+export function handleSummary(data) {
+  return {
+    stdout: textSummary(data),
+    'results/auth-stress-summary.json': JSON.stringify(data, null, 2),
+  };
+}
+
+function textSummary(data) {
+  const m = data.metrics;
+  const lines = [
+    '',
+    '═══════════════════════════════════════════════',
+    '  AUTH STRESS TEST — RESULTS',
+    '═══════════════════════════════════════════════',
+    '',
+    `  Iterations:         ${m.http_reqs?.values?.count || 0}`,
+    `  HTTP failures:      ${((m.http_req_failed?.values?.rate || 0) * 100).toFixed(2)}%`,
+    '',
+    '  ── Latency ──',
+    `  Avg:                ${(m.http_req_duration?.values?.avg || 0).toFixed(1)} ms`,
+    `  p50:                ${(m.http_req_duration?.values?.med || 0).toFixed(1)} ms`,
+    `  p95:                ${(m.http_req_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  p99:                ${(m.http_req_duration?.values?.['p(99)'] || 0).toFixed(1)} ms`,
+    `  Max:                ${(m.http_req_duration?.values?.max || 0).toFixed(1)} ms`,
+    '',
+    '  ── Custom Metrics ──',
+    `  Login p95:          ${(m.login_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Logout p95:         ${(m.logout_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Token check p95:    ${(m.token_check_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Login successes:    ${m.login_success?.values?.count || 0}`,
+    `  Login failures:     ${m.login_fail?.values?.count || 0}`,
+    '',
+    '═══════════════════════════════════════════════',
+    '',
+  ];
+  return lines.join('\n');
+}
