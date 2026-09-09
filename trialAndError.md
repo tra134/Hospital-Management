@@ -424,3 +424,33 @@ Also staged the newly trackable files:
 - `backend/src/main/resources/db/migration/V3__add_idempotency_key_table.sql`
 
 **Files changed:** `.gitignore`, `backend/src/main/resources/*` (newly tracked)
+
+---
+
+### Issue 15 — Test assumes pre-existing account; fails on fresh CI database ✅ FIXED
+
+**Symptom:** Test Group 2 (Registration Flow) fails in CI:
+```
+FAIL 2.2 forget-password (existing account) - expected=200 got=404
+  Body: {"success":false,"message":"Account not found: 0987654321",...}
+FAIL 2.3 reset password to known value - expected=200 got=400
+FAIL 2.4 login-password - expected=200 got=401
+FATAL: No token obtained. Aborting.
+```
+
+**Root cause:** The test script assumed a specific account (`0987654321`) already existed
+in the database from a previous manual run. In CI, the PostgreSQL service starts with
+a fresh empty database — no accounts exist. When test 2.2 calls `forget-password`
+for `0987654321`, the backend returns 404 because the account doesn't exist.
+
+**Fix:** Added a SEED section at the top of the test script that:
+1. Calls `POST /api/auth/check-account-exist` to check if the account exists
+2. If the account is missing (`data: false`), the endpoint already creates a
+   `TemporaryUser` with an OTP (even with Firebase disabled, the OTP is stored in DB)
+3. Retrieves the OTP via `GET /api/auth/otp-test?phone=0987654321`
+4. Registers the account via `POST /api/auth/register` with the retrieved OTP
+
+Also fixed the cleanup section to work in CI (no Docker) by falling back to `psql`
+directly when `docker exec hospital-db` is unavailable.
+
+**Files changed:** `test/unit_test/test_auth_api.sh`

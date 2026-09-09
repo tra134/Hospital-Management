@@ -89,7 +89,47 @@ echo -e "${GREEN}Server is running.${NC}"
 # Generate unique test phone numbers
 TEST_PHONE_REG="0900$(date +%s | tail -c 7)"
 TEST_PHONE_EXIST="0987654321"
+TEST_EXIST_PASS="TestPass@123"
 CLEANUP_PHONES+=("$TEST_PHONE_REG")
+CLEANUP_PHONES+=("$TEST_PHONE_EXIST")
+
+# =============================================================================
+# SEED: Create test account for fresh CI databases
+# =============================================================================
+echo ""
+echo -e "${YELLOW}=== SEED: Creating test account $TEST_PHONE_EXIST ===${NC}"
+
+# Check if account already exists (local dev may have it)
+SEED_CHECK=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/check-account-exist" \
+    -H "Content-Type: application/json" \
+    -d "{\"emailOrPhoneNumber\":\"$TEST_PHONE_EXIST\"}")
+SEED_STATUS=$(echo "$SEED_CHECK" | tail -1)
+SEED_BODY=$(echo "$SEED_CHECK" | sed '$d')
+
+# response has "data":false when account is MISSING, "data":true when account EXISTS
+SEED_EXISTS=$(echo "$SEED_BODY" | python3 -c "import sys,json; d=json.load(sys.stdin).get('data',''); print(d)" 2>/dev/null)
+
+if [ "$SEED_EXISTS" = "False" ] || [ "$SEED_EXISTS" = "false" ]; then
+    echo "  Account does not exist. Registering..."
+    # check-account-exist already created TemporaryUser + OTP
+    sleep 1
+    SEED_OTP=$(curl -s "$BASE_URL/otp-test?phone=$TEST_PHONE_EXIST" | python3 -c "import sys,json; print(json.load(sys.stdin)['data'])" 2>/dev/null)
+    echo "  Registration OTP: $SEED_OTP"
+
+    SEED_REG=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/register" \
+        -H "Content-Type: application/json" \
+        -d "{\"phoneNumber\":\"$TEST_PHONE_EXIST\",\"fullName\":\"Test User\",\"password\":\"$TEST_EXIST_PASS\",\"otp\":\"$SEED_OTP\"}")
+    SEED_REG_STATUS=$(echo "$SEED_REG" | tail -1)
+    echo "  Register response: HTTP $SEED_REG_STATUS"
+    if [ "$SEED_REG_STATUS" = "200" ]; then
+        echo -e "  ${GREEN}Test account created successfully.${NC}"
+    else
+        echo -e "  ${RED}WARNING: Account creation returned $SEED_REG_STATUS — tests may fail.${NC}"
+        echo "  Body: $(echo "$SEED_REG" | sed '$d')"
+    fi
+else
+    echo -e "  ${GREEN}Account already exists. Skipping seed.${NC}"
+fi
 
 # =============================================================================
 # TEST GROUP 1: Public Endpoints (No Auth Required)
@@ -146,15 +186,9 @@ STATUS=$(echo "$RESP" | tail -1)
 BODY=$(echo "$RESP" | sed '$d')
 assert_eq "2.1 register (bad OTP, expect 400)" "400" "$STATUS" "$BODY"
 
-# 2.3: Forget password to generate OTP, then register via the OTP
-# Actually, forget-password requires existing account. We need a different approach.
-# The only way to register a NEW account is: the backend must generate an OTP somehow.
-# Since Firebase is disabled, we can't send OTPs. The otp-test endpoint only reads existing ones.
-# So we rely on the DB having an OTP for our test phone from a previous manual session,
-# OR we register with the phone that already has an OTP.
-
-# Strategy: Use the existing account (0987654321) which was last set to password ResetPass@789.
-# First, let's reset it to a known password using forget-password flow.
+# 2.3: Use forget-password flow to reset the seeded account to a known password.
+# The account was seeded with TEST_EXIST_PASS, but we reset it anyway to ensure
+# we know the exact password for login tests.
 RESP=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/forget-password" \
     -H "Content-Type: application/json" \
     -d "{\"phoneNumber\":\"$TEST_PHONE_EXIST\"}")
@@ -379,9 +413,16 @@ assert_eq "7.4 caller token after remote-logout-all (by design)" "200" "$STATUS"
 echo ""
 echo -e "${YELLOW}=== Cleanup ===${NC}"
 for phone in "${CLEANUP_PHONES[@]}"; do
-    docker exec hospital-db psql -U postgres -d hospital_management \
-        -c "DELETE FROM account WHERE phone_number='$phone';" 2>/dev/null
-    echo "  Deleted test account: $phone"
+    # Try local Docker first, fall back to psql via localhost
+    if docker exec hospital-db psql -U postgres -d hospital_management \
+        -c "DELETE FROM account WHERE phone_number='$phone';" 2>/dev/null; then
+        echo "  Deleted test account: $phone (via docker)"
+    elif PGPASSWORD=postgres psql -h localhost -U postgres -d hospital_management \
+        -c "DELETE FROM account WHERE phone_number='$phone';" 2>/dev/null; then
+        echo "  Deleted test account: $phone (via psql)"
+    else
+        echo "  Could not delete test account: $phone (DB cleanup skipped)"
+    fi
 done
 
 # =============================================================================
