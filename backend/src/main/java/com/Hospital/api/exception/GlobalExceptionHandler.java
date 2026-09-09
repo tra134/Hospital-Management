@@ -1,0 +1,92 @@
+package com.Hospital.api.exception;
+
+import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.error.AccessDeniedException;
+import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.error.NotFoundException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.Map;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<GeneralResponse> handleBadRequest(BadRequestException ex) {
+        log.warn("Bad request: {}", ex.getMessage());
+        return ResponseEntity.badRequest()
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .data(Map.of("errorCode", ex.getErrorCode()))
+                        .statusCode(400)
+                        .build());
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<GeneralResponse> handleNotFound(NotFoundException ex) {
+        log.warn("Not found: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .statusCode(404)
+                        .build());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<GeneralResponse> handleAccessDenied(AccessDeniedException ex) {
+        log.warn("Access denied: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .statusCode(403)
+                        .build());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<GeneralResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
+        String message = "Invalid request body";
+        Throwable cause = ex.getMostSpecificCause();
+        if (cause != null && cause.getMessage() != null) {
+            message = cause.getMessage();
+        }
+        log.warn("Bad request body: {}", message);
+        return ResponseEntity.badRequest()
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(message)
+                        .statusCode(400)
+                        .build());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<GeneralResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        log.warn("Illegal argument: {}", ex.getMessage());
+        return ResponseEntity.badRequest()
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .statusCode(400)
+                        .build());
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<GeneralResponse> handleGeneral(Exception ex) {
+        log.error("Unhandled exception: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message("Internal server error: " + ex.getMessage())
+                        .statusCode(500)
+                        .build());
+    }
+}

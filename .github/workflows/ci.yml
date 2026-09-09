@@ -1,0 +1,69 @@
+name: CI - Build & API Tests
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hospital_management
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build backend
+        run: ./mvnw clean compile -q
+        working-directory: backend
+
+      - name: Start Spring Boot app
+        run: |
+          ./mvnw spring-boot:run > /tmp/spring-boot.log 2>&1 &
+          echo "Waiting for server to start..."
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/auth/otp-test?phone=000 2>/dev/null | grep -q "200"; then
+              echo "Server is ready!"
+              break
+            fi
+            if [ $i -eq 60 ]; then
+              echo "Server failed to start. Logs:"
+              cat /tmp/spring-boot.log
+              exit 1
+            fi
+            sleep 2
+          done
+        working-directory: backend
+
+      - name: Run API tests
+        run: bash test/unit_test/test_auth_api.sh
+
+      - name: Upload test logs on failure
+        if: failure()
+        run: |
+          echo "=== Spring Boot Logs ==="
+          cat /tmp/spring-boot.log || true
+        working-directory: backend

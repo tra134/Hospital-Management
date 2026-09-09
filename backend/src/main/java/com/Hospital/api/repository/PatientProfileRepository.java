@@ -31,10 +31,10 @@ public interface PatientProfileRepository extends JpaRepository<PatientProfile, 
     // TODO: rewrite for Postgres — FREETEXTTABLE is SQL Server-only and will fail on Supabase.
     // Needs Postgres full-text search (to_tsvector/to_tsquery + ts_rank), which likely requires
     // a GIN index migration on patient_profile.full_name. See conversation notes before implementing.
-    List<PatientProfile> findPatientProfilesByInfo(
-            String fullName,
-            int dateOfBirth,
-            int provinceId,
-            Gender gender
-    );
+    // List<PatientProfile> findPatientProfilesByInfo(
+    //         String fullName,
+    //         int dateOfBirth,
+    //         int provinceId,
+    //         Gender gender
+    // );
 }

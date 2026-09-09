@@ -6,6 +6,7 @@ import com.Hospital.api.dto.response.CheckTokenResponse;
 import com.Hospital.api.dto.response.GeneralResponse;
 import com.Hospital.api.entity.Account;
 import com.Hospital.api.security.CustomUserDetails;
+import com.Hospital.api.security.CustomUserDetailsService;
 import com.Hospital.api.security.JwtTokenProvider;
 import com.Hospital.api.services.IAccountServices;
 import com.Hospital.api.services.IDeviceServices;
@@ -16,7 +17,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -32,6 +32,7 @@ public class AuthController {
     private final JwtTokenProvider jwtTokenProvider;
     private final IAccountServices accountServices;
     private final IDeviceServices deviceServices;
+    private final CustomUserDetailsService userDetailsService;
     @Value("${security.secret.password}")
     private String secretPassword;
 
@@ -39,12 +40,14 @@ public class AuthController {
             AuthenticationManager authenticationManager,
             JwtTokenProvider jwtTokenProvider,
             IDeviceServices deviceServices,
-            IAccountServices accountServices
+            IAccountServices accountServices,
+            CustomUserDetailsService userDetailsService
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenProvider = jwtTokenProvider;
         this.accountServices = accountServices;
         this.deviceServices = deviceServices;
+        this.userDetailsService = userDetailsService;
     }
 
     @PostMapping("/login-password")
@@ -81,17 +84,17 @@ public class AuthController {
 
     private ResponseEntity<GeneralResponse> authenticate(LoginRequest loginRequest) {
 
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        loginRequest.emailOrPhoneNumber(),
-                        secretPassword
-                )
-        );
-
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-
         CustomUserDetails userDetails =
-                (CustomUserDetails) authentication.getPrincipal();
+                (CustomUserDetails) userDetailsService.loadUserByUsername(
+                        loginRequest.emailOrPhoneNumber()
+                );
+
+        UsernamePasswordAuthenticationToken authenticationToken =
+                new UsernamePasswordAuthenticationToken(
+                        userDetails, null, userDetails.getAuthorities()
+                );
+        authenticationToken.setDetails(userDetails);
+        SecurityContextHolder.getContext().setAuthentication(authenticationToken);
 
         Map<String, String> result =
                 jwtTokenProvider.generateToken(userDetails);
@@ -324,6 +327,14 @@ public class AuthController {
                         name
                 )
         );
+    }
+
+    @GetMapping("/otp-test")
+    public ResponseEntity<GeneralResponse> otpTest(
+            @RequestParam(name = "phone") String phone
+    ) {
+        String otp = accountServices.otpTest(phone);
+        return success("OTP retrieved", otp);
     }
 
     private ResponseEntity<GeneralResponse> success(

@@ -102,15 +102,16 @@ KHÔNG dùng microservices / API Gateway vì không có nhiều service độc l
 ```
 Hospital-Management/
 ├── .env                                    # DB credentials (Supabase), MoMo keys, JWT secret
-├── .gitignore                              # Java, Maven, Node.js, IDEs, Docker, Firebase
+├── .gitignore                              # Java, Maven, Node.js, IDEs, Docker, Firebase, trialAndError.md
 ├── .gitattributes
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                          # EMPTY — chưa implement CI/CD
+│       └── ci.yml                          # GitHub Actions: build + run API tests on push
 ├── docker-compose.yml                      # EMPTY — chưa implement
 ├── pom.xml                                 # Root Maven POM (multi-module: backend)
 ├── springboot_architecture.png
 ├── README.md
+├── plan.md                                 # chính là file này
 │
 ├── backend/
 │   ├── src/
@@ -120,41 +121,27 @@ Hospital-Management/
 │   │   │   │   │
 │   │   │   │   ├── config/
 │   │   │   │   │   ├── CorsConfig.java                    # EMPTY
+│   │   │   │   │   ├── FirebaseConfig.java                # @ConditionalOnProperty(firebase.enabled=true)
+│   │   │   │   │   ├── FirebaseFallbackConfig.java        # NEW — dummy FirebaseMessaging when Firebase disabled
 │   │   │   │   │   ├── MomoConfig.java                    # 42 lines — MoMo HMAC-SHA256 signature
 │   │   │   │   │   ├── OpenApiConfig.java                 # EMPTY
-│   │   │   │   │   └── SecurityConfig.java                # EMPTY
+│   │   │   │   │   └── SecurityConfig.java                # IMPLEMENTED — JWT filter chain, public endpoints
 │   │   │   │   │
-│   │   │   │   ├── constant/
-│   │   │   │   │   ├── Role.java                          # ADMIN, DOCTOR, NURSE, PHARMACIST, CASHIER,
-│   │   │   │   │   │                                    # LABORATORY_TECHNICIAN, PATIENT, SUPPORT_AGENT
-│   │   │   │   │   ├── RoleCommon.java                    # Role-to-Class mapping utility
-│   │   │   │   │   ├── TransactionStatus.java            # PENDING, SUCCESS, FAILED
-│   │   │   │   │   ├── PaymentMethod.java                # VNPAY, MOMO, WALLET, CASH
-│   │   │   │   │   ├── PaymentType.java                  # BOOKING, MEDICAL_TEST, TOP_UP, REFUND,
-│   │   │   │   │   │                                    # ADVANCE_FEE, DISCHARGE
-│   │   │   │   │   ├── Gender.java                       # MALE, FEMALE, OTHER
-│   │   │   │   │   ├── Degree.java                       # BS, ThS, TS, PGS, GS
-│   │   │   │   │   ├── RoomType.java                     # EXAMINATION_ROOM, TREATMENT_ROOM_STANDARD,
-│   │   │   │   │   │                                    # TREATMENT_ROOM_VIP, LABORATORY_ROOM_*, MEETING_ROOM
-│   │   │   │   │   ├── ScheduleSession.java              # MORNING, AFTERNOON, EVENING, NIGHT
-│   │   │   │   │   ├── ScheduleType.java                 # EXAMINATION, INPATIENT_EXAMINATION
-│   │   │   │   │   ├── MedicalExamState.java             # WAITING, PROCESSING, DONE
-│   │   │   │   │   ├── MedicalTestState.java             # WAITING, PROCESSING, DONE
-│   │   │   │   │   ├── HospitalAdmissionState.java       # WAITING_FOR_PAYMENT, WAITING_FOR_TREATMENT,
-│   │   │   │   │   │                                    # BEING_TREATED, DISCHARGED
-│   │   │   │   │   ├── MedicineUnit.java                 # TUBE, BOTTLE, BOX, BAG, PIECE, CAPSULE
-│   │   │   │   │   ├── NurseType.java                    # CLINICAL_NURSE, INPATIENT_NURSE
-│   │   │   │   │   ├── ServiceType.java                  # MedicalExamination, MedicalTest, Other
-│   │   │   │   │   ├── NotificationState.java            # RECEIVED, SEEN, DELETED, NOT_RECEIVED
-│   │   │   │   │   ├── ConversationState.java            # WAITING_FOR_AGENT, IN_PROGRESS, CLOSED
-│   │   │   │   │   └── Fee.java                          # constants cho hospital fees + gateway fees (VND)
+│   │   │   │   ├── constant/                              # 19 enum/constant files — ALL IMPLEMENTED
+│   │   │   │   │   ├── Role.java, RoleCommon.java, TransactionStatus.java
+│   │   │   │   │   ├── PaymentMethod.java, PaymentType.java, Gender.java, Degree.java
+│   │   │   │   │   ├── RoomType.java, ScheduleSession.java, ScheduleType.java
+│   │   │   │   │   ├── MedicalExamState.java, MedicalTestState.java
+│   │   │   │   │   ├── HospitalAdmissionState.java, MedicineUnit.java, NurseType.java
+│   │   │   │   │   ├── ServiceType.java, NotificationState.java
+│   │   │   │   │   ├── ConversationState.java, Fee.java
 │   │   │   │   │
 │   │   │   │   ├── controller/
-│   │   │   │   │   ├── AuthController.java               # 360 lines — IMPLEMENTED (16 endpoints)
+│   │   │   │   │   ├── AuthController.java               # 371 lines — IMPLEMENTED (17 endpoints incl. otp-test)
 │   │   │   │   │   ├── DepartmentController.java         # EMPTY
 │   │   │   │   │   ├── patient/
 │   │   │   │   │   │   ├── BookingController.java        # EMPTY
-│   │   │   │   │   │   ├── PatientProfileController.java # EMPTY
+│   │   │   │   │   │   ├── PatientProfileController.java # EMPTY (0 lines)
 │   │   │   │   │   │   └── TransactionController.java    # EMPTY
 │   │   │   │   │   ├── doctor/
 │   │   │   │   │   │   ├── DoctorScheduleController.java # EMPTY
@@ -165,168 +152,143 @@ Hospital-Management/
 │   │   │   │   │       └── StatisticsAdminController.java # EMPTY
 │   │   │   │   │
 │   │   │   │   ├── dto/
-│   │   │   │   │   ├── PayMedicalTestRequest.java        # Java Record: medicalTestCode, paymentMethod, pinCode, mobile
-│   │   │   │   │   ├── request/
-│   │   │   │   │   │   ├── LoginRequest.java             # emailOrPhoneNumber, passwordOrOTP
-│   │   │   │   │   │   ├── RegisterRequest.java          # phoneNumber, fullName, password, otp
-│   │   │   │   │   │   ├── BookingRequest.java           # patientProfileId, timeSlotIds, paymentMethod, mobile, pinCode
-│   │   │   │   │   │   ├── PaymentRequest.java           # EMPTY
-│   │   │   │   │   │   ├── ChangePasswordRequest.java    # oldPassword, newPassword, confirmNewPassword
-│   │   │   │   │   │   ├── ForgetPasswordRequest.java    # phoneNumber
-│   │   │   │   │   │   ├── ForgetPasswordDataRequest.java # otp, phoneNumber, newPassword, confirmNewPassword
-│   │   │   │   │   │   ├── CheckAccountExistRequest.java # emailOrPhoneNumber
-│   │   │   │   │   │   ├── CheckWalletCodeRequest.java   # pinCode
-│   │   │   │   │   │   ├── OpenWalletRequest.java        # pinCode, rePinCode
-│   │   │   │   │   │   ├── TopUpWalletRequest.java       # pincode, amount, paymentMethod
-│   │   │   │   │   │   ├── CreatePatientProfileRequest.java # fullName, phoneNumber, dateOfBirth, gender, wardId, ...
-│   │   │   │   │   │   ├── AddPatientProfileRequest.java # patientProfileId, otp
-│   │   │   │   │   │   ├── SendOTPPatientProfileRequest.java # phoneNumber, patientProfileId
-│   │   │   │   │   │   ├── RefundDataRequest.java        # bookingCode, refundReason
-│   │   │   │   │   │   ├── MedicineReminderRequest.java  # patientProfileId, prescriptionItemId, startDate, amount, details
-│   │   │   │   │   │   ├── MedicineReminderDetailsRequest.java # hour, minute, amount, index
-│   │   │   │   │   │   ├── RemoteLogoutRequest.java      # logOutTokenId
-│   │   │   │   │   │   └── UpdateDeviceInfoRequest.java  # deviceId, deviceName, systemName, systemVersion, fcmToken
-│   │   │   │   │   ├── request/admin/                    # EMPTY
-│   │   │   │   │   ├── request/cashier/                  # EMPTY
-│   │   │   │   │   ├── request/chat/                     # EMPTY
-│   │   │   │   │   ├── request/doctor/                   # EMPTY
-│   │   │   │   │   ├── request/headdoctor/               # EMPTY
-│   │   │   │   │   ├── request/headnurse/                # EMPTY
-│   │   │   │   │   ├── request/nurse/                    # EMPTY
-│   │   │   │   │   └── response/
-│   │   │   │   │       ├── GeneralResponse.java           # record(success, message, data, statusCode) — API wrapper
-│   │   │   │   │       ├── CheckTokenResponse.java        # valid, role, nurseType, fullName, balance, ...
-│   │   │   │   │       ├── BookingItemResponse.java       # bookingID, departmentName, doctorName, date, queueNumber, ...
-│   │   │   │   │       ├── AccountBookingResponse.java    # fullName, patientProfileId, List<BookingItemResponse>
-│   │   │   │   │       ├── DeviceResponse.java            # deviceId, deviceName, systemName, jwtTokenId, ...
-│   │   │   │   │       └── admin/
-│   │   │   │   │           ├── AccountResponse.java        # userId, fullName, phoneNumber, role, departmentName, ...
-│   │   │   │   │           ├── DoctorScheduleRoomResponse.java # doctorScheduleId, session, type, doctorName, roomName, ...
-│   │   │   │   │           ├── FilteredAccountsResponse.java # accounts, total, page, limit
-│   │   │   │   │           ├── MedicalRecordResponse.java  # roomName, departmentName, doctorName, diagnosis, ...
-│   │   │   │   │           ├── PatientProfileResponse.java # patientProfileId, fullName, medicalRecords, ...
-│   │   │   │   │           └── PrescriptionItemResponse.java # prescriptionItemId, medicineName, quantity, dosageInstruction
+│   │   │   │   │   ├── PayMedicalTestRequest.java
+│   │   │   │   │   ├── request/                          # 19 request DTOs + 7 empty subdirs
+│   │   │   │   │   │   ├── LoginRequest, RegisterRequest, BookingRequest
+│   │   │   │   │   │   ├── ChangePasswordRequest, ForgetPasswordRequest, ForgetPasswordDataRequest
+│   │   │   │   │   │   ├── CheckAccountExistRequest, CheckWalletCodeRequest
+│   │   │   │   │   │   ├── OpenWalletRequest, TopUpWalletRequest
+│   │   │   │   │   │   ├── CreatePatientProfileRequest, AddPatientProfileRequest
+│   │   │   │   │   │   ├── SendOTPPatientProfileRequest, RefundDataRequest
+│   │   │   │   │   │   ├── MedicineReminderRequest, MedicineReminderDetailsRequest
+│   │   │   │   │   │   ├── RemoteLogoutRequest, UpdateDeviceInfoRequest
+│   │   │   │   │   │   ├── UpdateInfoRequest, PaymentRequest
+│   │   │   │   │   │   └── admin/ (AddRatingRequest, CreateDepartmentRequest, ...)
+│   │   │   │   │   └── response/                         # 11 response DTOs
+│   │   │   │   │       ├── GeneralResponse, CheckTokenResponse
+│   │   │   │   │       ├── BookingItemResponse, AccountBookingResponse, DeviceResponse
+│   │   │   │   │       └── admin/ (AccountResponse, PatientProfileResponse, ...)
 │   │   │   │   │
-│   │   │   │   ├── entity/
-│   │   │   │   │   ├── Account.java                        # wallet + OTP + devices + notifications + conversations
-│   │   │   │   │   ├── Staff.java                          # SINGLE_TABLE inheritance (dtype column)
-│   │   │   │   │   ├── Doctor.java                         # extends Staff, links to Department
-│   │   │   │   │   ├── Nurse.java                          # extends Staff, NurseType, links to Department
-│   │   │   │   │   ├── Admin.java                          # extends Staff (dtype=Admin)
-│   │   │   │   │   ├── Cashier.java                        # extends Staff, has many Transaction
-│   │   │   │   │   ├── Pharmacist.java                     # extends Staff, has many Prescription
-│   │   │   │   │   ├── SupportAgent.java                   # extends Staff, has many Conversation
-│   │   │   │   │   ├── LaboratoryTechnician.java           # extends Staff, has many MedicalTest
-│   │   │   │   │   ├── Patient.java                        # patient info独立于Account
-│   │   │   │   │   ├── PatientProfile.java                 # links to Account, Patient, Ward, Nation
-│   │   │   │   │   ├── Department.java                     # links to Doctor, Nurse, Room, MedicalService
-│   │   │   │   │   ├── Room.java                           # links to Department, MedicalService
-│   │   │   │   │   ├── DoctorSchedule.java                 # links to Doctor, Room, MedicalService
-│   │   │   │   │   ├── TimeSlot.java                       # composite String ID, links to DoctorSchedule
-│   │   │   │   │   ├── Booking.java                        # links to PatientProfile, TimeSlot, Transaction
-│   │   │   │   │   ├── MedicalExaminationRecord.java       # links to Booking, Prescription, HospitalAdmission
-│   │   │   │   │   ├── Prescription.java                   # links to MedicalExaminationRecord, Discharge, Pharmacist
-│   │   │   │   │   ├── PrescriptionItem.java               # links to Prescription, Medicine
-│   │   │   │   │   ├── MedicalTest.java                    # links to MedicalService, MedicalExaminationRecord, HospitalAdmission
-│   │   │   │   │   ├── HospitalAdmission.java              # full fee tracking, links to Doctor/Nurse/Room/Department
-│   │   │   │   │   ├── HospitalizationDetail.java          # links to HospitalAdmission, Doctor, Nurse
-│   │   │   │   │   ├── Discharge.java                      # links to Prescription, HospitalAdmission, Doctor, Nurse
-│   │   │   │   │   ├── Rating.java                         # links to Patient, Doctor, Booking
-│   │   │   │   │   ├── Transaction.java                    # links to Account, Cashier, Booking, MedicalTest, Discharge, HospitalAdmission
-│   │   │   │   │   ├── Medicine.java                       # medicine catalog
-│   │   │   │   │   ├── MedicalService.java                 # links to Department
-│   │   │   │   │   ├── NurseSchedule.java                  # links to Nurse, Room
-│   │   │   │   │   ├── TreatmentMedicine.java              # links to HospitalizationDetail, Medicine
-│   │   │   │   │   ├── MedicineReminder.java               # links to PrescriptionItem, PatientProfile
-│   │   │   │   │   ├── MedicineReminderDetail.java         # links to MedicineReminder, Account
-│   │   │   │   │   ├── Notification.java                   # links to Account, NotificationState
-│   │   │   │   │   ├── Conversation.java                   # links to Account, SupportAgent
-│   │   │   │   │   ├── Message.java                        # links to Conversation
-│   │   │   │   │   ├── Device.java                         # links to Account
-│   │   │   │   │   ├── TemporaryUser.java                  # standalone OTP-based registration
-│   │   │   │   │   ├── Province.java                       # geographic hierarchy
-│   │   │   │   │   ├── District.java                       # links to Province
-│   │   │   │   │   ├── Ward.java                           # links to District
-│   │   │   │   │   └── Nation.java                         # standalone lookup
+│   │   │   │   ├── entity/                               # 40 entity files — ALL IMPLEMENTED
+│   │   │   │   │   ├── Account, Staff, Doctor, Nurse, Admin, Cashier
+│   │   │   │   │   ├── Pharmacist, SupportAgent, LaboratoryTechnician
+│   │   │   │   │   ├── Patient, PatientProfile, Department, Room
+│   │   │   │   │   ├── DoctorSchedule, TimeSlot, Booking
+│   │   │   │   │   ├── MedicalExaminationRecord, Prescription, PrescriptionItem
+│   │   │   │   │   ├── MedicalTest, HospitalAdmission, HospitalizationDetail
+│   │   │   │   │   ├── Discharge, Rating, Transaction, Medicine, MedicalService
+│   │   │   │   │   ├── NurseSchedule, TreatmentMedicine
+│   │   │   │   │   ├── MedicineReminder, MedicineReminderDetail
+│   │   │   │   │   ├── Notification, Conversation, Message, Device
+│   │   │   │   │   ├── TemporaryUser, Province, District, Ward, Nation
 │   │   │   │   │
 │   │   │   │   ├── repository/
-│   │   │   │   │   └── AccountRepository.java              # 74 lines — IMPLEMENTED (native SQL + derived queries)
+│   │   │   │   │   ├── AccountRepository.java            # IMPLEMENTED (native SQL + derived queries)
+│   │   │   │   │   ├── DeviceRepository.java             # IMPLEMENTED
+│   │   │   │   │   └── PatientProfileRepository.java     # IMPLEMENTED (findPatientProfilesByInfo commented out)
 │   │   │   │   │
 │   │   │   │   ├── services/
-│   │   │   │   │   ├── IAccountServices.java               # 51 lines — IMPLEMENTED (24 methods)
+│   │   │   │   │   ├── IAccountServices.java             # 51 lines — IMPLEMENTED (24 methods)
+│   │   │   │   │   ├── IFirebaseServices.java            # IMPLEMENTED (interface)
+│   │   │   │   │   ├── IDeviceServices.java              # IMPLEMENTED (interface)
+│   │   │   │   │   ├── IOTPServices.java                 # IMPLEMENTED (interface)
+│   │   │   │   │   ├── IMSGraphServices.java             # IMPLEMENTED (interface)
+│   │   │   │   │   ├── ICloudinaryServices.java          # IMPLEMENTED (interface)
 │   │   │   │   │   └── impl/
-│   │   │   │   │       └── AccountServicesImpl.java        # 557 lines — IMPLEMENTED
+│   │   │   │   │       ├── AccountServicesImpl.java      # 557 lines — IMPLEMENTED
+│   │   │   │   │       ├── FirebaseServicesImpl.java     # @ConditionalOnProperty(firebase.enabled=true)
+│   │   │   │   │       ├── NoOpFirebaseServicesImpl.java # NEW — no-op when Firebase disabled
+│   │   │   │   │       ├── DeviceServicesImpl.java       # IMPLEMENTED
+│   │   │   │   │       ├── OTPServicesImpl.java          # IMPLEMENTED
+│   │   │   │   │       ├── MSGraphServicesImpl.java      # IMPLEMENTED
+│   │   │   │   │       └── CloudinaryServicesImpl.java   # IMPLEMENTED
 │   │   │   │   │
 │   │   │   │   ├── security/
-│   │   │   │   │   ├── JwtTokenProvider.java               # 76 lines — IMPLEMENTED (HMAC-SHA, 7-day expiry)
-│   │   │   │   │   └── CustomUserDetails.java              # 83 lines — IMPLEMENTED (role resolution logic)
+│   │   │   │   │   ├── JwtTokenProvider.java             # 76 lines — IMPLEMENTED (HMAC-SHA, 7-day expiry)
+│   │   │   │   │   ├── JwtAuthenticationFilter.java      # NEW — JWT filter with device authorization check
+│   │   │   │   │   ├── CustomUserDetails.java            # 83 lines — IMPLEMENTED (role resolution logic)
+│   │   │   │   │   └── CustomUserDetailsService.java     # NEW — loads user by phone/email for Spring Security
 │   │   │   │   │
 │   │   │   │   ├── error/
-│   │   │   │   │   └── BadRequestException.java            # 18 lines — errorCode field (default 400)
+│   │   │   │   │   ├── BadRequestException.java          # 18 lines — errorCode field (default 400)
+│   │   │   │   │   ├── NotFoundException.java            # IMPLEMENTED
+│   │   │   │   │   ├── AccessDeniedException.java        # IMPLEMENTED (custom, not Spring's)
+│   │   │   │   │   └── CloudinaryUploadException.java    # IMPLEMENTED
 │   │   │   │   │
 │   │   │   │   ├── exception/
-│   │   │   │   │   ├── GlobalExceptionHandler.java          # EMPTY
-│   │   │   │   │   ├── SlotAlreadyBookedException.java     # EMPTY
-│   │   │   │   │   └── DuplicatePaymentException.java      # EMPTY
+│   │   │   │   │   ├── GlobalExceptionHandler.java       # IMPLEMENTED — handles BadRequest(400),
+│   │   │   │   │   │                                    #   NotFound(404), AccessDenied(403),
+│   │   │   │   │   │                                    #   HttpMessageNotReadable(400),
+│   │   │   │   │   │                                    #   IllegalArgumentException(400), Exception(500)
+│   │   │   │   │   ├── SlotAlreadyBookedException.java   # EMPTY
+│   │   │   │   │   └── DuplicatePaymentException.java    # EMPTY
 │   │   │   │   │
 │   │   │   │   └── queue/
-│   │   │   │       ├── DepartmentQueueManager.java          # EMPTY
-│   │   │   │       └── QueueEventPublisher.java             # EMPTY
+│   │   │   │       ├── DepartmentQueueManager.java        # EMPTY
+│   │   │   │       └── QueueEventPublisher.java           # EMPTY
 │   │   │   │
 │   │   │   └── resources/
-│   │   │       ├── application.yml                           # PostgreSQL, JPA, Flyway, MoMo, JWT config
-│   │   │       ├── application-dev.yml                      # EMPTY
-│   │   │       ├── application-prod.yml                     # EMPTY
+│   │   │       ├── application.yml                       # PostgreSQL, JPA, Flyway, JWT, Firebase, Mail config
+│   │   │       ├── application-dev.yml                   # EMPTY
+│   │   │       ├── application-prod.yml                  # EMPTY
 │   │   │       └── db/migration/
-│   │   │           ├── V1__init_schema.sql                  # EMPTY (Hibernate ddl-auto: update quản lý schema)
-│   │   │           ├── V2__add_version_columns.sql           # EMPTY
-│   │   │           └── V3__add_idempotency_key_table.sql    # EMPTY
+│   │   │           ├── V1__init_schema.sql               # EMPTY (Hibernate ddl-auto: update)
+│   │   │           ├── V2__add_version_columns.sql        # EMPTY
+│   │   │           └── V3__add_idempotency_key_table.sql  # EMPTY
 │   │   │
 │   │   └── test/
-│   │       ├── java/com/theduckclone/api/                   # NOTE: package mismatch (main = com.Hospital.api)
+│   │       ├── java/com/theduckclone/api/                # NOTE: package mismatch (main = com.Hospital.api)
 │   │       │   ├── unit/
-│   │       │   │   ├── BookingServiceTest.java              # EMPTY
-│   │       │   │   └── PaymentServiceTest.java              # EMPTY
+│   │       │   │   ├── BookingServiceTest.java           # EMPTY
+│   │       │   │   └── PaymentServiceTest.java           # EMPTY
 │   │       │   └── integration/
-│   │       │       ├── BookingConcurrencyIT.java            # EMPTY
-│   │       │       └── PaymentIdempotencyIT.java            # EMPTY
+│   │       │       ├── BookingConcurrencyIT.java         # EMPTY
+│   │       │       └── PaymentIdempotencyIT.java         # EMPTY
 │   │       └── resources/
-│   │           └── application-test.yml                     # EMPTY
+│   │           └── application-test.yml                  # EMPTY
 │   │
-│   ├── Dockerfile                                           # EMPTY
+│   ├── Dockerfile                                        # EMPTY
 │   ├── .mvn/wrapper/maven-wrapper.properties
 │   ├── mvnw
 │   ├── mvnw.cmd
-│   └── pom.xml                                              # Spring Boot 4.1.0, Java 21, 14 dependencies
+│   └── pom.xml                                           # Spring Boot 4.1.0, Java 21, 14 dependencies
+│
+├── test/                                                 # API integration tests (shell-based)
+│   ├── unit_test/
+│   │   └── test_auth_api.sh                              # 31 curl-based tests for AuthController
+│   └── db_test/
+│       └── test_db.sql                                   # SQL schema/data verification queries
 │
 ├── frontend/
 │   ├── src/
 │   │   └── api/
-│   │       ├── axiosClient.ts                               # EMPTY
+│   │       ├── axiosClient.ts                            # EMPTY
 │   │       └── endpoints/
-│   │           ├── auth.api.ts                              # EMPTY
-│   │           ├── booking.api.ts                           # EMPTY
-│   │           └── payment.api.ts                           # EMPTY
-│   ├── Dockerfile                                           # EMPTY
-│   └── package.json                                         # EMPTY
+│   │           ├── auth.api.ts                           # EMPTY
+│   │           ├── booking.api.ts                        # EMPTY
+│   │           └── payment.api.ts                        # EMPTY
+│   ├── Dockerfile                                        # EMPTY
+│   └── package.json                                      # EMPTY
 │
 ├── k6/
-│   ├── booking-race-condition.js                            # EMPTY
-│   └── payment-idempotency.js                               # EMPTY
+│   ├── booking-race-condition.js                         # EMPTY
+│   └── payment-idempotency.js                            # EMPTY
 │
 └── docs/
-    └── plan.md                                              # chính là file này
+    └── plan.md                                           # chính là file này
 ```
 
 ### 4.1. Tổng kết hiện trạng theo thư mục
 
 | Thư mục | Tổng file | Đã implement | EMPTY/Placeholder |
 |---|---|---|---|
-| controller/ (10) | 10 | 1 (AuthController) | 9 |
-| services/ (2) | 2 | 2 (IAccountServices + Impl) | 0 (+ 5 service interfaces referenced nhưng chưa tạo file) |
-| repository/ (1) | 1 | 1 (AccountRepository) | 0 (+ 5 repositories referenced nhưng chưa tạo file) |
-| security/ (2) | 2 | 2 (JwtTokenProvider, CustomUserDetails) | 0 (+ JwtAuthenticationFilter, CustomUserDetailsService chưa tạo) |
-| config/ (4) | 4 | 1 (MomoConfig) | 3 (SecurityConfig, CorsConfig, OpenApiConfig) |
+| controller/ (10) | 10 | 1 (AuthController — 17 endpoints) | 9 |
+| services/ (12) | 12 | 12 (IAccountServices, IFirebaseServices, IDeviceServices, IOTPServices, IMSGraphServices, ICloudinaryServices + 6 Impl) | 0 |
+| repository/ (3) | 3 | 3 (AccountRepository, DeviceRepository, PatientProfileRepository) | 0 (+ other repos referenced via Spring Data) |
+| security/ (4) | 4 | 4 (JwtTokenProvider, JwtAuthenticationFilter, CustomUserDetails, CustomUserDetailsService) | 0 |
+| config/ (5) | 5 | 3 (MomoConfig, SecurityConfig, FirebaseConfig + FirebaseFallbackConfig) | 2 (CorsConfig, OpenApiConfig) |
+| error/ (4) | 4 | 4 (BadRequestException, NotFoundException, AccessDeniedException, CloudinaryUploadException) | 0 |
+| exception/ (3) | 3 | 1 (GlobalExceptionHandler — 6 handlers) | 2 (SlotAlreadyBookedException, DuplicatePaymentException) |
 | dto/request/ (19+7 dirs) | 26 | 19 | 1 empty + 7 empty subdirs |
 | dto/response/ (11) | 11 | 11 | 0 |
 | entity/ (40) | 40 | 40 | 0 |

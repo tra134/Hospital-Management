@@ -16,7 +16,7 @@ import java.util.Objects;
 @Service
 public class OTPServicesImpl implements IOTPServices {
 
-    private static final long OTP_VALIDITY_MS = 5 * 60 * 1000L;
+    private static final long OTP_VALIDITY_MS = 5 * 60 * 1000L; //~5 minutes
     private static final int MAX_OTP_ATTEMPTS = 5;
 
     private final SecureRandom secureRandom = new SecureRandom();
@@ -88,7 +88,8 @@ public class OTPServicesImpl implements IOTPServices {
     }
 
     @Override
-    public boolean verifyOTP(Account account, String otp) {
+    public boolean verifyOTP(Account account,
+                             String otp) {
         if (account == null) {
             throw new IllegalArgumentException("Account is null");
         }
@@ -111,7 +112,8 @@ public class OTPServicesImpl implements IOTPServices {
     }
 
     @Override
-    public boolean verifyOTP(TemporaryUser temporaryUser, String otp) {
+    public boolean verifyOTP(TemporaryUser temporaryUser,
+                             String otp) {
         if (temporaryUser == null) {
             throw new IllegalArgumentException("Temporary user is null");
         }
@@ -134,7 +136,8 @@ public class OTPServicesImpl implements IOTPServices {
     }
 
     @Override
-    public boolean verifyOTP(PatientProfile patientProfile, String otp) {
+    public boolean verifyOTP(PatientProfile patientProfile,
+                             String otp) {
         if (patientProfile == null) {
             throw new IllegalArgumentException("Patient profile is null");
         }
@@ -161,16 +164,19 @@ public class OTPServicesImpl implements IOTPServices {
         return String.format("%06d", otp);
     }
 
-    private boolean isOtpWindowValid(Date createdAt, Date expiredAt) {
+    private boolean isOtpWindowValid(Date createdAt,
+                                     Date expiredAt) {
         if (createdAt == null) {
             return false;
         }
         return expiredAt != null && expiredAt.after(new Date());
     }
 
+
     private int nullSafeCount(Integer count) {
         return count == null ? 0 : count;
     }
+
 
     private void clearOtp(Account account) {
         account.setOtp(null);

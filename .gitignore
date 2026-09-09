@@ -95,3 +95,6 @@ backend/src/main/resources/
 ### Frontend build ###
 frontend/dist/
 frontend/coverage/
+
+### Local test notes ###
+trialAndError.md
