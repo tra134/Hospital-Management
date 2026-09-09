@@ -86,7 +86,9 @@ yarn-error.log*
 **/firebase-service-account.json
 
 ### Backend Resources ###
-backend/src/main/resources/
+# Only exclude sensitive files, NOT application.yml or migrations
+backend/src/main/resources/firebase-service-account.json
+backend/src/main/resources/application-prod.yml
 
 ### Kubernetes ###
 *.pem

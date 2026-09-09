@@ -1,0 +1,59 @@
+server:
+  port: 8080
+
+spring:
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: dummy@gmail.com
+    password: dummy-password
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hospital_management
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+  flyway:
+    enabled: true
+
+security:
+  jwt:
+    secret: QP0u1KO+2aqCUAgNBWGH2bL1vbJ99y/RDk+YQj28OMJW06QR5BrTNaGaVvDleTMl9BNj/hXEx+1NkkSlhok0hw==
+    expiration-ms: 604800000
+  secret:
+    password: super-secret-key-for-testing
+    hash: super-secret-hash-for-testing
+
+settings:
+  fcm:
+    token: dummy-fcm-token
+
+firebase:
+  credentials:
+    path: classpath:firebase-dummy.json
+
+mail:
+  from-address: dummy@gmail.com
+
+ms:
+  graph:
+    client-id: dummy
+    tenant-id: dummy
+    secret: dummy
+    license-sku-id: dummy
+
+cloudinary:
+  url: cloudinary://dummy:dummy@dummy
