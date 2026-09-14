@@ -41,7 +41,7 @@ export const options = {
 let account;
 
 export function setup() {
-  account = setupAccount('910');
+  account = setupAccount('091');
   return { phone: account.phone, password: account.password };
 }
 
@@ -120,6 +120,10 @@ export function handleSummary(data) {
 
 function textSummary(data) {
   const m = data.metrics;
+  const p = (name) => (m.http_req_duration?.values?.[name] || 0).toFixed(1);
+  const pct = (name) => ((m[name]?.values?.rate || 0) * 100).toFixed(2);
+  const c = (name) => m[name]?.values?.count || 0;
+
   const lines = [
     '',
     '═══════════════════════════════════════════════',
@@ -127,26 +131,28 @@ function textSummary(data) {
     '═══════════════════════════════════════════════',
     '',
     `  VUs (max):          ${data.state?.vusMaxSet || 'N/A'}`,
-    `  Iterations:         ${m.http_reqs?.values?.count || 0}`,
-    `  HTTP failures:      ${((m.http_req_failed?.values?.rate || 0) * 100).toFixed(2)}%`,
+    `  Iterations:         ${m.iterations?.values?.count || 0}`,
+    `  HTTP requests:      ${c('http_reqs')}`,
+    `  HTTP failures:      ${pct('http_req_failed')}%`,
     '',
-    '  ── Latency ──',
-    `  Avg response time:  ${(m.http_req_duration?.values?.avg || 0).toFixed(1)} ms`,
-    `  p50:                ${(m.http_req_duration?.values?.med || 0).toFixed(1)} ms`,
-    `  p95:                ${(m.http_req_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
-    `  p99:                ${(m.http_req_duration?.values?.['p(99)'] || 0).toFixed(1)} ms`,
-    `  Max:                ${(m.http_req_duration?.values?.max || 0).toFixed(1)} ms`,
+    '  ── Latency (http_req_duration) ──',
+    `  Avg:                ${p('avg')} ms`,
+    `  p50:                ${p('med')} ms`,
+    `  p90:                ${p('p(90)')} ms`,
+    `  p95:                ${p('p(95)')} ms`,
+    `  p99:                ${p('p(99)')} ms`,
+    `  Max:                ${p('max')} ms`,
     '',
     '  ── Custom Metrics ──',
-    `  Login avg (p95):    ${(m.login_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
-    `  Logout avg (p95):   ${(m.logout_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
-    `  Token check (p95):  ${(m.token_check_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Login p95:          ${(m.login_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Logout p95:         ${(m.logout_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Token check p95:    ${(m.token_check_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
     '',
-    `  Login successes:    ${m.login_success?.values?.count || 0}`,
-    `  Login failures:     ${m.login_fail?.values?.count || 0}`,
-    `  Logout successes:   ${m.logout_success?.values?.count || 0}`,
-    `  Check-token OK:     ${m.check_token_success?.values?.count || 0}`,
-    `  Check-info OK:      ${m.check_info_success?.values?.count || 0}`,
+    `  Login successes:    ${c('login_success')}`,
+    `  Login failures:     ${c('login_fail')}`,
+    `  Logout successes:   ${c('logout_success')}`,
+    `  Check-token OK:     ${c('check_token_success')}`,
+    `  Check-info OK:      ${c('check_info_success')}`,
     '',
     '═══════════════════════════════════════════════',
     '',

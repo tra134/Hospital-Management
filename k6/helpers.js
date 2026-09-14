@@ -2,6 +2,24 @@ import http from 'k6/http';
 import { check, sleep, group } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 
+// ── IMPORTANT ────────────────────────────────────────────────────────
+// These tests require the backend to run with spring.profiles.active=dev,test
+// because setupAccount() uses GET /otp-test to retrieve OTPs — an endpoint
+// that only exists under @Profile({"dev", "test"}).
+//
+// The /otp-test endpoint exposes OTPs in plaintext and is a security hole
+// if reachable in production. It is intentionally NOT in the production
+// profile. If you point these tests at staging/prod, setupAccount will fail
+// with 401/404.
+//
+// Run backend locally with:
+//   ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+//
+// Database: these tests CREATE real Account rows. Run against a disposable
+// test database (Testcontainers, a separate schema, or a throwaway Supabase
+// project) — NOT your personal dev DB. Cleanup is manual otherwise.
+// ─────────────────────────────────────────────────────────────────────
+
 // ── Custom Metrics ────────────────────────────────────────────────────
 export const loginSuccess      = new Counter('login_success');
 export const loginFail         = new Counter('login_fail');
@@ -99,7 +117,13 @@ export function extractToken(res) {
 
 // ── Setup Helper: Create a load-test account ──────────────────────────
 // Registers a unique account and returns { phone, password, token }.
-// Uses check-account-exist → otp-test → register flow.
+// Flow: check-account-exist → otp-test → register.
+//
+// REQUIRES: backend running with spring.profiles.active=dev,test
+// (the otp-test endpoint is @Profile("dev","test") only).
+//
+// Each VU iteration in the calling test should call this once in setup(),
+// NOT in the default function — otherwise you create thousands of accounts.
 export function setupAccount(prefix) {
   const phone = `${prefix}${Date.now().toString().slice(-7)}`;
   const password = 'LoadTest@123';
@@ -112,6 +136,12 @@ export function setupAccount(prefix) {
   sleep(0.5);
 
   const otpRes = getOtp(phone);
+  if (otpRes.status !== 200) {
+    throw new Error(
+      `otp-test failed (${otpRes.status}). Is the backend running with ` +
+      `spring.profiles.active=dev,test? The endpoint is @Profile-gated.`
+    );
+  }
   const otp = JSON.parse(otpRes.body).data;
 
   const regRes = registerAccount(phone, `Load User ${phone}`, password, otp);

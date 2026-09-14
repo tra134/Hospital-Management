@@ -329,14 +329,6 @@ public class AuthController {
         );
     }
 
-    @GetMapping("/otp-test")
-    public ResponseEntity<GeneralResponse> otpTest(
-            @RequestParam(name = "phone") String phone
-    ) {
-        String otp = accountServices.otpTest(phone);
-        return success("OTP retrieved", otp);
-    }
-
     private ResponseEntity<GeneralResponse> success(
             String message,
             Object data

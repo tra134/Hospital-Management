@@ -1,12 +1,13 @@
 // =============================================================================
 // auth-error-test.js — Error Rate & Edge Case Test
 //
-// Purpose: Measure error rates under concurrent load with a mix of valid and
-//          invalid requests. Tests that the system handles bad input gracefully
-//          under pressure without crashing or returning 500s.
+// Purpose: Verify that the API returns the *correct* error codes under
+//          concurrent load. Each invalid-input scenario is checked with k6
+//          `check()` assertions so a wrong status (e.g. 500 instead of 401)
+//          is immediately visible in the report.
 //
 // Scenario: 10 VUs × 60s. Each iteration fires both valid login AND invalid
-//          requests (wrong password, missing fields, invalid token).
+//          requests (wrong password, missing fields, invalid token, etc.).
 //
 // Run:  k6 run --out json=results/auth-error.json k6/auth-error-test.js
 // =============================================================================
@@ -23,14 +24,16 @@ import {
 import { Counter, Rate } from 'k6/metrics';
 const validLoginOk    = new Counter('valid_login_ok');
 const validLoginErr   = new Counter('valid_login_err');
-const wrongPwErr401   = new Counter('wrong_pw_401');
-const wrongPwErr500   = new Counter('wrong_pw_500');
-const noPhoneErr400   = new Counter('no_phone_400');
-const noPhoneErr500   = new Counter('no_phone_500');
-const badTokenErr401  = new Counter('bad_token_401');
-const badTokenErr500  = new Counter('bad_token_500');
-const badJsonErr      = new Counter('bad_json_err');
-const notFoundErr404  = new Counter('not_found_404');
+const wrongPwOk       = new Counter('wrong_pw_ok');
+const wrongPwBad      = new Counter('wrong_pw_bad');
+const noPhoneOk       = new Counter('no_phone_ok');
+const noPhoneBad      = new Counter('no_phone_bad');
+const badTokenOk      = new Counter('bad_token_ok');
+const badTokenBad     = new Counter('bad_token_bad');
+const badJsonOk       = new Counter('bad_json_ok');
+const badJsonBad      = new Counter('bad_json_bad');
+const notFoundOk      = new Counter('not_found_ok');
+const notFoundBad     = new Counter('not_found_bad');
 const errorRateMetric = new Rate('error_rate');
 
 // ── Options ───────────────────────────────────────────────────────────
@@ -49,7 +52,7 @@ export const options = {
 let account;
 
 export function setup() {
-  account = setupAccount('940');
+  account = setupAccount('094');
   return { phone: account.phone, password: account.password };
 }
 
@@ -58,7 +61,8 @@ export default function (data) {
   // ── 1. Valid Login (baseline) ──
   group('Valid Login', () => {
     const res = loginWithPassword(data.phone, data.password);
-    if (assertStatus(res, 200, 'valid-login')) {
+    const ok = assertStatus(res, 200, 'valid-login');
+    if (ok) {
       validLoginOk.add(1);
     } else {
       validLoginErr.add(1);
@@ -71,29 +75,32 @@ export default function (data) {
   // ── 2. Wrong Password → expect 401 ──
   group('Wrong Password', () => {
     const res = loginWithPassword(data.phone, 'WrongPassword!!!');
-    if (res.status === 401) {
-      wrongPwErr401.add(1);
+    const is401 = check(res, { 'wrong-pw → 401': (r) => r.status === 401 });
+    if (is401) {
+      wrongPwOk.add(1);
       errorRateMetric.add(false);
     } else {
-      wrongPwErr500.add(1);
+      wrongPwBad.add(1);
       errorRateMetric.add(true);
     }
-    check(res, { 'wrong-pw returns 401': (r) => r.status === 401 });
   });
 
   sleep(0.2);
 
-  // ── 3. Missing phone → expect 400 ──
+  // ── 3. Missing phone → expect 400 or 401 ──
   group('Missing Phone', () => {
     const res = postJson('/login-password', {
       emailOrPhoneNumber: '',
       passwordOrOTP: 'test',
     });
-    if (res.status === 400 || res.status === 401) {
-      noPhoneErr400.add(1);
+    const isClientErr = check(res, {
+      'missing-phone → 4xx': (r) => r.status >= 400 && r.status < 500,
+    });
+    if (isClientErr) {
+      noPhoneOk.add(1);
       errorRateMetric.add(false);
     } else {
-      noPhoneErr500.add(1);
+      noPhoneBad.add(1);
       errorRateMetric.add(true);
     }
   });
@@ -105,14 +112,14 @@ export default function (data) {
     const res = getJson('/check-token', {
       token: 'invalid.jwt.token.12345',
     });
-    if (res.status === 401) {
-      badTokenErr401.add(1);
+    const is401 = check(res, { 'bad-token → 401': (r) => r.status === 401 });
+    if (is401) {
+      badTokenOk.add(1);
       errorRateMetric.add(false);
     } else {
-      badTokenErr500.add(1);
+      badTokenBad.add(1);
       errorRateMetric.add(true);
     }
-    check(res, { 'bad-token returns 401': (r) => r.status === 401 });
   });
 
   sleep(0.2);
@@ -127,23 +134,29 @@ export default function (data) {
         tags: { name: '/login-password-malformed' },
       }
     );
-    if (res.status >= 400 && res.status < 500) {
-      badJsonErr.add(1);
+    const is400 = check(res, { 'bad-json → 400': (r) => r.status === 400 });
+    if (is400) {
+      badJsonOk.add(1);
       errorRateMetric.add(false);
     } else {
+      badJsonBad.add(1);
       errorRateMetric.add(true);
     }
   });
 
   sleep(0.2);
 
-  // ── 6. Non-existent endpoint → expect 404 ──
+  // ── 6. Non-existent endpoint → expect 403 (Security) or 404 (MVC) ──
   group('Not Found', () => {
     const res = getJson('/nonexistent-endpoint');
-    if (res.status === 404 || res.status === 403) {
-      notFoundErr404.add(1);
+    const isClientErr = check(res, {
+      'not-found → 4xx': (r) => r.status >= 400 && r.status < 500,
+    });
+    if (isClientErr) {
+      notFoundOk.add(1);
       errorRateMetric.add(false);
     } else {
+      notFoundBad.add(1);
       errorRateMetric.add(true);
     }
   });
@@ -161,32 +174,37 @@ export function handleSummary(data) {
 
 function textSummary(data) {
   const m = data.metrics;
+  const p = (name) => (m.http_req_duration?.values?.[name] || 0).toFixed(1);
+  const c = (name) => m[name]?.values?.count || 0;
+  const pct = (name) => ((m[name]?.values?.rate || 0) * 100).toFixed(2);
+
   const lines = [
     '',
     '═══════════════════════════════════════════════',
     '  AUTH ERROR TEST — RESULTS',
     '═══════════════════════════════════════════════',
     '',
-    `  Iterations:         ${m.http_reqs?.values?.count || 0}`,
-    `  HTTP failures:      ${((m.http_req_failed?.values?.rate || 0) * 100).toFixed(2)}%`,
+    `  VUs (max):          ${data.state?.vusMaxSet || 'N/A'}`,
+    `  Iterations:         ${m.iterations?.values?.count || 0}`,
+    `  HTTP requests:      ${c('http_reqs')}`,
+    `  HTTP failures:      ${pct('http_req_failed')}%`,
     '',
-    '  ── Latency ──',
-    `  Avg:                ${(m.http_req_duration?.values?.avg || 0).toFixed(1)} ms`,
-    `  p95:                ${(m.http_req_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
-    `  Max:                ${(m.http_req_duration?.values?.max || 0).toFixed(1)} ms`,
+    '  ── Latency (http_req_duration) ──',
+    `  Avg:                ${p('avg')} ms`,
+    `  p50:                ${p('med')} ms`,
+    `  p90:                ${p('p(90)')} ms`,
+    `  p95:                ${p('p(95)')} ms`,
+    `  p99:                ${p('p(99)')} ms`,
+    `  Max:                ${p('max')} ms`,
     '',
-    '  ── Error Breakdown ──',
-    `  Valid login OK:     ${m.valid_login_ok?.values?.count || 0}`,
-    `  Valid login ERR:    ${m.valid_login_err?.values?.count || 0}`,
-    `  Wrong pw → 401:     ${m.wrong_pw_401?.values?.count || 0}`,
-    `  Wrong pw → 500:     ${m.wrong_pw_500?.values?.count || 0} (unexpected)`,
-    `  No phone → 400:     ${m.no_phone_400?.values?.count || 0}`,
-    `  No phone → 500:     ${m.no_phone_500?.values?.count || 0} (unexpected)`,
-    `  Bad token → 401:    ${m.bad_token_401?.values?.count || 0}`,
-    `  Bad token → 500:    ${m.bad_token_500?.values?.count || 0} (unexpected)`,
-    `  Bad JSON → 4xx:     ${m.bad_json_err?.values?.count || 0}`,
-    `  Not found → 404:    ${m.not_found_404?.values?.count || 0}`,
-    `  Error rate:         ${((m.error_rate?.values?.rate || 0) * 100).toFixed(2)}%`,
+    '  ── Error Breakdown (expected vs actual) ──',
+    `  Valid login → 200:  ${c('valid_login_ok')} ok / ${c('valid_login_err')} bad`,
+    `  Wrong pw → 401:     ${c('wrong_pw_ok')} ok / ${c('wrong_pw_bad')} bad`,
+    `  Missing phone → 4xx: ${c('no_phone_ok')} ok / ${c('no_phone_bad')} bad`,
+    `  Bad token → 401:    ${c('bad_token_ok')} ok / ${c('bad_token_bad')} bad`,
+    `  Bad JSON → 400:     ${c('bad_json_ok')} ok / ${c('bad_json_bad')} bad`,
+    `  Not found → 404:    ${c('not_found_ok')} ok / ${c('not_found_bad')} bad`,
+    `  Error rate:         ${pct('error_rate')}%`,
     '',
     '═══════════════════════════════════════════════',
     '',

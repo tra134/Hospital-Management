@@ -40,7 +40,7 @@ export const options = {
 let account;
 
 export function setup() {
-  account = setupAccount('930');
+  account = setupAccount('093');
   return { phone: account.phone, password: account.password };
 }
 
@@ -88,27 +88,34 @@ export function handleSummary(data) {
 
 function textSummary(data) {
   const m = data.metrics;
+  const p = (name) => (m.http_req_duration?.values?.[name] || 0).toFixed(1);
+  const pct = (name) => ((m[name]?.values?.rate || 0) * 100).toFixed(2);
+  const c = (name) => m[name]?.values?.count || 0;
+
   const lines = [
     '',
     '═══════════════════════════════════════════════',
     '  AUTH SPIKE TEST — RESULTS',
     '═══════════════════════════════════════════════',
     '',
-    `  Iterations:         ${m.http_reqs?.values?.count || 0}`,
-    `  HTTP failures:      ${((m.http_req_failed?.values?.rate || 0) * 100).toFixed(2)}%`,
+    `  VUs (max):          ${data.state?.vusMaxSet || 'N/A'}`,
+    `  Iterations:         ${m.iterations?.values?.count || 0}`,
+    `  HTTP requests:      ${c('http_reqs')}`,
+    `  HTTP failures:      ${pct('http_req_failed')}%`,
     '',
-    '  ── Latency ──',
-    `  Avg:                ${(m.http_req_duration?.values?.avg || 0).toFixed(1)} ms`,
-    `  p50:                ${(m.http_req_duration?.values?.med || 0).toFixed(1)} ms`,
-    `  p95:                ${(m.http_req_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
-    `  p99:                ${(m.http_req_duration?.values?.['p(99)'] || 0).toFixed(1)} ms`,
-    `  Max:                ${(m.http_req_duration?.values?.max || 0).toFixed(1)} ms`,
+    '  ── Latency (http_req_duration) ──',
+    `  Avg:                ${p('avg')} ms`,
+    `  p50:                ${p('med')} ms`,
+    `  p90:                ${p('p(90)')} ms`,
+    `  p95:                ${p('p(95)')} ms`,
+    `  p99:                ${p('p(99)')} ms`,
+    `  Max:                ${p('max')} ms`,
     '',
     '  ── Custom Metrics ──',
     `  Login p95:          ${(m.login_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
     `  Logout p95:         ${(m.logout_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
-    `  Login successes:    ${m.login_success?.values?.count || 0}`,
-    `  Login failures:     ${m.login_fail?.values?.count || 0}`,
+    `  Login successes:    ${c('login_success')}`,
+    `  Login failures:     ${c('login_fail')}`,
     '',
     '═══════════════════════════════════════════════',
     '',
