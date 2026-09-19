@@ -1,4 +1,11 @@
 package com.Hospital.api.dto.response.nurse;
 
-public class RoomStatisticResponse {
+import com.Hospital.api.constant.RoomType;
+
+public record RoomStatisticResponse(
+        RoomType roomType,
+        long totalRooms,
+        long totalBed,
+        long totalBedUsed
+) {
 }

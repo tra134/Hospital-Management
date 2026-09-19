@@ -19,13 +19,23 @@ import java.util.UUID;
 
 public interface IAccountServices {
     Account findAccount(String emailOrPhone);
-    boolean loginWithPassword(String emailOrPhone, String password);
-    boolean loginWithOtp(String emailOrPhone, String otp);
+
+    boolean loginWithPassword(String emailOrPhone,
+                              String password);
+
+    boolean loginWithOtp(String emailOrPhone,
+                         String otp);
+
     boolean checkAccountExistAndSendOtp(String emailOrPhone) throws FirebaseMessagingException;
+
     Account register(RegisterRequest request);
+
     boolean sendOTP(String emailOrPhone) throws FirebaseMessagingException;
+
     CheckTokenResponse checkToken(String token);
+
     Account findAccountByToken(String token);
+
     FilteredAccountsResponse getPaginationFilteredAccounts(
             String search,
             int page,
@@ -35,18 +45,37 @@ public interface IAccountServices {
     );
 
     AccountResponse getAccountById(UUID userId);
+
     boolean deleteAccount(UUID userID);
+
     AccountResponse restoreAccount(UUID userId);
+
     Map<String, String> checkInfo(String token);
+
     String otpTest(String phone);
+
     boolean sendOTPForgetPassword(String phoneNumber) throws FirebaseMessagingException;
+
     boolean verifyForgetPassword(ForgetPasswordDataRequest request);
-    boolean changePassword(String token, ChangePasswordRequest request);
-    boolean updateDeviceInfo(String token, UpdateDeviceInfoRequest request);
+
+    boolean changePassword(String token,
+                           ChangePasswordRequest request);
+
+    boolean updateDeviceInfo(String token,
+                             UpdateDeviceInfoRequest request);
+
     boolean logout(String token);
+
     List<DeviceResponse> getDevices(String token);
-    boolean remoteLogout(String logoutTokenId, String token);
+
+    boolean remoteLogout(String logoutTokenId,
+                         String token);
+
     boolean remoteLogoutAll(String token);
+
     void saveAccount(Account account);
-    CheckTokenResponse updateProfile(String token, MultipartFile avatar, String fullName);
+
+    CheckTokenResponse updateProfile(String token,
+                                     MultipartFile avatar,
+                                     String fullName);
 }

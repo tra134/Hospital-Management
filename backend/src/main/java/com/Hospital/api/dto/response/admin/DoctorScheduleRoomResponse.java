@@ -32,7 +32,8 @@ public record DoctorScheduleRoomResponse(
         int slot,
         Date date
 ) {
-    public static DoctorScheduleRoomResponse from(DoctorSchedule schedule, long numberOfBookings) {
+    public static DoctorScheduleRoomResponse from(DoctorSchedule schedule,
+                                                  long numberOfBookings) {
         Doctor doctor = schedule.getDoctor();
         MedicalService service = schedule.getMedicalService();
         Room room = schedule.getRoom();
@@ -43,15 +44,15 @@ public record DoctorScheduleRoomResponse(
                 schedule.getScheduleSession(),
                 schedule.getScheduleType(),
                 schedule.getDayOfWeek(),
-                doctor != null ? doctor.getFullName() : null,
-                doctor != null ? doctor.getGender() : null,
-                doctor != null ? doctor.getDegree() : null,
+                Optional.ofNullable(doctor).map(d -> d.getFullName()).orElse(null),
+                Optional.ofNullable(doctor).map(d -> d.getGender()).orElse(null),
+                Optional.ofNullable(doctor).map(d -> d.getDegree()).orElse(null),
                 service != null ? service.getPrice() : 0,
                 resolveDepartmentName(doctor),
-                service != null ? service.getServiceName() : null,
-                room != null ? room.getRoomName() : null,
-                doctor != null ? doctor.getPhoneNumber() : null,
-                doctor != null ? doctor.getIdentityNumber() : null,
+                Optional.ofNullable(service).map(s -> s.getServiceName()).orElse(null),
+                Optional.ofNullable(room).map(r -> r.getRoomName()).orElse(null),
+                Optional.ofNullable(doctor).map(d -> d.getPhoneNumber()).orElse(null),
+                Optional.ofNullable(doctor).map(d -> d.getIdentityNumber()).orElse(null),
                 schedule.getQueueNumber(),
                 numberOfBookings,
                 schedule.getSlot(),

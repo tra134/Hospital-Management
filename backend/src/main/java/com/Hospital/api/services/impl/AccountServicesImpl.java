@@ -63,7 +63,8 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public boolean loginWithPassword(String emailOrPhone, String password) {
+    public boolean loginWithPassword(String emailOrPhone,
+                                     String password) {
         Account account = findAccount(emailOrPhone);
         if (account == null) {
             return false;
@@ -72,7 +73,8 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public boolean loginWithOtp(String emailOrPhone, String otp) {
+    public boolean loginWithOtp(String emailOrPhone,
+                                String otp) {
         Account account = findAccount(emailOrPhone);
         if (account == null) {
             return false;
@@ -460,7 +462,8 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public boolean changePassword(String token, ChangePasswordRequest request) {
+    public boolean changePassword(String token,
+                                  ChangePasswordRequest request) {
         Account account = findAccountByToken(token);
 
         if (!request.newPassword().equals(request.confirmNewPassword())) {
@@ -486,7 +489,8 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public boolean updateDeviceInfo(String token, UpdateDeviceInfoRequest request) {
+    public boolean updateDeviceInfo(String token,
+                                    UpdateDeviceInfoRequest request) {
         Account account = findAccountByToken(token);
         return deviceServices.updateDeviceInfo(request, account, tokenProvider.getTokenIdFromJwt(token.substring(7)));
     }
@@ -505,7 +509,8 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public boolean remoteLogout(String logoutTokenId, String token) {
+    public boolean remoteLogout(String logoutTokenId,
+                                String token) {
         Account account = findAccountByToken(token);
         return deviceServices.remoteLogout(account, logoutTokenId);
     }
@@ -523,7 +528,9 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public CheckTokenResponse updateProfile(String token, MultipartFile avatar, String fullName) {
+    public CheckTokenResponse updateProfile(String token,
+                                            MultipartFile avatar,
+                                            String fullName) {
         Account account = findAccountByToken(token);
         account.setFullName(fullName);
 

@@ -13,6 +13,7 @@ import java.util.UUID;
 public interface MessageRepository extends JpaRepository<Message, UUID> {
 
     Page<Message> findMessagesByConversationAndSequenceNumberGreaterThanOrderBySequenceNumber(
+            Conversation conversation,
             int sequenceNumber,
             Pageable pageable
     );
