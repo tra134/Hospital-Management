@@ -10,21 +10,6 @@ jobs:
   backend-tests:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: hospital_management
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -46,6 +31,9 @@ jobs:
 
       - name: Start Spring Boot app
         env:
+          SPRING_DATASOURCE_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SPRING_DATASOURCE_USERNAME: ${{ secrets.SUPABASE_DB_USERNAME }}
+          SPRING_DATASOURCE_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SPRING_PROFILES_ACTIVE: dev
         run: |
           ./mvnw spring-boot:run > /tmp/spring-boot.log 2>&1 &
