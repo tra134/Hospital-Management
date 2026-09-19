@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
                 .body(GeneralResponse.builder()
                         .success(false)
                         .message(ex.getMessage())
-                        .data(Map.of("errorCode", ex.getErrorCode()))
+                        .data(Map.of("errorCode", ex.getStatusCode()))
                         .statusCode(400)
                         .build());
     }

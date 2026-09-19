@@ -1,0 +1,86 @@
+package com.Hospital.api.services.impl;
+
+import com.Hospital.api.dto.request.admin.AddRatingRequest;
+import com.Hospital.api.dto.response.RatingResponse;
+import com.Hospital.api.entity.Booking;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.Patient;
+import com.Hospital.api.entity.Rating;
+import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.repository.BookingRepository;
+import com.Hospital.api.repository.DoctorRepository;
+import com.Hospital.api.repository.RatingRepository;
+import com.Hospital.api.services.IPatientServices;
+import com.Hospital.api.services.IRatingServices;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+@Service
+public class RatingServicesImpl implements IRatingServices {
+
+    private final RatingRepository ratingRepository;
+    private final DoctorRepository doctorRepository;
+    private final BookingRepository bookingRepository;
+    private final IPatientServices patientServices;
+
+    public RatingServicesImpl(
+            RatingRepository ratingRepository,
+            DoctorRepository doctorRepository,
+            BookingRepository bookingRepository,
+            IPatientServices patientServices
+    ) {
+        this.ratingRepository = ratingRepository;
+        this.doctorRepository = doctorRepository;
+        this.bookingRepository = bookingRepository;
+        this.patientServices = patientServices;
+    }
+
+    @Override
+    public RatingResponse addRating(AddRatingRequest request) {
+        Booking booking = bookingRepository.findById(request.bookingId())
+                .orElseThrow(() -> new NotFoundException("Phiếu đặt khám không tồn tại"));
+        Doctor doctor = booking.getMedicalExaminationRecord().getDoctorSchedule().getDoctor();
+        Patient patient = patientServices.findPatientByPatientCode(request.patientCode());
+
+        Rating rating = new Rating();
+        rating.setDoctor(doctor);
+        rating.setPatient(patient);
+        rating.setReview(request.review());
+        rating.setBooking(booking);
+        rating.setRatingPoint(request.rating());
+
+        updateDoctorAverageRating(doctor, request.rating());
+
+        booking.setRated(true);
+        bookingRepository.save(booking);
+        ratingRepository.save(rating);
+
+        return RatingResponse.from(booking);
+    }
+
+    private void updateDoctorAverageRating(Doctor doctor,
+                                           int newRating) {
+        long existingRatingCount = ratingRepository.countByDoctorAndDeletedIsFalse(doctor);
+        double currentTotal = doctor.getRating() * existingRatingCount;
+        double newAverage = (currentTotal + newRating) / (existingRatingCount + 1);
+
+        doctor.setRating(Math.round(newAverage * 10) / 10.0);
+        doctorRepository.save(doctor);
+    }
+
+    @Override
+    public RatingResponse getRatingByBookingId(UUID bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Phiếu đặt khám không tồn tại"));
+
+        if (booking.getMedicalExaminationRecord() == null) {
+            throw new NotFoundException("Bệnh nhân chưa khám bệnh");
+        }
+        if (!booking.isRated()) {
+            throw new NotFoundException("Bệnh nhân chưa đánh giá");
+        }
+
+        return RatingResponse.from(booking);
+    }
+}

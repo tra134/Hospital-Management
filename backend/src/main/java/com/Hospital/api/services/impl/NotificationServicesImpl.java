@@ -1,0 +1,67 @@
+package com.Hospital.api.services.impl;
+
+import com.Hospital.api.constant.NotificationState;
+import com.Hospital.api.dto.response.NotificationResponse;
+import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.entity.Account;
+import com.Hospital.api.entity.Notification;
+import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.repository.NotificationRepository;
+import com.Hospital.api.services.IAccountServices;
+import com.Hospital.api.services.INotificationServices;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+public class NotificationServicesImpl implements INotificationServices {
+
+    private final IAccountServices accountServices;
+    private final NotificationRepository notificationRepository;
+
+    public NotificationServicesImpl(IAccountServices accountServices,
+                                    NotificationRepository notificationRepository) {
+        this.accountServices = accountServices;
+        this.notificationRepository = notificationRepository;
+    }
+
+    @Override
+    public void updateNotificationState(String authorization,
+                                        UUID notificationId,
+                                        NotificationState state) {
+        Account account = accountServices.findAccountByToken(authorization);
+        Notification notification = notificationRepository
+                .findByNotificationIdAndAccount(notificationId, account)
+                .orElseThrow(() -> new BadRequestException("Notification not found", 10009));
+
+        notification.setState(state);
+
+        if (state == NotificationState.DELETED) {
+            notification.setDeleted(true);
+        }
+        notificationRepository.save(notification);
+    }
+
+    @Override
+    public PaginationResponse<NotificationResponse> getNotifications(String authorization,
+                                                                     int page,
+                                                                     int limit) {
+        Account account = accountServices.findAccountByToken(authorization);
+        Pageable pageable = PageRequest.of(page,
+                limit); // matches the convention used elsewhere — confirm intended indexing
+        Page<Notification> notifications = notificationRepository
+                .findByAccountAndDeletedIsFalseOrderByCreatedAtDesc(account, pageable);
+
+        return PaginationResponse.<NotificationResponse>builder()
+                .limit(limit)
+                .page(page)
+                .totalPages(notifications.getTotalPages())
+                .totalItems((int) notifications.getTotalElements())
+                .items(notifications.stream().map(NotificationResponse::from).toList())
+                .build();
+    }
+}

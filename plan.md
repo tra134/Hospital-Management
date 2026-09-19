@@ -14,8 +14,8 @@ ràng — thay vì cố nhồi nhiều công nghệ không có lý do.
 
 **Phạm vi đã chốt (xem phần Roadmap để biết thứ tự làm):**
 
-- 1 backend duy nhất (Spring Boot) phục vụ 1 frontend web (React) — không viết thêm bản mobile
-  Flutter/RN để tránh dàn trải công sức.
+- 1 backend duy nhất (Spring Boot) phục vụ 1 frontend app (React Native / Expo) — cross-platform
+  iOS/Android/Web.
 - Điểm nhấn kỹ thuật chính: xử lý race condition khi đặt lịch/thanh toán, hàng đợi bệnh nhân theo
   khoa dùng cấu trúc dữ liệu đúng (priority queue), CI/CD với Docker + GitHub Actions.
 - Các phần mở rộng (Kafka, DB replica, chatbot AI) chỉ làm ở giai đoạn cuối nếu còn thời gian, và
@@ -28,9 +28,10 @@ ràng — thay vì cố nhồi nhiều công nghệ không có lý do.
 | Backend | Java 21, Spring Boot 4.1.0, Spring Security (JWT), Spring Data JPA |
 | Database | PostgreSQL (Supabase làm host managed DB) |
 | Migration | Flyway (enabled, nhưng hiện tại Hibernate ddl-auto: update quản lý schema) |
-| Frontend | ReactJS, TypeScript, Axios, React Query (planned, chưa implement) |
-| Test | JUnit 5, Mockito, Testcontainers, k6 (load test) |
-| CI/CD | Docker, GitHub Actions (planned, chưa implement) |
+| Frontend | React Native / Expo, TypeScript, Axios (12 screens & components implemented) |
+| Frontend Test | Jest + React Native Testing Library (4 test suites) |
+| Test | JUnit 5, Mockito, Testcontainers, k6 (load test), shell-based API tests (31 tests) |
+| CI/CD | Docker, GitHub Actions (ci.yml — 91 lines, build + API tests on push) |
 | Payment Gateway | VNPay, MoMo (MoMo config đã có, VNPay chưa config) |
 | Firebase | firebase-admin 9.10.0 (push notification) |
 | Env Management | spring-dotenv 4.0.0 |
@@ -100,9 +101,9 @@ KHÔNG dùng microservices / API Gateway vì không có nhiều service độc l
 ## 4. Cấu trúc thư mục chi tiết (hiện tại)
 
 ```
-Hospital-Management/
+Hospital_Management/
 ├── .env                                    # DB credentials (Supabase), MoMo keys, JWT secret
-├── .gitignore                              # Java, Maven, Node.js, IDEs, Docker, Firebase, trialAndError.md
+├── .gitignore                              # Java, Maven, Node.js, IDEs, Docker, Firebase
 ├── .gitattributes
 ├── .github/
 │   └── workflows/
@@ -112,167 +113,272 @@ Hospital-Management/
 ├── springboot_architecture.png
 ├── README.md
 ├── plan.md                                 # chính là file này
+├── TrialAndError/                                # bug log & fixes (divided by session)
+│   ├── 01_session1_app_startup.md                # Issues 1-6: YAML, env vars, Firebase, Mail, Cloudinary
+│   ├── 02_session2_api_tests.md                  # Issues 7-13: auth flow, exception handlers
+│   ├── 03_session3_cicd.md                       # Issues 14-15: .gitignore, CI DB seeding
+│   ├── 04_session4_k6_loadtests.md               # Issues 16-18: k6 assertions, metrics, docs
+│   ├── 05_session5_loadtest_methodology.md       # Issues 19-22: otp-test security, DB isolation, BCrypt
+│   └── 06_session6_backend_unit_tests.md         # Issues 23-30: Lombok, compilation, test setup
+├── work_on_improvement.md                        # improvement notes
 │
 ├── backend/
+│   ├── .env                                # DB/JWT secrets (local dev copy)
+│   ├── Dockerfile                          # EMPTY
+│   ├── .mvn/wrapper/maven-wrapper.properties
+│   ├── mvnw                                # Maven wrapper (Unix)
+│   ├── mvnw.cmd                            # Maven wrapper (Windows)
+│   ├── pom.xml                             # Spring Boot 4.1.0, Java 21, 14 dependencies
+│   │
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/Hospital/api/
 │   │   │   │   ├── HospitalApplication.java
 │   │   │   │   │
 │   │   │   │   ├── config/
-│   │   │   │   │   ├── CorsConfig.java                    # EMPTY
 │   │   │   │   │   ├── FirebaseConfig.java                # @ConditionalOnProperty(firebase.enabled=true)
-│   │   │   │   │   ├── FirebaseFallbackConfig.java        # NEW — dummy FirebaseMessaging when Firebase disabled
-│   │   │   │   │   ├── MomoConfig.java                    # 42 lines — MoMo HMAC-SHA256 signature
-│   │   │   │   │   ├── OpenApiConfig.java                 # EMPTY
-│   │   │   │   │   └── SecurityConfig.java                # IMPLEMENTED — JWT filter chain, public endpoints
+│   │   │   │   │   ├── FirebaseFallbackConfig.java        # dummy FirebaseMessaging when Firebase disabled
+│   │   │   │   │   └── MomoConfig.java                    # MoMo HMAC-SHA256 signature
 │   │   │   │   │
-│   │   │   │   ├── constant/                              # 19 enum/constant files — ALL IMPLEMENTED
-│   │   │   │   │   ├── Role.java, RoleCommon.java, TransactionStatus.java
-│   │   │   │   │   ├── PaymentMethod.java, PaymentType.java, Gender.java, Degree.java
-│   │   │   │   │   ├── RoomType.java, ScheduleSession.java, ScheduleType.java
+│   │   │   │   ├── constant/                              # 21 enum/constant files
+│   │   │   │   │   ├── ConversationState.java, Degree.java, Fee.java
+│   │   │   │   │   ├── Gender.java, HospitalAdmissionState.java
 │   │   │   │   │   ├── MedicalExamState.java, MedicalTestState.java
-│   │   │   │   │   ├── HospitalAdmissionState.java, MedicineUnit.java, NurseType.java
-│   │   │   │   │   ├── ServiceType.java, NotificationState.java
-│   │   │   │   │   ├── ConversationState.java, Fee.java
+│   │   │   │   │   ├── MedicineUnit.java, MessageDirection.java
+│   │   │   │   │   ├── NotificationState.java, NurseType.java
+│   │   │   │   │   ├── PaymentMethod.java, PaymentType.java
+│   │   │   │   │   ├── Role.java, RoleCommon.java, RoomType.java
+│   │   │   │   │   ├── ScheduleSession.java, ScheduleType.java
+│   │   │   │   │   ├── ServiceType.java, TransactionStatus.java
+│   │   │   │   │   └── DateCommon.java                    # Date utility (excluded from commit)
 │   │   │   │   │
 │   │   │   │   ├── controller/
-│   │   │   │   │   ├── AuthController.java               # 371 lines — IMPLEMENTED (17 endpoints incl. otp-test)
-│   │   │   │   │   ├── DepartmentController.java         # EMPTY
-│   │   │   │   │   ├── patient/
-│   │   │   │   │   │   ├── BookingController.java        # EMPTY
-│   │   │   │   │   │   ├── PatientProfileController.java # EMPTY (0 lines)
-│   │   │   │   │   │   └── TransactionController.java    # EMPTY
+│   │   │   │   │   ├── AuthController.java               # 371 lines — 17 endpoints
+│   │   │   │   │   ├── ChatController.java               # Chat/messaging endpoints
+│   │   │   │   │   ├── HelloController.java              # Hello/test endpoint
+│   │   │   │   │   ├── DevTestController.java            # Dev testing endpoints
+│   │   │   │   │   ├── admin/
+│   │   │   │   │   │   ├── DepartmentAdminController.java
+│   │   │   │   │   │   ├── DoctorAdminController.java
+│   │   │   │   │   │   └── StatisticsAdminController.java
 │   │   │   │   │   ├── doctor/
-│   │   │   │   │   │   ├── DoctorScheduleController.java # EMPTY
-│   │   │   │   │   │   └── MedicalExamController.java    # EMPTY
-│   │   │   │   │   └── admin/
-│   │   │   │   │       ├── DepartmentAdminController.java # EMPTY
-│   │   │   │   │       ├── DoctorAdminController.java     # EMPTY
-│   │   │   │   │       └── StatisticsAdminController.java # EMPTY
+│   │   │   │   │   │   ├── DoctorScheduleController.java
+│   │   │   │   │   │   └── MedicalExamController.java
+│   │   │   │   │   └── patient/
+│   │   │   │   │       ├── BookingController.java
+│   │   │   │   │       ├── PatientProfileController.java
+│   │   │   │   │       └── TransactionController.java
 │   │   │   │   │
 │   │   │   │   ├── dto/
 │   │   │   │   │   ├── PayMedicalTestRequest.java
-│   │   │   │   │   ├── request/                          # 19 request DTOs + 7 empty subdirs
-│   │   │   │   │   │   ├── LoginRequest, RegisterRequest, BookingRequest
-│   │   │   │   │   │   ├── ChangePasswordRequest, ForgetPasswordRequest, ForgetPasswordDataRequest
-│   │   │   │   │   │   ├── CheckAccountExistRequest, CheckWalletCodeRequest
-│   │   │   │   │   │   ├── OpenWalletRequest, TopUpWalletRequest
-│   │   │   │   │   │   ├── CreatePatientProfileRequest, AddPatientProfileRequest
-│   │   │   │   │   │   ├── SendOTPPatientProfileRequest, RefundDataRequest
-│   │   │   │   │   │   ├── MedicineReminderRequest, MedicineReminderDetailsRequest
-│   │   │   │   │   │   ├── RemoteLogoutRequest, UpdateDeviceInfoRequest
-│   │   │   │   │   │   ├── UpdateInfoRequest, PaymentRequest
-│   │   │   │   │   │   └── admin/ (AddRatingRequest, CreateDepartmentRequest, ...)
-│   │   │   │   │   └── response/                         # 11 response DTOs
-│   │   │   │   │       ├── GeneralResponse, CheckTokenResponse
-│   │   │   │   │       ├── BookingItemResponse, AccountBookingResponse, DeviceResponse
-│   │   │   │   │       └── admin/ (AccountResponse, PatientProfileResponse, ...)
+│   │   │   │   │   ├── request/                          # 23 request DTOs
+│   │   │   │   │   │   ├── LoginRequest.java
+│   │   │   │   │   │   ├── RegisterRequest.java
+│   │   │   │   │   │   ├── BookingRequest.java
+│   │   │   │   │   │   ├── ChangePasswordRequest.java
+│   │   │   │   │   │   ├── ForgetPasswordRequest.java
+│   │   │   │   │   │   ├── ForgetPasswordDataRequest.java
+│   │   │   │   │   │   ├── CheckAccountExistRequest.java
+│   │   │   │   │   │   ├── CheckWalletCodeRequest.java
+│   │   │   │   │   │   ├── OpenWalletRequest.java
+│   │   │   │   │   │   ├── TopUpWalletRequest.java
+│   │   │   │   │   │   ├── CreatePatientProfileRequest.java
+│   │   │   │   │   │   ├── AddPatientProfileRequest.java
+│   │   │   │   │   │   ├── SendOTPPatientProfileRequest.java
+│   │   │   │   │   │   ├── RefundDataRequest.java
+│   │   │   │   │   │   ├── MedicineReminderRequest.java
+│   │   │   │   │   │   ├── MedicineReminderDetailsRequest.java
+│   │   │   │   │   │   ├── RemoteLogoutRequest.java
+│   │   │   │   │   │   ├── UpdateDeviceInfoRequest.java
+│   │   │   │   │   │   ├── UpdateInfoRequest.java
+│   │   │   │   │   │   ├── PaymentRequest.java
+│   │   │   │   │   │   ├── admin/
+│   │   │   │   │   │   │   ├── AddRatingRequest.java
+│   │   │   │   │   │   │   ├── CreateDepartmentRequest.java
+│   │   │   │   │   │   │   ├── CreateDistrictRequest.java
+│   │   │   │   │   │   │   └── CreateMedicineRequest.java
+│   │   │   │   │   │   ├── cashier/
+│   │   │   │   │   │   ├── chat/
+│   │   │   │   │   │   │   ├── AcceptConversationRequest.java
+│   │   │   │   │   │   │   └── SendMessageRequest.java
+│   │   │   │   │   │   ├── doctor/
+│   │   │   │   │   │   ├── headdoctor/
+│   │   │   │   │   │   ├── headnurse/
+│   │   │   │   │   │   └── nurse/
+│   │   │   │   │   └── response/                         # 14 response DTOs
+│   │   │   │   │       ├── GeneralResponse.java
+│   │   │   │   │       ├── CheckTokenResponse.java
+│   │   │   │   │       ├── CheckBookingRefundResponse.java
+│   │   │   │   │       ├── BookingItemResponse.java
+│   │   │   │   │       ├── AccountBookingResponse.java
+│   │   │   │   │       ├── DeviceResponse.java
+│   │   │   │   │       ├── admin/
+│   │   │   │   │       │   ├── AccountResponse.java
+│   │   │   │   │       │   ├── DoctorScheduleRoomResponse.java
+│   │   │   │   │       │   ├── FilteredAccountsResponse.java
+│   │   │   │   │       │   ├── MedicalRecordResponse.java
+│   │   │   │   │       │   ├── PatientProfileResponse.java
+│   │   │   │   │       │   └── PrescriptionItemResponse.java
+│   │   │   │   │       └── chat/
+│   │   │   │   │           ├── ConversationResponse.java
+│   │   │   │   │           └── MessagesResponse.java
 │   │   │   │   │
 │   │   │   │   ├── entity/                               # 40 entity files — ALL IMPLEMENTED
-│   │   │   │   │   ├── Account, Staff, Doctor, Nurse, Admin, Cashier
-│   │   │   │   │   ├── Pharmacist, SupportAgent, LaboratoryTechnician
-│   │   │   │   │   ├── Patient, PatientProfile, Department, Room
-│   │   │   │   │   ├── DoctorSchedule, TimeSlot, Booking
-│   │   │   │   │   ├── MedicalExaminationRecord, Prescription, PrescriptionItem
-│   │   │   │   │   ├── MedicalTest, HospitalAdmission, HospitalizationDetail
-│   │   │   │   │   ├── Discharge, Rating, Transaction, Medicine, MedicalService
-│   │   │   │   │   ├── NurseSchedule, TreatmentMedicine
-│   │   │   │   │   ├── MedicineReminder, MedicineReminderDetail
-│   │   │   │   │   ├── Notification, Conversation, Message, Device
-│   │   │   │   │   ├── TemporaryUser, Province, District, Ward, Nation
+│   │   │   │   │   ├── Account.java
+│   │   │   │   │   ├── Staff.java                        # SINGLE_TABLE inheritance (dtype)
+│   │   │   │   │   ├── Doctor.java, Nurse.java, Admin.java, Cashier.java
+│   │   │   │   │   ├── Pharmacist.java, SupportAgent.java, LaboratoryTechnician.java
+│   │   │   │   │   ├── Patient.java, PatientProfile.java
+│   │   │   │   │   ├── Department.java, Room.java
+│   │   │   │   │   ├── DoctorSchedule.java, TimeSlot.java, Booking.java
+│   │   │   │   │   ├── MedicalExaminationRecord.java
+│   │   │   │   │   ├── Prescription.java, PrescriptionItem.java
+│   │   │   │   │   ├── MedicalTest.java, MedicalService.java
+│   │   │   │   │   ├── HospitalAdmission.java, HospitalizationDetail.java
+│   │   │   │   │   ├── Discharge.java, Rating.java, Transaction.java
+│   │   │   │   │   ├── Medicine.java, TreatmentMedicine.java
+│   │   │   │   │   ├── MedicineReminder.java, MedicineReminderDetail.java
+│   │   │   │   │   ├── NurseSchedule.java
+│   │   │   │   │   ├── Notification.java
+│   │   │   │   │   ├── Conversation.java, Message.java
+│   │   │   │   │   ├── Device.java, TemporaryUser.java
+│   │   │   │   │   ├── Province.java, District.java, Ward.java, Nation.java
 │   │   │   │   │
-│   │   │   │   ├── repository/
-│   │   │   │   │   ├── AccountRepository.java            # IMPLEMENTED (native SQL + derived queries)
-│   │   │   │   │   ├── DeviceRepository.java             # IMPLEMENTED
-│   │   │   │   │   └── PatientProfileRepository.java     # IMPLEMENTED (findPatientProfilesByInfo commented out)
-│   │   │   │   │
-│   │   │   │   ├── services/
-│   │   │   │   │   ├── IAccountServices.java             # 51 lines — IMPLEMENTED (24 methods)
-│   │   │   │   │   ├── IFirebaseServices.java            # IMPLEMENTED (interface)
-│   │   │   │   │   ├── IDeviceServices.java              # IMPLEMENTED (interface)
-│   │   │   │   │   ├── IOTPServices.java                 # IMPLEMENTED (interface)
-│   │   │   │   │   ├── IMSGraphServices.java             # IMPLEMENTED (interface)
-│   │   │   │   │   ├── ICloudinaryServices.java          # IMPLEMENTED (interface)
-│   │   │   │   │   └── impl/
-│   │   │   │   │       ├── AccountServicesImpl.java      # 557 lines — IMPLEMENTED
-│   │   │   │   │       ├── FirebaseServicesImpl.java     # @ConditionalOnProperty(firebase.enabled=true)
-│   │   │   │   │       ├── NoOpFirebaseServicesImpl.java # NEW — no-op when Firebase disabled
-│   │   │   │   │       ├── DeviceServicesImpl.java       # IMPLEMENTED
-│   │   │   │   │       ├── OTPServicesImpl.java          # IMPLEMENTED
-│   │   │   │   │       ├── MSGraphServicesImpl.java      # IMPLEMENTED
-│   │   │   │   │       └── CloudinaryServicesImpl.java   # IMPLEMENTED
+│   │   │   │   ├── repository/                           # 12 JPA repositories
+│   │   │   │   │   ├── AccountRepository.java            # native SQL + derived queries
+│   │   │   │   │   ├── BookingRepository.java            # booking queries
+│   │   │   │   │   ├── ConversationRepository.java       # chat conversation queries
+│   │   │   │   │   ├── DeviceRepository.java
+│   │   │   │   │   ├── DoctorRepository.java             # booking queries, top-5 by rating
+│   │   │   │   │   ├── DoctorScheduleRepository.java     # availability lookups
+│   │   │   │   │   ├── MessageRepository.java            # chat message queries
+│   │   │   │   │   ├── NotificationRepository.java       # notification queries
+│   │   │   │   │   ├── PatientProfileRepository.java     # search by name/identity/phone
+│   │   │   │   │   ├── StaffRepository.java              # paginated staff search
+│   │   │   │   │   ├── TemporaryUserRepository.java      # lookup by phone
+│   │   │   │   │   └── TransactionRepository.java        # transaction queries
 │   │   │   │   │
 │   │   │   │   ├── security/
-│   │   │   │   │   ├── JwtTokenProvider.java             # 76 lines — IMPLEMENTED (HMAC-SHA, 7-day expiry)
-│   │   │   │   │   ├── JwtAuthenticationFilter.java      # NEW — JWT filter with device authorization check
-│   │   │   │   │   ├── CustomUserDetails.java            # 83 lines — IMPLEMENTED (role resolution logic)
-│   │   │   │   │   └── CustomUserDetailsService.java     # NEW — loads user by phone/email for Spring Security
+│   │   │   │   │   ├── JwtTokenProvider.java             # 76 lines — HMAC-SHA, 7-day expiry
+│   │   │   │   │   ├── JwtAuthenticationFilter.java      # JWT filter + device authorization
+│   │   │   │   │   ├── CustomUserDetails.java            # 83 lines — role resolution logic
+│   │   │   │   │   ├── CustomUserDetailsService.java     # loads user by phone/email
+│   │   │   │   │   └── SecurityConfig.java               # JWT filter chain, public endpoints
 │   │   │   │   │
 │   │   │   │   ├── error/
-│   │   │   │   │   ├── BadRequestException.java          # 18 lines — errorCode field (default 400)
-│   │   │   │   │   ├── NotFoundException.java            # IMPLEMENTED
-│   │   │   │   │   ├── AccessDeniedException.java        # IMPLEMENTED (custom, not Spring's)
-│   │   │   │   │   └── CloudinaryUploadException.java    # IMPLEMENTED
+│   │   │   │   │   ├── BadRequestException.java          # errorCode field (default 400)
+│   │   │   │   │   ├── NotFoundException.java
+│   │   │   │   │   ├── AccessDeniedException.java        # custom, not Spring's
+│   │   │   │   │   └── CloudinaryUploadException.java
 │   │   │   │   │
 │   │   │   │   ├── exception/
-│   │   │   │   │   ├── GlobalExceptionHandler.java       # IMPLEMENTED — handles BadRequest(400),
-│   │   │   │   │   │                                    #   NotFound(404), AccessDenied(403),
-│   │   │   │   │   │                                    #   HttpMessageNotReadable(400),
-│   │   │   │   │   │                                    #   IllegalArgumentException(400), Exception(500)
-│   │   │   │   │   ├── SlotAlreadyBookedException.java   # EMPTY
-│   │   │   │   │   └── DuplicatePaymentException.java    # EMPTY
+│   │   │   │   │   ├── GlobalExceptionHandler.java       # BadRequest(400), NotFound(404),
+│   │   │   │   │   │                                    # AccessDenied(403), Exception(500)
+│   │   │   │   │   ├── SlotAlreadyBookedException.java
+│   │   │   │   │   └── DuplicatePaymentException.java
 │   │   │   │   │
-│   │   │   │   └── queue/
-│   │   │   │       ├── DepartmentQueueManager.java        # EMPTY
-│   │   │   │       └── QueueEventPublisher.java           # EMPTY
+│   │   │   │   ├── queue/
+│   │   │   │   │   ├── DepartmentQueueManager.java
+│   │   │   │   │   └── QueueEventPublisher.java
+│   │   │   │   │
+│   │   │   │   └── services/
+│   │   │   │       ├── IAccountServices.java             # 51 lines — 24 methods
+│   │   │   │       ├── IChatServices.java                # Chat/messaging interface
+│   │   │   │       ├── ICloudinaryServices.java
+│   │   │   │       ├── IDeviceServices.java
+│   │   │   │       ├── IFirebaseServices.java
+│   │   │   │       ├── IMSGraphServices.java
+│   │   │   │       ├── IOTPServices.java
+│   │   │   │       └── impl/
+│   │   │   │           ├── AccountServicesImpl.java      # 557 lines
+│   │   │   │           ├── ChatServicesImpl.java         # Chat/messaging impl (excluded)
+│   │   │   │           ├── CloudinaryServicesImpl.java
+│   │   │   │           ├── DeviceServicesImpl.java
+│   │   │   │           ├── FirebaseServicesImpl.java     # @ConditionalOnProperty
+│   │   │   │           ├── MSGraphServicesImpl.java
+│   │   │   │           ├── NoOpFirebaseServicesImpl.java # no-op when Firebase disabled
+│   │   │   │           └── OTPServicesImpl.java
 │   │   │   │
 │   │   │   └── resources/
-│   │   │       ├── application.yml                       # PostgreSQL, JPA, Flyway, JWT, Firebase, Mail config
+│   │   │       ├── application.yml                       # PostgreSQL, JPA, Flyway, JWT, Firebase, Mail
 │   │   │       ├── application-dev.yml                   # EMPTY
 │   │   │       ├── application-prod.yml                  # EMPTY
+│   │   │       ├── firebase-service-account.json         # EMPTY
 │   │   │       └── db/migration/
 │   │   │           ├── V1__init_schema.sql               # EMPTY (Hibernate ddl-auto: update)
-│   │   │           ├── V2__add_version_columns.sql        # EMPTY
-│   │   │           └── V3__add_idempotency_key_table.sql  # EMPTY
+│   │   │           ├── V2__add_version_columns.sql       # EMPTY
+│   │   │           └── V3__add_idempotency_key_table.sql # EMPTY
 │   │   │
 │   │   └── test/
 │   │       ├── java/com/theduckclone/api/                # NOTE: package mismatch (main = com.Hospital.api)
 │   │       │   ├── unit/
-│   │       │   │   ├── BookingServiceTest.java           # EMPTY
-│   │       │   │   └── PaymentServiceTest.java           # EMPTY
+│   │       │   │   ├── BookingServiceTest.java
+│   │       │   │   └── PaymentServiceTest.java
 │   │       │   └── integration/
-│   │       │       ├── BookingConcurrencyIT.java         # EMPTY
-│   │       │       └── PaymentIdempotencyIT.java         # EMPTY
+│   │       │       ├── BookingConcurrencyIT.java
+│   │       │       └── PaymentIdempotencyIT.java
 │   │       └── resources/
 │   │           └── application-test.yml                  # EMPTY
+│
+├── frontend/                                             # React Native / Expo app
+│   ├── App.tsx                                           # root component with navigation
+│   ├── index.ts                                          # Expo entry point
+│   ├── app.json                                          # Expo config
+│   ├── package.json                                      # React Native + Expo dependencies
+│   ├── tsconfig.json
+│   ├── jest.config.js
+│   ├── LICENSE
+│   ├── AGENTS.md, CLAUDE.md
+│   ├── assets/                                           # icon.png, splash-icon.png, favicon.png
+│   ├── frontend_test/                                    # Jest test suite (moved from root)
+│   │   ├── package.json
+│   │   ├── tsconfig.json
+│   │   ├── jest.config.js
+│   │   └── __tests__/
+│   │       ├── api.test.ts
+│   │       ├── components.test.ts
+│   │       ├── theme.test.ts
+│   │       └── types.test.ts
 │   │
-│   ├── Dockerfile                                        # EMPTY
-│   ├── .mvn/wrapper/maven-wrapper.properties
-│   ├── mvnw
-│   ├── mvnw.cmd
-│   └── pom.xml                                           # Spring Boot 4.1.0, Java 21, 14 dependencies
+│   └── src/
+│       ├── types/index.ts                                # TypeScript type definitions
+│       ├── theme/index.ts                                # color palette, typography, spacing
+│       ├── services/api.ts                               # Axios instance + API endpoints
+│       │
+│       ├── components/
+│       │   ├── common/
+│       │   │   ├── Button.tsx
+│       │   │   ├── Card.tsx
+│       │   │   └── Input.tsx
+│       │   └── layout/
+│       │       └── Header.tsx
+│       │
+│       └── screens/
+│           ├── auth/
+│           │   ├── LoginScreen.tsx
+│           │   ├── RegisterScreen.tsx
+│           │   └── ForgotPasswordScreen.tsx
+│           ├── dashboard/
+│           │   └── DashboardScreen.tsx
+│           └── home/
+│               └── HomeScreen.tsx
 │
 ├── test/                                                 # API integration tests (shell-based)
 │   ├── unit_test/
-│   │   └── test_auth_api.sh                              # 31 curl-based tests for AuthController
+│   │   └── test_auth_api.sh                              # 31 curl-based tests
 │   └── db_test/
-│       └── test_db.sql                                   # SQL schema/data verification queries
+│       └── test_db.sql                                   # schema verification
 │
-├── frontend/
-│   ├── src/
-│   │   └── api/
-│   │       ├── axiosClient.ts                            # EMPTY
-│   │       └── endpoints/
-│   │           ├── auth.api.ts                           # EMPTY
-│   │           ├── booking.api.ts                        # EMPTY
-│   │           └── payment.api.ts                        # EMPTY
-│   ├── Dockerfile                                        # EMPTY
-│   └── package.json                                      # EMPTY
-│
-├── k6/
+├── k6/                                                   # Load testing suite
+│   ├── helpers.js                                        # shared utils, metrics, setup
+│   ├── auth-load-test.js                                 # baseline load (20 VUs)
+│   ├── auth-stress-test.js                               # scalability (10→200 VUs)
+│   ├── auth-spike-test.js                                # burst traffic (5→100→5 VUs)
+│   ├── auth-error-test.js                                # error handling (10 VUs)
 │   ├── booking-race-condition.js                         # EMPTY
-│   └── payment-idempotency.js                            # EMPTY
+│   ├── payment-idempotency.js                            # EMPTY
+│   ├── measurement.md                                    # metrics guide & thresholds
+│   └── results/                                          # output dir (.gitkeep)
 │
 └── docs/
     └── plan.md                                           # chính là file này
@@ -282,24 +388,30 @@ Hospital-Management/
 
 | Thư mục | Tổng file | Đã implement | EMPTY/Placeholder |
 |---|---|---|---|
-| controller/ (10) | 10 | 1 (AuthController — 17 endpoints) | 9 |
-| services/ (12) | 12 | 12 (IAccountServices, IFirebaseServices, IDeviceServices, IOTPServices, IMSGraphServices, ICloudinaryServices + 6 Impl) | 0 |
-| repository/ (3) | 3 | 3 (AccountRepository, DeviceRepository, PatientProfileRepository) | 0 (+ other repos referenced via Spring Data) |
-| security/ (4) | 4 | 4 (JwtTokenProvider, JwtAuthenticationFilter, CustomUserDetails, CustomUserDetailsService) | 0 |
-| config/ (5) | 5 | 3 (MomoConfig, SecurityConfig, FirebaseConfig + FirebaseFallbackConfig) | 2 (CorsConfig, OpenApiConfig) |
-| error/ (4) | 4 | 4 (BadRequestException, NotFoundException, AccessDeniedException, CloudinaryUploadException) | 0 |
-| exception/ (3) | 3 | 1 (GlobalExceptionHandler — 6 handlers) | 2 (SlotAlreadyBookedException, DuplicatePaymentException) |
-| dto/request/ (19+7 dirs) | 26 | 19 | 1 empty + 7 empty subdirs |
-| dto/response/ (11) | 11 | 11 | 0 |
-| entity/ (40) | 40 | 40 | 0 |
-| constant/ (19) | 19 | 19 | 0 |
-| error/ (1) | 1 | 1 | 0 |
-| exception/ (3) | 3 | 0 | 3 |
-| queue/ (2) | 2 | 0 | 2 |
-| resources/ (6) | 6 | 1 (application.yml) | 5 |
-| Frontend (5) | 5 | 0 | 5 |
-| k6/ (2) | 2 | 0 | 2 |
-| CI/CD (1) | 1 | 0 | 1 |
+| **Backend** | | | |
+| controller/ | 13 | 13 (AuthController + ChatController + HelloController + DevTestController + admin/3 + doctor/2 + patient/3) | 0 |
+| services/ | 15 | 15 (7 interfaces + 8 impls) | 0 |
+| repository/ | 12 | 12 (Account, Booking, Conversation, Device, Doctor, DoctorSchedule, Message, Notification, PatientProfile, Staff, TemporaryUser, Transaction) | 0 |
+| security/ | 5 | 5 (JwtTokenProvider, JwtAuthFilter, CustomUserDetails, CustomUserDetailsService, SecurityConfig) | 0 |
+| config/ | 3 | 3 (FirebaseConfig, FirebaseFallbackConfig, MomoConfig) | 0 |
+| entity/ | 40 | 40 | 0 |
+| constant/ | 21 | 21 (includes DateCommon, MessageDirection) | 0 |
+| dto/request/ | 27+ | 27+ (21 root + 4 admin + 2 chat + 5 empty subpackages) | 0 |
+| dto/response/ | 14 | 14 (6 root + 6 admin + 2 chat) | 0 |
+| error/ | 4 | 4 | 0 |
+| exception/ | 3 | 3 (GlobalExceptionHandler, SlotAlreadyBookedException, DuplicatePaymentException) | 0 |
+| queue/ | 2 | 0 | 2 |
+| resources/ | 7 | 1 (application.yml) | 6 (dev/prod yml, firebase json, 3 SQL migrations) |
+| test/ | 5 | 0 | 5 (4 Java tests + application-test.yml) |
+| **Frontend** | | | |
+| src/ (source) | 12 | 12 (5 screens, 4 components, 1 service, 1 types, 1 theme) | 0 |
+| Config/meta | 8 | 8 | 0 |
+| **Frontend Test** | | | |
+| __tests__/ | 4 | 4 (api, components, theme, types) | 0 |
+| **k6/** | 9 | 7 (helpers + 4 auth tests + measurement.md + results/) | 2 (booking-race-condition, payment-idempotency) |
+| **test/** (shell) | 2 | 2 (test_auth_api.sh 31 tests, test_db.sql) | 0 |
+| **CI/CD** | 1 | 1 (ci.yml) | 0 |
+| **Root config** | 4 | 3 (.env, .gitignore, pom.xml) | 1 (docker-compose.yml) |
 
 ---
 

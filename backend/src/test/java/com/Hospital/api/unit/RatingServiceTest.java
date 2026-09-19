@@ -1,0 +1,219 @@
+package com.Hospital.api.unit;
+
+import com.Hospital.api.dto.request.admin.AddRatingRequest;
+import com.Hospital.api.dto.response.RatingResponse;
+import com.Hospital.api.entity.*;
+import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.repository.BookingRepository;
+import com.Hospital.api.repository.DoctorRepository;
+import com.Hospital.api.repository.RatingRepository;
+import com.Hospital.api.services.IPatientServices;
+import com.Hospital.api.services.impl.RatingServicesImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class RatingServiceTest {
+
+    @Mock
+    private RatingRepository ratingRepository;
+
+    @Mock
+    private DoctorRepository doctorRepository;
+
+    @Mock
+    private BookingRepository bookingRepository;
+
+    @Mock
+    private IPatientServices patientServices;
+
+    @InjectMocks
+    private RatingServicesImpl ratingServices;
+
+    private UUID bookingId;
+    private UUID doctorId;
+    private UUID patientId;
+    private UUID staffId;
+    private UUID doctorScheduleId;
+    private UUID medicalExamRecordId;
+
+    private Booking booking;
+    private Doctor doctor;
+    private Patient patient;
+    private DoctorSchedule doctorSchedule;
+    private MedicalExaminationRecord medicalExaminationRecord;
+
+    @BeforeEach
+    void setUp() {
+        bookingId = UUID.randomUUID();
+        doctorId = UUID.randomUUID();
+        patientId = UUID.randomUUID();
+        staffId = UUID.randomUUID();
+        doctorScheduleId = UUID.randomUUID();
+        medicalExamRecordId = UUID.randomUUID();
+
+        doctor = new Doctor();
+        doctor.setStaffId(staffId);
+        doctor.setRating(4.0);
+
+        doctorSchedule = new DoctorSchedule();
+        doctorSchedule.setDoctorScheduleId(doctorScheduleId);
+        doctorSchedule.setDoctor(doctor);
+
+        medicalExaminationRecord = new MedicalExaminationRecord();
+        medicalExaminationRecord.setMedicalExaminationRecordId(medicalExamRecordId);
+        medicalExaminationRecord.setDoctorSchedule(doctorSchedule);
+
+        patient = new Patient();
+        patient.setPatientId(patientId);
+        patient.setPatientCode("BN12345678");
+
+        booking = new Booking();
+        booking.setBookingId(bookingId);
+        booking.setRated(false);
+        booking.setMedicalExaminationRecord(medicalExaminationRecord);
+    }
+
+    @Test
+    @DisplayName("Add rating with full data should succeed")
+    void addRating_success() {
+        AddRatingRequest request = new AddRatingRequest(5, "Great doctor", "BN12345678", bookingId);
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+        when(patientServices.findPatientByPatientCode("BN12345678")).thenReturn(patient);
+        when(ratingRepository.countByDoctorAndDeletedIsFalse(doctor)).thenReturn(2L);
+        when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
+        when(doctorRepository.save(any(Doctor.class))).thenReturn(doctor);
+        when(ratingRepository.save(any(Rating.class))).thenReturn(new Rating());
+
+        RatingResponse response = ratingServices.addRating(request);
+
+        assertThat(response).isNotNull();
+        assertThat(response.rated()).isTrue();
+
+        verify(bookingRepository).findById(bookingId);
+        verify(patientServices).findPatientByPatientCode("BN12345678");
+        verify(bookingRepository).save(booking);
+        verify(doctorRepository).save(doctor);
+        verify(ratingRepository).save(any(Rating.class));
+        assertThat(booking.isRated()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Add rating should update doctor average rating correctly")
+    void addRating_updatesDoctorAverageRating() {
+        AddRatingRequest request = new AddRatingRequest(4, "Good", "BN12345678", bookingId);
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+        when(patientServices.findPatientByPatientCode("BN12345678")).thenReturn(patient);
+        when(ratingRepository.countByDoctorAndDeletedIsFalse(doctor)).thenReturn(3L);
+        when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
+        when(doctorRepository.save(any(Doctor.class))).thenReturn(doctor);
+        when(ratingRepository.save(any(Rating.class))).thenReturn(new Rating());
+
+        ratingServices.addRating(request);
+
+        // Existing total = 4.0 * 3 = 12.0, new average = (12.0 + 4) / 4 = 4.0
+        assertThat(doctor.getRating()).isEqualTo(4.0);
+    }
+
+    @Test
+    @DisplayName("Add rating for non-existing booking should throw")
+    void addRating_bookingNotFound_throwsException() {
+        AddRatingRequest request = new AddRatingRequest(5, "Great", "BN12345678", bookingId);
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> ratingServices.addRating(request))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("Phiếu đặt khám không tồn tại");
+
+        verify(bookingRepository).findById(bookingId);
+        verify(patientServices, never()).findPatientByPatientCode(anyString());
+    }
+
+    @Test
+    @DisplayName("Add rating without review should still succeed")
+    void addRating_nullReview_success() {
+        AddRatingRequest request = new AddRatingRequest(3, null, "BN12345678", bookingId);
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+        when(patientServices.findPatientByPatientCode("BN12345678")).thenReturn(patient);
+        when(ratingRepository.countByDoctorAndDeletedIsFalse(doctor)).thenReturn(0L);
+        when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
+        when(doctorRepository.save(any(Doctor.class))).thenReturn(doctor);
+        when(ratingRepository.save(any(Rating.class))).thenReturn(new Rating());
+
+        RatingResponse response = ratingServices.addRating(request);
+
+        assertThat(response).isNotNull();
+        verify(ratingRepository).save(any(Rating.class));
+    }
+
+    @Test
+    @DisplayName("Get rating by booking ID should return rating data")
+    void getRatingByBookingId_success() {
+        Rating rating = new Rating();
+        rating.setRatingPoint(5);
+        rating.setReview("Excellent");
+        booking.setRated(true);
+        booking.setRating(rating);
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+
+        RatingResponse response = ratingServices.getRatingByBookingId(bookingId);
+
+        assertThat(response).isNotNull();
+        assertThat(response.rated()).isTrue();
+        assertThat(response.rating()).isEqualTo(5);
+        assertThat(response.review()).isEqualTo("Excellent");
+    }
+
+    @Test
+    @DisplayName("Get rating for non-existing booking should throw")
+    void getRatingByBookingId_bookingNotFound_throwsException() {
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> ratingServices.getRatingByBookingId(bookingId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("Phiếu đặt khám không tồn tại");
+
+        verify(bookingRepository).findById(bookingId);
+    }
+
+    @Test
+    @DisplayName("Get rating when patient has not been examined should throw")
+    void getRatingByBookingId_noMedicalExaminationRecord_throwsException() {
+        booking.setMedicalExaminationRecord(null);
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> ratingServices.getRatingByBookingId(bookingId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("Bệnh nhân chưa khám bệnh");
+    }
+
+    @Test
+    @DisplayName("Get rating when patient has not rated yet should throw")
+    void getRatingByBookingId_notRated_throwsException() {
+        booking.setRated(false);
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> ratingServices.getRatingByBookingId(bookingId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("Bệnh nhân chưa đánh giá");
+    }
+}
