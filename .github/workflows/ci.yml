@@ -45,6 +45,8 @@ jobs:
         working-directory: backend
 
       - name: Start Spring Boot app
+        env:
+          SPRING_PROFILES_ACTIVE: dev
         run: |
           ./mvnw spring-boot:run > /tmp/spring-boot.log 2>&1 &
           echo "Waiting for server to start..."
