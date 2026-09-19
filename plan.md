@@ -119,8 +119,7 @@ Hospital_Management/
 │   ├── 03_session3_cicd.md                       # Issues 14-15: .gitignore, CI DB seeding
 │   ├── 04_session4_k6_loadtests.md               # Issues 16-18: k6 assertions, metrics, docs
 │   ├── 05_session5_loadtest_methodology.md       # Issues 19-22: otp-test security, DB isolation, BCrypt
-│   ├── 06_session6_backend_unit_tests.md         # Issues 23-30: Lombok, compilation, test setup
-│   └── 07_session7_ci_and_compilation_fixes.md   # Issues 31-36: CI DB, MessageRepository, stubs
+│   └── 06_session6_backend_unit_tests.md         # Issues 23-30: Lombok, compilation, test setup
 ├── work_on_improvement.md                        # improvement notes
 │
 ├── backend/
