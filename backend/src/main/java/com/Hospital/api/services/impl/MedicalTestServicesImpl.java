@@ -1,0 +1,103 @@
+package com.Hospital.api.services.impl;
+
+import com.Hospital.api.constant.MedicalTestState;
+import com.Hospital.api.constant.RoomType;
+import com.Hospital.api.dto.request.PayMedicalTestRequest;
+import com.Hospital.api.dto.request.doctor.CompleteMedicalTestRequest;
+import com.Hospital.api.dto.request.doctor.CreateMedicalTestRequest;
+import com.Hospital.api.dto.response.*;
+import com.Hospital.api.dto.response.doctor.LabRoomResponse;
+import com.Hospital.api.dto.response.doctor.MedicalTestRecordResponse;
+import com.Hospital.api.entity.*;
+import com.Hospital.api.services.IMedicalTestServices;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.util.*;
+
+@Service
+public class MedicalTestServicesImpl implements IMedicalTestServices {
+
+    @Override
+    public MedicalTest acceptMedicalTest(String authorization, UUID medicalTestId) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public MedicalTestRecordResponse getMedicalTestRecordById(UUID medicalTestId) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public boolean completeMedicalTest(UUID medicalTestId, CompleteMedicalTestRequest request) throws IOException {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String medicalTestCode) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public PaymentResponse patientPayMedicalTest(PayMedicalTestRequest request, String origin) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public List<MedicalService> patientGetMedicalTests() {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public List<MedicalTestResultResponse> patientGetMedicalTestResults(
+            String patientCode, Date fromDate, Date toDate, String sort, int serviceId) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public List<LabRoomResponse> getLabRooms(RoomType roomType) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public PaginationResponse getMedicalTestsByRoomId(
+            Integer roomId, String search, MedicalTestState state, int page, int size) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public Map<String, String> getNextQueueNumber(Integer roomId) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public Map<String, String> getRoomCounter(Integer roomId) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public MedicalTest createMedicalTest(
+            CreateMedicalTestRequest request,
+            MedicalExaminationRecord examinationRecord,
+            HospitalAdmission hospitalAdmission) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public Page<MedicalTest> getMedicalTestsByHospitalAdmission(
+            HospitalAdmission hospitalAdmission, int serviceId, int page, int size) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public void deleteHospitalAdmissionMedicalTest(HospitalAdmission hospitalAdmission, UUID medicalTestId) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+
+    @Override
+    public List<MedicalTest> getMedicalTestsByHospitalAdmissionAndDate(
+            HospitalAdmission hospitalAdmission, Date date) {
+        throw new UnsupportedOperationException("TODO: implement");
+    }
+}
