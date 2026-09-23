@@ -1,0 +1,39 @@
+package com.Hospital.api.dto.response.nurse;
+
+import com.Hospital.api.constant.ScheduleSession;
+import com.Hospital.api.constant.ScheduleType;
+import com.Hospital.api.entity.NurseSchedule;
+
+import java.util.Date;
+import java.util.Optional;
+import java.util.UUID;
+
+public record NurseScheduleItemResponse(
+        UUID nurseScheduleId,
+        UUID nurseId,
+        String nurseName,
+        Integer roomId,
+        String roomName,
+        Date date,
+        int dayOfWeek,
+        ScheduleSession scheduleSession,
+        ScheduleType scheduleType
+) {
+    public static NurseScheduleItemResponse from(NurseSchedule nurseSchedule) {
+        return new NurseScheduleItemResponse(
+                nurseSchedule.getNurseScheduleId(),
+                Optional.ofNullable(nurseSchedule.getNurse())
+                        .map(nurse -> nurse.getStaffId())
+                        .orElse(null),
+                nurseSchedule.getNurseName(),
+                Optional.ofNullable(nurseSchedule.getRoom())
+                        .map(room -> room.getRoomId())
+                        .orElse(null),
+                nurseSchedule.getRoomName(),
+                nurseSchedule.getDate(),
+                nurseSchedule.getDayOfWeek(),
+                nurseSchedule.getScheduleSession(),
+                nurseSchedule.getScheduleType()
+        );
+    }
+}

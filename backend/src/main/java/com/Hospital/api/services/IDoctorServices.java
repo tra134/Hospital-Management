@@ -1,15 +1,23 @@
 package com.Hospital.api.services;
 
 import com.Hospital.api.constant.Degree;
+import com.Hospital.api.dto.response.DoctorItemResponse;
 import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.dto.response.admin.BookingStatisticsResponse;
+import com.Hospital.api.dto.response.admin.FilteredActiveDoctorsResponse;
+import com.Hospital.api.dto.response.admin.PatientStatisticsResponse;
+import com.Hospital.api.dto.response.admin.RatingStatisticsResponse;
 import com.Hospital.api.dto.response.doctor.HeadDoctorResponse;
 import com.Hospital.api.entity.Department;
 import com.Hospital.api.entity.Doctor;
 
+import javax.print.Doc;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
 public interface IDoctorServices {
+
     boolean deleteHeadDoctor(UUID staffId);
 
     Doctor getDoctorById(UUID staffId);
@@ -18,10 +26,14 @@ public interface IDoctorServices {
 
     Doctor getDoctorByToken(String token);
 
-    // TODO: uncomment when DTOs are created
-    // FilteredActiveDoctorsResponse getPaginationActiveDoctorsDepartment(...);
+    FilteredActiveDoctorsResponse getPaginationActiveDoctorsDepartment(
+            String authorization,
+            String search,
+            int page,
+            int limit
+    );
 
-    PaginationResponse getMedicalExaminationDoctors(
+    PaginationResponse<DoctorItemResponse> getMedicalExaminationDoctors(
             String fullName,
             Integer departmentId,
             Degree degree,
@@ -33,9 +45,11 @@ public interface IDoctorServices {
 
     List<HeadDoctorResponse> getAllHeadDoctors();
 
-    // TODO: uncomment when DTOs are created
-    // PatientStatisticsResponse getPatientStatistics(...);
-    // RatingStatisticsResponse getReviews(...);
+    PatientStatisticsResponse getPatientStatistics(Date startDate,
+                                                   Date endDate,
+                                                   UUID staffId);
+
+    RatingStatisticsResponse getReviews(UUID staffId);
 
     List<Doctor> getDoctorsByDepartment(Department department);
 }

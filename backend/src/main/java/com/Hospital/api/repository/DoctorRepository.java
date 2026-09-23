@@ -24,9 +24,12 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
 
     long countByDeletedFalse();
 
-    Optional<Doctor> findByStaffIdAndDepartment(UUID staffId, Department department);
+    Optional<Doctor> findByStaffIdAndDepartment(UUID staffId,
+                                                Department department);
 
-    Page<Doctor> findByFullNameContainingAndDeletedFalseAndDepartment(String fullName, Department department, Pageable pageable);
+    Page<Doctor> findByFullNameContainingAndDeletedFalseAndDepartment(String fullName,
+                                                                      Department department,
+                                                                      Pageable pageable);
 
     long countByDeletedFalseAndDepartment(Department department);
 
@@ -41,6 +44,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
             "   FROM DoctorSchedule ds " +
             "   WHERE ds.doctor = d " +
             "   AND ds.date > :today " +
+            "   AND ds.deleted = false " +
             "   AND ds.scheduleType = :examinationType " +
             ") > 0")
     Page<Doctor> findDoctorsForBooking(

@@ -98,6 +98,5 @@ backend/src/main/resources/application-prod.yml
 frontend/dist/
 frontend/coverage/
 
-### Local test notes ###
-trialAndError.md
-TrialAndError/
+### Local dev notes ###
+havent_done.md

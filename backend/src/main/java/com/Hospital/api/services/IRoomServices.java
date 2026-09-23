@@ -15,15 +15,19 @@ import java.util.Map;
 public interface IRoomServices {
     RoomResponse createRoom(CreateRoomRequest request);
 
-    RoomResponse updateRoom(int roomId, CreateRoomRequest request);
+    RoomResponse updateRoom(int roomId,
+                            CreateRoomRequest request);
 
     boolean deleteRoom(int roomId);
 
     RoomResponse restoreRoom(int roomId);
 
     FilteredRoomsResponse getPaginationFilteredRooms(
-            String authorization, int page, int limit,
-            List<RoomType> roomTypes, List<Boolean> statuses);
+            String authorization,
+            int page,
+            int limit,
+            List<RoomType> roomTypes,
+            List<Boolean> statuses);
 
     List<RoomResponse> getAllRoomsDeleted();
 
@@ -31,15 +35,19 @@ public interface IRoomServices {
 
     Room findRoomById(int roomId);
 
-    List<Room> getExaminationRoomsDepartment(String authorization);
+    List<RoomResponse> getExaminationRoomsDepartment(String authorization);
 
-    List<Room> getTreatmentRoomsDepartment(String authorization);
+    List<RoomResponse> getTreatmentRoomsDepartment(String authorization);
 
     PaginationRoomsResponse getPaginationExaminationRooms(
-            String authorization, int page, int limit);
+            String authorization,
+            int page,
+            int limit);
 
     PaginationRoomsResponse getPaginationTreatmentRooms(
-            String authorization, int page, int limit);
+            String authorization,
+            int page,
+            int limit);
 
     List<RoomType> getRoomTypes();
 
@@ -50,7 +58,8 @@ public interface IRoomServices {
     Map<String, RoomStatisticResponse> getRoomStatistic(String authorization);
 
     List<TreatmentRoomDetailsResponse> getTreatmentRoomDetails(
-            String authorization, RoomType roomType);
+            String authorization,
+            RoomType roomType);
 
     void resetLaboratoryRoom();
 }
