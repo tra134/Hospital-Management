@@ -73,13 +73,13 @@ public interface IInpatientServices {
             UUID hospitalizationId
     );
 
-    List<TreatmentMedicine> getMedicinesOfHospitalAdmission(
+    List<TreatmentMedicineResponse> getMedicinesOfHospitalAdmission(
             String inpatientNurseAuthorization,
             UUID hospitalizationId,
             LocalDate date
     );
 
-    List<TreatmentMedicine> createTreatmentMedicine(
+    List<TreatmentMedicineResponse> createTreatmentMedicine(
             String inpatientNurseAuthorization,
             UUID hospitalizationId,
             CreateTreatmentMedicineRequest request

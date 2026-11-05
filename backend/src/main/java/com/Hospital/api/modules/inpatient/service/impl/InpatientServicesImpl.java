@@ -283,7 +283,7 @@ public class InpatientServicesImpl implements IInpatientServices {
     }
 
     @Override
-    public List<TreatmentMedicine> getMedicinesOfHospitalAdmission(
+    public List<TreatmentMedicineResponse> getMedicinesOfHospitalAdmission(
             String inpatientNurseAuthorization,
             UUID hospitalizationId,
             LocalDate date
@@ -305,21 +305,21 @@ public class InpatientServicesImpl implements IInpatientServices {
                 return List.of();
             }
 
-            return treatmentMedicineServices
+            return toResponses(treatmentMedicineServices
                     .getTreatmentMedicinesByYesterdayHospitalizationDetail(
                             yesterdayHospitalizationDetail,
                             hospitalizationDetail
-                    );
+                    ));
         }
 
-        return treatmentMedicineServices
+        return toResponses(treatmentMedicineServices
                 .getTreatmentMedicinesByHospitalizationDetail(
                         hospitalizationDetail
-                );
+                ));
     }
 
     @Override
-    public List<TreatmentMedicine> createTreatmentMedicine(
+    public List<TreatmentMedicineResponse> createTreatmentMedicine(
             String inpatientNurseAuthorization,
             UUID hospitalizationId,
             CreateTreatmentMedicineRequest request
@@ -337,11 +337,15 @@ public class InpatientServicesImpl implements IInpatientServices {
             throw new BadRequestException("Cannot create treatment medicine of the day before yesterday", 400);
         }
 
-        return treatmentMedicineServices
+        return toResponses(treatmentMedicineServices
                 .createTreatmentMedicinesByHospitalizationDetail(
                         hospitalizationDetail,
                         request
-                );
+                ));
+    }
+
+    private List<TreatmentMedicineResponse> toResponses(List<TreatmentMedicine> treatmentMedicines) {
+        return treatmentMedicines.stream().map(TreatmentMedicineResponse::from).toList();
     }
 
     @Override
