@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.pharmacy.dto.request;
 
-import com.Hospital.api.modules.pharmacy.dto.request.MedicineReminderDetailsRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotEmpty;

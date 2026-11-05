@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.organization.controller;
 
-import com.Hospital.api.modules.organization.controller.RoomAdminController;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.organization.dto.request.CreateRoomRequest;
 import com.Hospital.api.modules.organization.dto.response.FilteredRoomsResponse;

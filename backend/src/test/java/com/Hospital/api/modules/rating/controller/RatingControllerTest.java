@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.rating.controller;
 
-import com.Hospital.api.modules.rating.controller.RatingController;
 import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
 import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import com.Hospital.api.common.exception.NotFoundException;

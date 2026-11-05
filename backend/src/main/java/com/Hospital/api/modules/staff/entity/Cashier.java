@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.staff.entity;
 
-import com.Hospital.api.modules.staff.entity.Staff;
 import com.Hospital.api.modules.payment.entity.Transaction;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.DiscriminatorValue;

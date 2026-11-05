@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.inpatient.dto.response;
 
-import com.Hospital.api.modules.inpatient.dto.response.DischargeDetailsResponse;
 import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.staff.entity.Nurse;
 

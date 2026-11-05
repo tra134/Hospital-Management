@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.booking.dto.response;
 
-import com.Hospital.api.modules.booking.dto.response.BookingInfoResponse;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
 import com.Hospital.api.modules.examination.dto.response.MedicalRecordResponse;
 import com.Hospital.api.modules.patient.dto.response.PatientProfileResponse;

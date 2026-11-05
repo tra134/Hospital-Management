@@ -1,7 +1,5 @@
 package com.Hospital.api.integration.cloudinary;
 
-import com.Hospital.api.integration.cloudinary.CloudinaryUploadException;
-import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import lombok.extern.slf4j.Slf4j;

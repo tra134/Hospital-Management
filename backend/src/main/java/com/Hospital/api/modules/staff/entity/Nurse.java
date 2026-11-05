@@ -5,7 +5,6 @@ import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.inpatient.entity.HospitalizationDetail;
 import com.Hospital.api.modules.schedule.entity.NurseSchedule;
-import com.Hospital.api.modules.staff.entity.Staff;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.modules.staff.constant.NurseType;
 import jakarta.persistence.*;

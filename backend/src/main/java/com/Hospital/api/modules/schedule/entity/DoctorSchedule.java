@@ -4,7 +4,6 @@ import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.modules.organization.entity.Room;
-import com.Hospital.api.modules.schedule.entity.TimeSlot;
 import com.Hospital.api.modules.schedule.constant.ScheduleSession;
 import com.Hospital.api.modules.schedule.constant.ScheduleType;
 import jakarta.persistence.*;

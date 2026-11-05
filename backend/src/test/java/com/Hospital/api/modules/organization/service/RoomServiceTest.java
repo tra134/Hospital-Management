@@ -14,7 +14,6 @@ import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.organization.repository.MedicalServiceRepository;
 import com.Hospital.api.modules.organization.repository.RoomRepository;
-import com.Hospital.api.modules.organization.service.IDepartmentServices;
 import com.Hospital.api.modules.staff.service.IDoctorServices;
 import com.Hospital.api.modules.staff.service.INurseServices;
 import com.Hospital.api.modules.organization.service.impl.RoomServicesImpl;

@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.patient.dto.response;
 
-import com.Hospital.api.modules.patient.dto.response.PatientProfileResponse;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.modules.patient.entity.Patient;
 

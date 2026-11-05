@@ -1,6 +1,5 @@
 package com.Hospital.api.integration.msgraph;
 
-import com.Hospital.api.integration.msgraph.IMSGraphServices;
 import com.azure.identity.ClientSecretCredential;
 import com.azure.identity.ClientSecretCredentialBuilder;
 import com.microsoft.graph.authentication.TokenCredentialAuthProvider;

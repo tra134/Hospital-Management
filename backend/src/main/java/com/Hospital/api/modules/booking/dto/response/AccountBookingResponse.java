@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.booking.dto.response;
 
-import com.Hospital.api.modules.booking.dto.response.BookingItemResponse;
 import com.Hospital.api.modules.booking.dto.request.BookingRequest;
 
 import java.util.List;

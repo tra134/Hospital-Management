@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.chat.entity;
 
-import com.Hospital.api.modules.chat.entity.Conversation;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

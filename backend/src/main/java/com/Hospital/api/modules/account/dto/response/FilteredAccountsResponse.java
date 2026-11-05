@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.account.dto.response;
 
-import com.Hospital.api.modules.account.dto.response.AccountResponse;
 import lombok.Builder;
 
 import java.util.List;

@@ -1,9 +1,7 @@
 package com.Hospital.api.modules.organization.entity;
 
-import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
-import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.schedule.entity.NurseSchedule;
 import com.fasterxml.jackson.annotation.JsonBackReference;

@@ -6,7 +6,6 @@ import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.pharmacy.entity.MedicineReminder;
 import com.Hospital.api.modules.address.entity.Nation;
-import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.address.entity.Ward;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.common.constant.Gender;

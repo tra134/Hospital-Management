@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.account.entity;
 
-import com.Hospital.api.modules.account.entity.Account;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

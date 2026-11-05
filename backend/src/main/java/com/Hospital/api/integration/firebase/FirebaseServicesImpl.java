@@ -1,6 +1,5 @@
 package com.Hospital.api.integration.firebase;
 
-import com.Hospital.api.integration.firebase.IFirebaseServices;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.Message;

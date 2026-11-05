@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.schedule.controller;
 
-import com.Hospital.api.modules.schedule.controller.NurseScheduleController;
 import com.Hospital.api.modules.schedule.constant.ScheduleSession;
 import com.Hospital.api.modules.schedule.constant.ScheduleType;
 import com.Hospital.api.modules.schedule.dto.response.NurseDoctorScheduleItemResponse;

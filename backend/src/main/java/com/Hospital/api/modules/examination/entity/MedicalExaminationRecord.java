@@ -3,7 +3,6 @@ package com.Hospital.api.modules.examination.entity;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
-import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.pharmacy.entity.Prescription;

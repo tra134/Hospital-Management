@@ -1,7 +1,5 @@
 package com.Hospital.api.modules.pharmacy.entity;
 
-import com.Hospital.api.modules.pharmacy.entity.Medicine;
-import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;

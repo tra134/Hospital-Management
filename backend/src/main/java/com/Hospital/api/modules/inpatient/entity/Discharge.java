@@ -1,7 +1,6 @@
 package com.Hospital.api.modules.inpatient.entity;
 
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import com.Hospital.api.modules.payment.entity.Transaction;

@@ -6,7 +6,6 @@ import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.inpatient.entity.HospitalizationDetail;
 import com.Hospital.api.modules.rating.entity.Rating;
-import com.Hospital.api.modules.staff.entity.Staff;
 import com.Hospital.api.modules.staff.constant.Degree;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;

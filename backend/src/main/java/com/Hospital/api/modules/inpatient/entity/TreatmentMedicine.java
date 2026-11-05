@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.inpatient.entity;
 
-import com.Hospital.api.modules.inpatient.entity.HospitalizationDetail;
 import com.Hospital.api.modules.pharmacy.entity.Medicine;
 import com.Hospital.api.modules.pharmacy.constant.MedicineUnit;
 import jakarta.persistence.*;

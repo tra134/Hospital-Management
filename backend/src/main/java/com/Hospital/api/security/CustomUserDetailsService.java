@@ -1,6 +1,5 @@
 package com.Hospital.api.security;
 
-import com.Hospital.api.security.CustomUserDetails;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.repository.AccountRepository;
 import org.springframework.security.core.userdetails.UserDetails;

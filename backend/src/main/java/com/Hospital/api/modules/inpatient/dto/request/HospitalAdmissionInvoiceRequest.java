@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.inpatient.dto.request;
 
-import com.Hospital.api.modules.inpatient.dto.request.InvoiceDetailsRequest;
 import com.Hospital.api.modules.inpatient.dto.response.HospitalAdmissionResponse;
 
 import java.math.BigDecimal;

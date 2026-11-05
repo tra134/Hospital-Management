@@ -1,8 +1,6 @@
 package com.Hospital.api.modules.pharmacy.entity;
 
-import com.Hospital.api.modules.pharmacy.entity.MedicineReminderDetail;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
-import com.Hospital.api.modules.pharmacy.entity.PrescriptionItem;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;

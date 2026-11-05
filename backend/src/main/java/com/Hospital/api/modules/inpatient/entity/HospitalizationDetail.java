@@ -1,9 +1,7 @@
 package com.Hospital.api.modules.inpatient.entity;
 
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.staff.entity.Nurse;
-import com.Hospital.api.modules.inpatient.entity.TreatmentMedicine;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
