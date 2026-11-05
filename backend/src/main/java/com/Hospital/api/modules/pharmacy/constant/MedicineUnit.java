@@ -1,4 +1,4 @@
-package com.Hospital.api.constant;
+package com.Hospital.api.modules.pharmacy.constant;
 
 public enum MedicineUnit {
     TUBE,

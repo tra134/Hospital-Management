@@ -1,8 +1,8 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.pharmacy.service;
 
 import com.Hospital.api.entity.Discharge;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
 
 public interface IPrescriptionServices {
     Prescription getPrescription(Discharge discharge);

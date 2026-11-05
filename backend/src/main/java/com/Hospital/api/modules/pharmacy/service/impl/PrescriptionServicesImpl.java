@@ -1,10 +1,10 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.modules.pharmacy.service.impl;
 
 import com.Hospital.api.entity.Discharge;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.Prescription;
-import com.Hospital.api.repository.PrescriptionRepository;
-import com.Hospital.api.services.IPrescriptionServices;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.repository.PrescriptionRepository;
+import com.Hospital.api.modules.pharmacy.service.IPrescriptionServices;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

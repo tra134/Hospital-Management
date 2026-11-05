@@ -3,7 +3,7 @@ package com.Hospital.api.entity;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.modules.staff.entity.Nurse;
-import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import com.Hospital.api.entity.Transaction;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;

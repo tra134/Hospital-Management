@@ -5,12 +5,12 @@ import com.Hospital.api.dto.request.nurse.CreateTreatmentMedicineRequest;
 import com.Hospital.api.dto.request.nurse.InvoiceDetailsRequest;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;
-import com.Hospital.api.entity.Medicine;
+import com.Hospital.api.modules.pharmacy.entity.Medicine;
 import com.Hospital.api.entity.TreatmentMedicine;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.repository.TreatmentMedicineRepository;
-import com.Hospital.api.services.IMedicineServices;
+import com.Hospital.api.modules.pharmacy.service.IMedicineServices;
 import com.Hospital.api.services.ITreatmentMedicineServices;
 import org.springframework.stereotype.Service;
 

@@ -1,8 +1,8 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.pharmacy.service;
 
-import com.Hospital.api.dto.request.doctor.AddMedicineRequest;
-import com.Hospital.api.dto.response.admin.PrescriptionItemResponse;
-import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.dto.request.AddMedicineRequest;
+import com.Hospital.api.modules.pharmacy.dto.response.PrescriptionItemResponse;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
 
 import java.util.List;
 import java.util.UUID;

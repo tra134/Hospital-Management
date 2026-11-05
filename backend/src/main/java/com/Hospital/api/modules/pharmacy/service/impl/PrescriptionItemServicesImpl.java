@@ -1,16 +1,16 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.modules.pharmacy.service.impl;
 
-import com.Hospital.api.dto.request.doctor.AddMedicineRequest;
-import com.Hospital.api.dto.response.admin.PrescriptionItemResponse;
-import com.Hospital.api.entity.Medicine;
-import com.Hospital.api.entity.Prescription;
-import com.Hospital.api.entity.PrescriptionItem;
+import com.Hospital.api.modules.pharmacy.dto.request.AddMedicineRequest;
+import com.Hospital.api.modules.pharmacy.dto.response.PrescriptionItemResponse;
+import com.Hospital.api.modules.pharmacy.entity.Medicine;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.entity.PrescriptionItem;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
-import com.Hospital.api.repository.MedicineRepository;
-import com.Hospital.api.repository.PrescriptionItemRepository;
-import com.Hospital.api.services.IPrescriptionItemServices;
-import com.Hospital.api.services.IPrescriptionServices;
+import com.Hospital.api.modules.pharmacy.repository.MedicineRepository;
+import com.Hospital.api.modules.pharmacy.repository.PrescriptionItemRepository;
+import com.Hospital.api.modules.pharmacy.service.IPrescriptionItemServices;
+import com.Hospital.api.modules.pharmacy.service.IPrescriptionServices;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

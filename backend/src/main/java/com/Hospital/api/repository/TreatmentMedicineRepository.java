@@ -2,7 +2,7 @@ package com.Hospital.api.repository;
 
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;
-import com.Hospital.api.entity.Medicine;
+import com.Hospital.api.modules.pharmacy.entity.Medicine;
 import com.Hospital.api.entity.TreatmentMedicine;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

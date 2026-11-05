@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.staff.entity;
 
-import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import com.Hospital.api.modules.staff.entity.Staff;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.DiscriminatorValue;

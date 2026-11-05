@@ -6,7 +6,7 @@ import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
-import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import jakarta.persistence.*;

@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.doctor;
+package com.Hospital.api.modules.pharmacy.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;

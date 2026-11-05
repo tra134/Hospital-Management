@@ -1,8 +1,8 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.pharmacy.service;
 
-import com.Hospital.api.dto.request.admin.CreateMedicineRequest;
-import com.Hospital.api.dto.response.admin.FilteredMedicinesResponse;
-import com.Hospital.api.entity.Medicine;
+import com.Hospital.api.modules.pharmacy.dto.request.CreateMedicineRequest;
+import com.Hospital.api.modules.pharmacy.dto.response.FilteredMedicinesResponse;
+import com.Hospital.api.modules.pharmacy.entity.Medicine;
 
 import java.util.List;
 

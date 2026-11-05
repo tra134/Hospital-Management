@@ -1,6 +1,6 @@
-package com.Hospital.api.dto.response.admin;
+package com.Hospital.api.modules.pharmacy.dto.response;
 
-import com.Hospital.api.entity.Medicine;
+import com.Hospital.api.modules.pharmacy.entity.Medicine;
 
 import java.util.List;
 

@@ -1,11 +1,11 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.modules.pharmacy.service.impl;
 
-import com.Hospital.api.dto.request.admin.CreateMedicineRequest;
-import com.Hospital.api.dto.response.admin.FilteredMedicinesResponse;
-import com.Hospital.api.entity.Medicine;
+import com.Hospital.api.modules.pharmacy.dto.request.CreateMedicineRequest;
+import com.Hospital.api.modules.pharmacy.dto.response.FilteredMedicinesResponse;
+import com.Hospital.api.modules.pharmacy.entity.Medicine;
 import com.Hospital.api.common.exception.NotFoundException;
-import com.Hospital.api.repository.MedicineRepository;
-import com.Hospital.api.services.IMedicineServices;
+import com.Hospital.api.modules.pharmacy.repository.MedicineRepository;
+import com.Hospital.api.modules.pharmacy.service.IMedicineServices;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;

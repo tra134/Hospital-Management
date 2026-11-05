@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request;
+package com.Hospital.api.modules.pharmacy.dto.request;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;

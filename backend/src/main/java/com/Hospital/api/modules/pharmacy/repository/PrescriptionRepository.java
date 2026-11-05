@@ -1,6 +1,6 @@
-package com.Hospital.api.repository;
+package com.Hospital.api.modules.pharmacy.repository;
 
-import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
