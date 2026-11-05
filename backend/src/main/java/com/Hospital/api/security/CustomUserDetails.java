@@ -2,6 +2,7 @@ package com.Hospital.api.security;
 
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.staff.entity.Admin;
+import com.Hospital.api.modules.staff.entity.Cashier;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.staff.entity.LaboratoryTechnician;
 import com.Hospital.api.modules.staff.entity.Nurse;
@@ -43,16 +44,17 @@ public class CustomUserDetails implements UserDetails {
     private String resolveRole(Staff staff){
         if(staff==null) return "USER";
         if(staff instanceof Admin) return "ADMIN";
+        if (staff instanceof Cashier) return "CASHIER";
         if (staff instanceof Pharmacist) return "PHARMACIST";
         if (staff instanceof LaboratoryTechnician) return "LABORATORY_TECHNICIAN";
         if (staff instanceof SupportAgent) return "SUPPORT_AGENT";
 
         if(staff instanceof Doctor doctor){
-            return doctor.isHeadOfDepartment() ? "HEADDOCTOR" : "DOCTOR";
+            return doctor.isHeadOfDepartment() ? "HEAD_DOCTOR" : "DOCTOR";
         }
 
         if(staff instanceof Nurse nurse){
-            return nurse.isHeadOfDepartment() ? "HEADNURSE" : "NURSE";
+            return nurse.isHeadOfDepartment() ? "HEAD_NURSE" : "NURSE";
         }
 
         return "USER";
@@ -60,12 +62,12 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public @Nullable String getPassword() {
-        return "";
+        return secretHashPassword;
     }
 
     @Override
     public String getUsername() {
-        return "";
+        return account.getUserId().toString();
     }
 
     @Override
