@@ -1,14 +1,14 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.modules.notification.service.impl;
 
-import com.Hospital.api.constant.NotificationState;
-import com.Hospital.api.dto.response.NotificationResponse;
+import com.Hospital.api.modules.notification.constant.NotificationState;
+import com.Hospital.api.modules.notification.dto.response.NotificationResponse;
 import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.entity.Account;
-import com.Hospital.api.entity.Notification;
+import com.Hospital.api.modules.notification.entity.Notification;
 import com.Hospital.api.common.exception.BadRequestException;
-import com.Hospital.api.repository.NotificationRepository;
+import com.Hospital.api.modules.notification.repository.NotificationRepository;
 import com.Hospital.api.services.IAccountServices;
-import com.Hospital.api.services.INotificationServices;
+import com.Hospital.api.modules.notification.service.INotificationServices;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;

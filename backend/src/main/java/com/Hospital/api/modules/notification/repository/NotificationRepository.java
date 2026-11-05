@@ -1,7 +1,7 @@
-package com.Hospital.api.repository;
+package com.Hospital.api.modules.notification.repository;
 
 import com.Hospital.api.entity.Account;
-import com.Hospital.api.entity.Notification;
+import com.Hospital.api.modules.notification.entity.Notification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

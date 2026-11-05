@@ -1,4 +1,4 @@
-package com.Hospital.api.constant;
+package com.Hospital.api.modules.notification.constant;
 
 public enum NotificationState {
     RECEIVED,

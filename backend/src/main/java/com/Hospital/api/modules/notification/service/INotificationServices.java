@@ -1,7 +1,7 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.notification.service;
 
-import com.Hospital.api.constant.NotificationState;
-import com.Hospital.api.dto.response.NotificationResponse;
+import com.Hospital.api.modules.notification.constant.NotificationState;
+import com.Hospital.api.modules.notification.dto.response.NotificationResponse;
 import com.Hospital.api.common.dto.PaginationResponse;
 
 import java.util.UUID;
