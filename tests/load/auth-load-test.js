@@ -7,7 +7,7 @@
 // Scenario: 20 VUs × 30s ramp-up → steady 20 VUs for 60s → 30s ramp-down
 // Endpoint: POST /login-password, GET /logout, GET /check-token, GET /check-info
 //
-// Run:  k6 run --out json=results/auth-load.json k6/auth-load-test.js
+// Run:  k6 run --out json=results/auth-load.json tests/load/auth-load-test.js
 // =============================================================================
 
 import { sleep, group, check } from 'k6';

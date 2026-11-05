@@ -37,4 +37,4 @@ existed. In CI, PostgreSQL starts with a fresh empty database.
 **Fix:** Added a SEED section at the top of the test script that creates the
 required account if it doesn't exist, using the `otp-test` debug endpoint.
 
-**Files changed:** `test/unit_test/test_auth_api.sh`
+**Files changed:** `tests/api/test_auth_api.sh`

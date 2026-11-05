@@ -9,7 +9,7 @@
 // Scenario: 10 VUs × 60s. Each iteration fires both valid login AND invalid
 //          requests (wrong password, missing fields, invalid token, etc.).
 //
-// Run:  k6 run --out json=results/auth-error.json k6/auth-error-test.js
+// Run:  k6 run --out json=results/auth-error.json tests/load/auth-error-test.js
 // =============================================================================
 
 import { sleep, group, check } from 'k6';

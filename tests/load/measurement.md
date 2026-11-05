@@ -46,7 +46,7 @@ k6 version
 
 ### Quick Run (stdout only)
 ```bash
-cd k6/
+cd tests/load/
 k6 run auth-load-test.js
 k6 run auth-stress-test.js
 k6 run auth-spike-test.js

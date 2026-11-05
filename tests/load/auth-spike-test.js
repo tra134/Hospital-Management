@@ -7,7 +7,7 @@
 // Scenario: Normal 5 VUs → spike to 100 VUs for 10s → back to 5 VUs →
 //          repeat spike → recovery.
 //
-// Run:  k6 run --out json=results/auth-spike.json k6/auth-spike-test.js
+// Run:  k6 run --out json=results/auth-spike.json tests/load/auth-spike-test.js
 // =============================================================================
 
 import { sleep, group } from 'k6';

@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Database Integration Tests - Hospital Management Backend
 -- Database: PostgreSQL 16 (hospital_management)
--- Run: psql -U postgres -d hospital_management -f test/db_test/test_db.sql
+-- Run: psql -U postgres -d hospital_management -f tests/db/test_db.sql
 -- =============================================================================
 
 -- Setup: Show current state

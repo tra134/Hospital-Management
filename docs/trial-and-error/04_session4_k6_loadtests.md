@@ -10,7 +10,7 @@ scenarios used k6 `check()` assertions.
 **Fix:** Added named `check()` assertions to every scenario and renamed counters
 for clarity.
 
-**Files changed:** `k6/auth-error-test.js`
+**Files changed:** `tests/load/auth-error-test.js`
 
 ---
 
@@ -21,8 +21,8 @@ for clarity.
 **Fix:** Standardized all 4 test summaries to print the same metrics. Extracted
 helper lambdas to reduce duplication.
 
-**Files changed:** `k6/auth-load-test.js`, `k6/auth-stress-test.js`,
-`k6/auth-spike-test.js`, `k6/auth-error-test.js`
+**Files changed:** `tests/load/auth-load-test.js`, `tests/load/auth-stress-test.js`,
+`tests/load/auth-spike-test.js`, `tests/load/auth-error-test.js`
 
 ---
 
@@ -31,4 +31,4 @@ helper lambdas to reduce duplication.
 **Fix:** Updated docs to add p90, document error scenario assertions, and add
 p50/p90 rows to expected result tables.
 
-**Files changed:** `k6/measurement.md`
+**Files changed:** `tests/load/measurement.md`

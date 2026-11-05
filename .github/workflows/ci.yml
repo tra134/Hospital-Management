@@ -53,7 +53,7 @@ jobs:
         working-directory: backend
 
       - name: Run API tests
-        run: bash test/unit_test/test_auth_api.sh
+        run: bash tests/api/test_auth_api.sh
 
       - name: Upload test logs on failure
         if: failure()

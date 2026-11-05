@@ -13,7 +13,7 @@ so it physically doesn't exist in production.
 **Files changed:**
 - `DevTestController.java` — **new file**
 - `AuthController.java` — removed otpTest method
-- `k6/helpers.js` — added profile requirement docs
+- `tests/load/helpers.js` — added profile requirement docs
 
 ---
 
@@ -22,9 +22,9 @@ so it physically doesn't exist in production.
 **Symptom:** Every VU iteration creates a real Account row with no cleanup.
 
 **Fix:** Added explicit documentation about DB isolation requirements to
-`k6/helpers.js` and `k6/measurement.md`.
+`tests/load/helpers.js` and `tests/load/measurement.md`.
 
-**Files changed:** `k6/helpers.js`, `k6/measurement.md`
+**Files changed:** `tests/load/helpers.js`, `tests/load/measurement.md`
 
 ---
 
@@ -34,9 +34,9 @@ so it physically doesn't exist in production.
 slowness (~50-100ms per hash at cost 10).
 
 **Fix:** Added "BCrypt Cost Factor and Login Latency Floor" section to
-`k6/measurement.md`.
+`tests/load/measurement.md`.
 
-**Files changed:** `k6/measurement.md`
+**Files changed:** `tests/load/measurement.md`
 
 ---
 
@@ -45,7 +45,7 @@ slowness (~50-100ms per hash at cost 10).
 **Symptom:** Expected results claim "Recovery time: 5-10s" but the test doesn't
 compute this metric.
 
-**Fix:** Documented the gap in `k6/measurement.md` with a description of how to
+**Fix:** Documented the gap in `tests/load/measurement.md` with a description of how to
 implement it as a future improvement.
 
-**Files changed:** `k6/measurement.md`
+**Files changed:** `tests/load/measurement.md`

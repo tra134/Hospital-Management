@@ -7,7 +7,7 @@
 // Scenario:阶梯式 ramp from 10 → 50 → 100 → 150 → 200 VUs, each level held
 //          for 30s. Identifies at what point latency degrades or errors spike.
 //
-// Run:  k6 run --out json=results/auth-stress.json k6/auth-stress-test.js
+// Run:  k6 run --out json=results/auth-stress.json tests/load/auth-stress-test.js
 // =============================================================================
 
 import { sleep, group, check } from 'k6';

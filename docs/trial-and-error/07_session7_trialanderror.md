@@ -484,7 +484,7 @@ report.
 Renamed counters for clarity (`wrongPwErr401` → `wrongPwOk`, etc.) so the
 summary shows `ok / bad` pairs per scenario.
 
-**Files changed:** `k6/auth-error-test.js`
+**Files changed:** `tests/load/auth-error-test.js`
 
 ---
 
@@ -519,10 +519,10 @@ test.
 Extracted helper lambdas (`p()`, `c()`, `pct()`) to reduce duplication.
 
 **Files changed:**
-- `k6/auth-load-test.js`
-- `k6/auth-stress-test.js`
-- `k6/auth-spike-test.js`
-- `k6/auth-error-test.js`
+- `tests/load/auth-load-test.js`
+- `tests/load/auth-stress-test.js`
+- `tests/load/auth-spike-test.js`
+- `tests/load/auth-error-test.js`
 
 ---
 
@@ -536,7 +536,7 @@ check-based error assertions, and expected result tables were missing p50/p90.
 - Document each error scenario's expected status code and how it's checked
 - Add p50/p90 rows to expected result tables for load, stress, and spike tests
 
-**Files changed:** `k6/measurement.md`
+**Files changed:** `tests/load/measurement.md`
 
 ---
 
@@ -565,7 +565,7 @@ permanent endpoint with no profile gating. It was in `PUBLIC_ENDPOINTS` in
 **Files changed:**
 - `backend/src/main/java/com/Hospital/api/controller/DevTestController.java` — **new file**
 - `backend/src/main/java/com/Hospital/api/controller/AuthController.java` — removed otpTest method
-- `k6/helpers.js` — added profile requirement docs + better error message
+- `tests/load/helpers.js` — added profile requirement docs + better error message
 
 ---
 
@@ -581,15 +581,15 @@ database used for feature development.
 mentioning that the rows persist.
 
 **Fix:** Added explicit documentation to:
-- `k6/helpers.js` — header comment explaining DB isolation requirement
-- `k6/measurement.md` — prerequisites section requires disposable test database
-- `k6/measurement.md` — test account setup section notes rows are not cleaned up
+- `tests/load/helpers.js` — header comment explaining DB isolation requirement
+- `tests/load/measurement.md` — prerequisites section requires disposable test database
+- `tests/load/measurement.md` — test account setup section notes rows are not cleaned up
 
 **Not yet implemented:** Automated cleanup (e.g., DELETE WHERE phone LIKE
 'LoadTest%') or Testcontainers-based test DB. This is a recommendation for
 future work.
 
-**Files changed:** `k6/helpers.js`, `k6/measurement.md`
+**Files changed:** `tests/load/helpers.js`, `tests/load/measurement.md`
 
 ---
 
@@ -611,7 +611,7 @@ regression.
 - Why login has a higher floor than other endpoints
 - That thresholds must move with cost factor changes
 
-**Files changed:** `k6/measurement.md`
+**Files changed:** `tests/load/measurement.md`
 
 ---
 
@@ -629,4 +629,4 @@ recovery duration.
 implement it (track when p95 drops back to pre-spike baseline after VUs decrease).
 Marked as a future improvement.
 
-**Files changed:** `k6/measurement.md`
+**Files changed:** `tests/load/measurement.md`
