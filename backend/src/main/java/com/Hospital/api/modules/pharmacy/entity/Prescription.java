@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.pharmacy.entity;
 
-import com.Hospital.api.entity.Discharge;
+import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.staff.entity.Pharmacist;
 import com.Hospital.api.modules.pharmacy.entity.PrescriptionItem;

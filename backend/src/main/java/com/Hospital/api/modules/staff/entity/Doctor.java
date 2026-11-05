@@ -1,10 +1,10 @@
 package com.Hospital.api.modules.staff.entity;
 
 import com.Hospital.api.modules.organization.entity.Department;
-import com.Hospital.api.entity.Discharge;
+import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
-import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.HospitalizationDetail;
+import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
+import com.Hospital.api.modules.inpatient.entity.HospitalizationDetail;
 import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.modules.staff.entity.Staff;
 import com.Hospital.api.modules.staff.constant.Degree;

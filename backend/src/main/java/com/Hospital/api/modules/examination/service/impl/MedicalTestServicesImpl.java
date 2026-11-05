@@ -4,7 +4,7 @@ import com.Hospital.api.modules.examination.dto.response.MedicalTestResultRespon
 import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.modules.examination.dto.response.PatientMedicalTestDetailsResponse;
 import com.Hospital.api.dto.response.PaymentResponse;
-import com.Hospital.api.entity.HospitalAdmission;
+import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.modules.examination.entity.MedicalTest;

@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.examination.entity;
 
-import com.Hospital.api.entity.HospitalAdmission;
+import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.staff.entity.LaboratoryTechnician;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.organization.entity.MedicalService;

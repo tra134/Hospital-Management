@@ -5,8 +5,8 @@ import com.Hospital.api.modules.organization.dto.request.CreateRoomRequest;
 import com.Hospital.api.modules.organization.dto.response.FilteredRoomsResponse;
 import com.Hospital.api.modules.organization.dto.response.RoomResponse;
 import com.Hospital.api.modules.organization.dto.response.PaginationRoomsResponse;
-import com.Hospital.api.dto.response.nurse.RoomStatisticResponse;
-import com.Hospital.api.dto.response.nurse.TreatmentRoomDetailsResponse;
+import com.Hospital.api.modules.inpatient.dto.response.RoomStatisticResponse;
+import com.Hospital.api.modules.inpatient.dto.response.TreatmentRoomDetailsResponse;
 import com.Hospital.api.modules.organization.entity.Room;
 
 import java.util.List;
