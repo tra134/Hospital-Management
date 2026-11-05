@@ -11,7 +11,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
+import org.springframework.cglib.core.Local;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -44,7 +46,7 @@ public class PatientProfile {
     @Nationalized
     private String streetName;
 
-    private Date dateOfBirth;
+    private LocalDate dateOfBirth;
 
     private Date createdAt;
     private Date lastModifiedAt;

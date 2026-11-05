@@ -1,6 +1,5 @@
 package com.Hospital.api.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.MedicineUnit;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
@@ -10,7 +9,9 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.Date;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -32,10 +33,10 @@ public class TreatmentMedicine {
 
     private MedicineUnit unit;
 
-    private double quantityPerTime;
-    private double quantity;
-    private double unitPrice;
-    private double totalAmount;
+    private BigDecimal quantityPerTime;
+    private BigDecimal quantity;
+    private BigDecimal unitPrice;
+    private BigDecimal totalAmount;
 
     @Nationalized
     private String note;
@@ -48,30 +49,28 @@ public class TreatmentMedicine {
     private boolean deleteFromTomorrow;
     private boolean deleted;
 
-    private Date createdAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
-    private Date lastModifiedAt;
-
-    private Date usageDate;
+    private LocalDate usageDate;
 
     // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
     private HospitalizationDetail hospitalizationDetail;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
     private Medicine medicine;
 
     @PrePersist
     private void onCreate() {
         this.treatmentMedicineId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.lastModifiedAt = now;
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

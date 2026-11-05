@@ -9,6 +9,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 
@@ -36,7 +37,7 @@ public class TimeSlot {
 
     private int timeId;
 
-    private Date date;
+    private LocalDate date;
     private Date createdAt;
     private Date updatedAt;
 

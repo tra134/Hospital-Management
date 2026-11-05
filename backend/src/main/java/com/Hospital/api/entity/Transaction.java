@@ -11,10 +11,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+
+import static java.time.Instant.now;
 
 @Entity
 @Table(name = "transactions")
@@ -32,15 +36,15 @@ public class Transaction {
     private UUID transactionId;
 
     @ToString.Include
-    private double amount;
+    private BigDecimal amount;
 
-    private Double fee = 0D;
+    private BigDecimal fee;
 
     @ToString.Include
     private TransactionStatus status;
 
-    private Date createdAt;
-    private Date lastModifiedAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
     private boolean deleted;
 
@@ -78,13 +82,13 @@ public class Transaction {
     @PrePersist
     public void prePersist() {
         this.transactionId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = now();
+        this.lastModifiedAt = now();
         this.status = TransactionStatus.PENDING;
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = now();
     }
 }

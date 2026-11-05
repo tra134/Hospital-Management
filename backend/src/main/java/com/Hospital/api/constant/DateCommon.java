@@ -4,6 +4,9 @@ import com.Hospital.api.error.BadRequestException;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
@@ -89,5 +92,27 @@ public class DateCommon {
         Date todayEnd = getEndOfDay(getToday());
         Date yesterdayStart = getStartOfDay(getYesterday());
         return date.compareTo(todayEnd) > 0 || date.compareTo(yesterdayStart) < 0;
+    }
+
+    // --- java.time overloads (same behavior as the Date versions above) ---
+
+    public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    public static long getDaysBetween(LocalDate startDate, LocalDate endDate) {
+        return ChronoUnit.DAYS.between(startDate, endDate);
+    }
+
+    public static boolean isNotTodayOrYesterday(LocalDate date) {
+        LocalDate today = LocalDate.now(ZONE);
+        return date.isAfter(today) || date.isBefore(today.minusDays(1));
+    }
+
+    /** Same week calculation as {@link #getStartAndEndOfWeek}, returned as calendar dates. */
+    public static Map<String, LocalDate> getStartAndEndOfWeekAsLocalDate(Integer week, Integer year) {
+        Map<String, Date> range = getStartAndEndOfWeek(week, year);
+        Map<String, LocalDate> result = new HashMap<>();
+        result.put("startOfWeek", range.get("startOfWeek").toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+        result.put("endOfWeek", range.get("endOfWeek").toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+        return result;
     }
 }

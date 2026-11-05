@@ -1,26 +1,50 @@
 package com.Hospital.api.constant;
 
+import java.math.BigDecimal;
+
 public final class Fee {
 
     private Fee() {
         // Prevent anyone from doing: Fee fee = new Fee();
-        throw new UnsupportedOperationException("Constant class cannot be instantiated");
+        throw new UnsupportedOperationException(
+                "Constant class cannot be instantiated"
+        );
     }
 
     // Hospital & Inpatient Fees (VND)
-    public static final double HOSPITAL_ADMISSION_FEE = 3_000_000.0;
-    public static final double STANDARD_ROOM_FEE = 100_000.0;
-    public static final double VIP_ROOM_FEE = 550_000.0;
+    public static final BigDecimal HOSPITAL_ADMISSION_FEE =
+            BigDecimal.valueOf(3_000_000);
+
+    public static final BigDecimal STANDARD_ROOM_FEE =
+            BigDecimal.valueOf(100_000);
+
+    public static final BigDecimal VIP_ROOM_FEE =
+            BigDecimal.valueOf(550_000);
 
     // VNPay Gateway Transaction Fees (VND)
-    public static final double VNPAY_BOOKING_FEE = 15_000.0;
-    public static final double VNPAY_MEDICAL_TEST_FEE = 1_500.0;
-    public static final double VNPAY_TOP_UP_WALLET_FEE = 1_500.0;
-    public static final double VNPAY_HOSPITAL_ADMISSION_FEE = 1_500.0;
+    public static final BigDecimal VNPAY_BOOKING_FEE =
+            BigDecimal.valueOf(15_000);
+
+    public static final BigDecimal VNPAY_MEDICAL_TEST_FEE =
+            BigDecimal.valueOf(1_500);
+
+    public static final BigDecimal VNPAY_TOP_UP_WALLET_FEE =
+            BigDecimal.valueOf(1_500);
+
+    public static final BigDecimal VNPAY_HOSPITAL_ADMISSION_FEE =
+            BigDecimal.valueOf(1_500);
 
     // MoMo Gateway Transaction Fees (VND)
-    public static final double MOMO_BOOKING_FEE = 15_000.0;
-    public static final double MOMO_MEDICAL_TEST_FEE = 1_500.0;
-    public static final double MOMO_TOP_UP_WALLET_FEE = 1_500.0;
-    public static final double MOMO_HOSPITAL_ADMISSION_FEE = 1_500.0;
+    public static final BigDecimal MOMO_BOOKING_FEE =
+            BigDecimal.valueOf(15_000);
+
+    public static final BigDecimal MOMO_MEDICAL_TEST_FEE =
+            BigDecimal.valueOf(1_500);
+
+    public static final BigDecimal MOMO_TOP_UP_WALLET_FEE =
+            BigDecimal.valueOf(1_500);
+
+    public static final BigDecimal MOMO_HOSPITAL_ADMISSION_FEE =
+            BigDecimal.valueOf(1_500);
 }
+

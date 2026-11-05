@@ -1,6 +1,5 @@
 package com.Hospital.api.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.constant.ScheduleType;
 import jakarta.persistence.*;
@@ -11,8 +10,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,47 +39,47 @@ public class DoctorSchedule {
 
     private int dayOfWeek = 0;
 
+    @Column(nullable = false)
     @ToString.Include
-    private Date date;
+    private LocalDate date;
 
+    @Enumerated(EnumType.STRING)
     @ToString.Include
     private ScheduleSession scheduleSession;
+
+    @Enumerated(EnumType.STRING)
     private ScheduleType scheduleType;
 
     private boolean deleted;
 
-    private Date createdDate;
-    private Date updatedDate;
+    private Instant createdDate;
+    private Instant updatedDate;
 
     // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
     private Doctor doctor;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
     private Room room;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
     private MedicalService medicalService;
 
     @OneToMany(mappedBy = "doctorSchedule", fetch = FetchType.LAZY)
-    @JsonBackReference
     private List<MedicalExaminationRecord> medicalExaminationRecords = new ArrayList<>();
 
     @OneToMany(mappedBy = "doctorSchedule", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JsonBackReference
     private List<TimeSlot> timeSlots = new ArrayList<>();
 
     @PrePersist
     public void prePersist() {
-        this.createdDate = new Date();
-        this.updatedDate = new Date();
+        Instant now = Instant.now();
+        this.createdDate = now;
+        this.updatedDate = now;
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedDate = new Date();
+        this.updatedDate = Instant.now();
     }
 }

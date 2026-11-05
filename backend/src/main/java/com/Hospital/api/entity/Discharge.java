@@ -9,6 +9,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.UUID;
 
@@ -36,9 +37,9 @@ public class Discharge {
     private String note;
 
     @ToString.Include
-    private Date dischargeDate;
+    private LocalDate dischargeDate;
 
-    private Date reExaminationDate;
+    private LocalDate reExaminationDate;
 
     private Date createdAt;
     private Date lastModifiedAt;

@@ -11,6 +11,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.UUID;
 
@@ -38,7 +39,7 @@ public class Staff {
     protected String phoneNumber;
     protected String identityNumber;
     protected Gender gender;
-    protected Date dateOfBirth;
+    protected LocalDate dateOfBirth;
 
     protected Date createdAt;
     protected Date lastModifiedAt;

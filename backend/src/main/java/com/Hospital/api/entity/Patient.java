@@ -11,6 +11,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -42,7 +43,7 @@ public class Patient {
 
     protected String identityNumber;
 
-    protected Date dateOfBirth;
+    protected LocalDate dateOfBirth;
 
     protected Gender gender;
 

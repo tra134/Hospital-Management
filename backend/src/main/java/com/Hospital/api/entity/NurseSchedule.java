@@ -12,7 +12,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.Date;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -37,7 +38,7 @@ public class NurseSchedule {
 
     // For INPATIENT_SCHEDULE Only
     @ToString.Include
-    private Date date;
+    private LocalDate date;
 
     // For EXAMINATION_SCHEDULE Only
     private int dayOfWeek;
@@ -47,8 +48,8 @@ public class NurseSchedule {
 
     private boolean deleted;
 
-    private Date createdDate;
-    private Date updatedDate;
+    private Instant createdDate;
+    private Instant updatedDate;
 
     // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
@@ -62,12 +63,12 @@ public class NurseSchedule {
     @PrePersist
     public void prePersist() {
         this.nurseScheduleId = UUID.randomUUID();
-        this.createdDate = new Date();
-        this.updatedDate = new Date();
+        this.createdDate = Instant.now();
+        this.updatedDate = Instant.now();
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedDate = new Date();
+        this.updatedDate = Instant.now();
     }
 }

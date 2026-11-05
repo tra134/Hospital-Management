@@ -1,7 +1,7 @@
 package com.Hospital.api.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.HospitalAdmissionState;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -11,10 +11,14 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+
+import static java.time.Instant.now;
 
 @Entity
 @Table(name = "hospital_admission")
@@ -37,7 +41,7 @@ public class HospitalAdmission {
     @Nationalized
     private String doctorName;
 
-    private Date admissionDate;
+    private LocalDate admissionDate;
 
     @Nationalized
     private String diagnosis;
@@ -51,23 +55,30 @@ public class HospitalAdmission {
     @Nationalized
     private String underlyingDisease;
 
-    private double roomFee;
-    private double debtFee;
-    private double paidFee;
-    private double totalFee;
-    private Double dischargeFee;
+    private BigDecimal roomFee;
+
+    private BigDecimal debtFee;
+
+    private BigDecimal paidFee;
+
+    private BigDecimal totalFee;
+
+    private BigDecimal dischargeFee;
 
     @ToString.Include
+    @Enumerated(EnumType.STRING)
     private HospitalAdmissionState state;
 
     private Boolean paidDischargeFee;
 
-    private Date createdAt;
-    private Date updatedAt;
+    private Instant createdAt;
+
+    private Instant updatedAt;
 
     private boolean deleted;
 
     // --- Relationships ---
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonBackReference
     private PatientProfile patientProfile;
@@ -105,30 +116,72 @@ public class HospitalAdmission {
     private Discharge discharge;
 
     @OneToOne
-    @JoinColumn(name = "medicalExaminationRecordId", referencedColumnName = "medicalExaminationRecordId")
+    @JoinColumn(
+            name = "medicalExaminationRecordId",
+            referencedColumnName = "medicalExaminationRecordId"
+    )
     @JsonBackReference
     private MedicalExaminationRecord medicalExaminationRecord;
 
+    // --- Lifecycle callbacks ---
+
     @PrePersist
     public void prePersist() {
-        this.hospitalAdmissionId = UUID.randomUUID();
-        this.hospitalAdmissionCode = generateAdmissionCode(this.hospitalAdmissionId);
-        this.debtFee = 0;
-        this.paidFee = 0;
-        this.totalFee = 0;
-        this.state = HospitalAdmissionState.WAITING_FOR_PAYMENT;
-        this.createdAt = new Date();
-        this.updatedAt = new Date();
+
+        if (this.hospitalAdmissionId == null) {
+            this.hospitalAdmissionId = UUID.randomUUID();
+        }
+
+        if (this.hospitalAdmissionCode == null) {
+            this.hospitalAdmissionCode =
+                    generateAdmissionCode(this.hospitalAdmissionId);
+        }
+
+        // BigDecimal initialization
+        if (this.debtFee == null) {
+            this.debtFee = BigDecimal.ZERO;
+        }
+
+        if (this.paidFee == null) {
+            this.paidFee = BigDecimal.ZERO;
+        }
+
+        if (this.totalFee == null) {
+            this.totalFee = BigDecimal.ZERO;
+        }
+
+        if (this.roomFee == null) {
+            this.roomFee = BigDecimal.ZERO;
+        }
+
+        if (this.dischargeFee == null) {
+            this.dischargeFee = BigDecimal.ZERO;
+        }
+
+        if (this.state == null) {
+            this.state = HospitalAdmissionState.WAITING_FOR_PAYMENT;
+        }
+
+        this.createdAt = now();
+        this.updatedAt = now();
+
         this.deleted = false;
-        this.paidDischargeFee = false;
+
+        if (this.paidDischargeFee == null) {
+            this.paidDischargeFee = false;
+        }
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedAt = new Date();
+        this.updatedAt = now();
     }
 
+    // --- Utility methods ---
+
     private static String generateAdmissionCode(UUID id) {
-        return "HA" + id.toString().substring(0, 13).toUpperCase();
+        return "HA" + id.toString()
+                .substring(0, 13)
+                .toUpperCase();
     }
 }

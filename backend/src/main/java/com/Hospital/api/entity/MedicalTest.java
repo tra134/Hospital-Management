@@ -1,17 +1,14 @@
 package com.Hospital.api.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.MedicalTestState;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.Date;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -40,21 +37,27 @@ public class MedicalTest {
     @Nationalized
     private String testResult;
 
-    private double price;
+    private BigDecimal price;
 
-    private String resultFileUrl; // Bên lab (xét nghiệm) sẽ upload file kết quả lên đây
+    /**
+     * URL of the uploaded medical test result file.
+     */
+    private String resultFileUrl;
 
     @ToString.Include
+    @Enumerated(EnumType.STRING)
     private MedicalTestState state = MedicalTestState.WAITING;
 
-    private Date date;
+    private LocalDate date;
 
     private boolean deleted;
 
-    private Date createdDate;
-    private Date updatedDate;
+    private Instant createdDate;
+
+    private Instant updatedDate;
 
     // --- Relationships ---
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonBackReference
     private MedicalService medicalService;
@@ -75,25 +78,42 @@ public class MedicalTest {
     @JsonBackReference
     private LaboratoryTechnician laboratoryTechnician;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @JoinColumn(name = "transactionId", referencedColumnName = "transactionId")
+    @OneToOne(
+            cascade = CascadeType.ALL,
+            fetch = FetchType.LAZY
+    )
+    @JoinColumn(
+            name = "transactionId",
+            referencedColumnName = "transactionId"
+    )
     @JsonBackReference
     private Transaction transaction;
 
+    // --- Lifecycle callbacks ---
+
     @PrePersist
     public void prePersist() {
-        this.medicalTestId = UUID.randomUUID();
-        this.medicalTestCode = generateTestCode(this.medicalTestId);
-        this.createdDate = new Date();
-        this.updatedDate = new Date();
+        if (this.medicalTestId == null) {
+            this.medicalTestId = UUID.randomUUID();
+        }
+
+        if (this.medicalTestCode == null) {
+            this.medicalTestCode = generateTestCode(this.medicalTestId);
+        }
+
+        Instant now = Instant.now();
+
+        this.createdDate = now;
+        this.updatedDate = now;
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedDate = new Date();
+        this.updatedDate = Instant.now();
     }
 
     private static String generateTestCode(UUID id) {
         return "MT" + id.toString().substring(0, 13);
     }
 }
+

@@ -1,6 +1,5 @@
 package com.Hospital.api.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
@@ -9,8 +8,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 @Getter
@@ -37,39 +36,39 @@ public class Department {
 
     private boolean deleted;
 
-    private Date createdAt;
+    private Instant createdAt;
 
-    private Date lastModifiedAt;
+    private Instant lastModifiedAt;
 
     // --- Relationships ---
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "head_doctor_id")
+    private Doctor headDoctor;
+
     @OneToMany(mappedBy = "department")
-    @JsonBackReference
     private List<Doctor> doctors = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
-    @JsonBackReference
     private List<Nurse> nurses = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
-    @JsonBackReference
     private List<Room> rooms = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
-    @JsonBackReference
     private List<MedicalService> medicalServices = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
-    @JsonBackReference
     private List<HospitalAdmission> hospitalAdmissions = new ArrayList<>();
 
     @PrePersist
     private void onCreate() {
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.lastModifiedAt = now;
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }
