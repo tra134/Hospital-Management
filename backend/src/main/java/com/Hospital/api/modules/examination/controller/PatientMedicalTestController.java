@@ -1,0 +1,62 @@
+package com.Hospital.api.modules.examination.controller;
+
+import com.Hospital.api.common.dto.GeneralResponse;
+import com.Hospital.api.modules.examination.service.IMedicalTestServices;
+import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import java.time.LocalDate;
+
+@RestController
+@RequestMapping("/api/medical-tests")
+@PreAuthorize("hasRole('ROLE_USER')")
+public class PatientMedicalTestController {
+    private final IMedicalTestServices medicalTestServices;
+
+    public PatientMedicalTestController(IMedicalTestServices medicalTestServices) {
+        this.medicalTestServices = medicalTestServices;
+    }
+
+    @GetMapping("/{medicalTestCode}")
+    public ResponseEntity<?> getMedicalTestDetails(
+            @PathVariable("medicalTestCode") String medicalTestCode
+    ) {
+        return ResponseEntity.ok(GeneralResponse.ok(
+                "Get medical test details successfully",
+                medicalTestServices.patientGetMedicalTestDetails(medicalTestCode)));
+    }
+
+    @PostMapping("/payment")
+    public ResponseEntity<?> payMedicalTest(
+            @RequestBody @Valid PayMedicalTestRequest payMedicalTestRequest,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(GeneralResponse.ok(
+                "Pay medical test successfully",
+                medicalTestServices.patientPayMedicalTest(payMedicalTestRequest, request.getHeader("origin"))));
+    }
+
+    @GetMapping
+    public ResponseEntity<?> getMedicalTests() {
+        return ResponseEntity.ok(GeneralResponse.ok(
+                "Get medical tests successfully",
+                medicalTestServices.patientGetMedicalTests()));
+    }
+
+    @GetMapping("/results/{patientCode}")
+    public ResponseEntity<?> getMedicalTestResults(
+            @PathVariable("patientCode") String patientCode,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(defaultValue = "DESC") String sort,
+            @RequestParam int serviceId
+    ) {
+        return ResponseEntity.ok(GeneralResponse.ok(
+                "Get medical test results successfully",
+                medicalTestServices.patientGetMedicalTestResults(patientCode, fromDate, toDate, sort, serviceId)));
+    }
+}

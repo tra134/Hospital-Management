@@ -6,7 +6,8 @@ import com.Hospital.api.modules.examination.dto.response.PatientMedicalTestDetai
 import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
-import com.Hospital.api.modules.organization.entity.MedicalService;
+import com.Hospital.api.modules.organization.dto.response.MedicalServiceResponse;
+import com.Hospital.api.modules.examination.dto.response.SearchMedicalTestResponse;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import java.time.LocalDate;
 import com.Hospital.api.modules.examination.constant.MedicalTestState;
@@ -39,7 +40,7 @@ public interface IMedicalTestServices {
     PaymentResponse patientPayMedicalTest(PayMedicalTestRequest request,
                                           String origin);
 
-    List<MedicalService> patientGetMedicalTests();
+    List<MedicalServiceResponse> patientGetMedicalTests();
 
     List<MedicalTestResultResponse> patientGetMedicalTestResults(
             String patientCode,
@@ -51,7 +52,7 @@ public interface IMedicalTestServices {
 
     List<LabRoomResponse> getLabRooms(RoomType roomType);
 
-    PaginationResponse getMedicalTestsByRoomId(
+    PaginationResponse<SearchMedicalTestResponse> getMedicalTestsByRoomId(
             Integer roomId,
             String search,
             MedicalTestState state,

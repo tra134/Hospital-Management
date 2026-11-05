@@ -1,110 +1,336 @@
 package com.Hospital.api.modules.examination.service.impl;
 
-import com.Hospital.api.modules.examination.dto.response.MedicalTestResultResponse;
 import com.Hospital.api.common.dto.PaginationResponse;
-import com.Hospital.api.modules.examination.dto.response.PatientMedicalTestDetailsResponse;
-import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
-import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
-import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
-import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.modules.examination.entity.MedicalTest;
-import java.time.LocalDate;
+import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
+import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
 import com.Hospital.api.modules.examination.constant.MedicalTestState;
-import com.Hospital.api.modules.organization.constant.RoomType;
-import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.examination.dto.request.CompleteMedicalTestRequest;
 import com.Hospital.api.modules.examination.dto.request.CreateMedicalTestRequest;
-import com.Hospital.api.modules.organization.dto.response.LabRoomResponse;
 import com.Hospital.api.modules.examination.dto.response.MedicalTestRecordResponse;
+import com.Hospital.api.modules.examination.dto.response.MedicalTestResultResponse;
+import com.Hospital.api.modules.examination.dto.response.PatientMedicalTestDetailsResponse;
+import com.Hospital.api.modules.examination.dto.response.SearchMedicalTestResponse;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
+import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
 import com.Hospital.api.modules.examination.service.IMedicalTestServices;
+import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
+import com.Hospital.api.modules.organization.constant.RoomType;
+import com.Hospital.api.modules.organization.constant.ServiceType;
+import com.Hospital.api.modules.organization.dto.response.LabRoomResponse;
+import com.Hospital.api.modules.organization.dto.response.MedicalServiceResponse;
+import com.Hospital.api.modules.organization.entity.MedicalService;
+import com.Hospital.api.modules.organization.entity.Room;
+import com.Hospital.api.modules.organization.repository.RoomRepository;
+import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
+import com.Hospital.api.modules.organization.service.IRoomServices;
+import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.service.IPatientServices;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
+import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
+import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.payment.service.IPaymentServices;
+import com.Hospital.api.modules.staff.entity.LaboratoryTechnician;
+import com.Hospital.api.modules.staff.service.ILaboratoryTechnicianServices;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
-import java.util.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class MedicalTestServicesImpl implements IMedicalTestServices {
+    // How many patients a laboratory room calls up each time "next" is pressed.
+    private static final int QUEUE_STEP = 5;
+
+    private final IMedicalServiceServices medicalServiceServices;
+    private final MedicalTestRepository medicalTestRepository;
+    private final ILaboratoryTechnicianServices laboratoryTechnicianServices;
+    private final ICloudinaryServices cloudinaryServices;
+    private final IPaymentServices paymentServices;
+    private final IPatientServices patientServices;
+    private final IRoomServices roomServices;
+    private final RoomRepository roomRepository;
+
+    public MedicalTestServicesImpl(
+            IMedicalServiceServices medicalServiceServices,
+            MedicalTestRepository medicalTestRepository,
+            ILaboratoryTechnicianServices laboratoryTechnicianServices,
+            ICloudinaryServices cloudinaryServices,
+            IPaymentServices paymentServices,
+            IPatientServices patientServices,
+            IRoomServices roomServices,
+            RoomRepository roomRepository
+    ) {
+        this.medicalServiceServices = medicalServiceServices;
+        this.medicalTestRepository = medicalTestRepository;
+        this.laboratoryTechnicianServices = laboratoryTechnicianServices;
+        this.cloudinaryServices = cloudinaryServices;
+        this.paymentServices = paymentServices;
+        this.patientServices = patientServices;
+        this.roomServices = roomServices;
+        this.roomRepository = roomRepository;
+    }
 
     @Override
     public MedicalTest acceptMedicalTest(String authorization, UUID medicalTestId) {
-        throw new UnsupportedOperationException("TODO: implement");
+        if (medicalTestId == null) {
+            throw new BadRequestException("Invalid medical test id", 400);
+        }
+
+        LaboratoryTechnician technician = laboratoryTechnicianServices.getLaboratoryTechnicianByToken(authorization);
+        MedicalTest medicalTest = getMedicalTestById(medicalTestId);
+        if (medicalTest.getState() != MedicalTestState.WAITING) {
+            throw new BadRequestException("Invalid medical test state", 400);
+        }
+
+        medicalTest.setLaboratoryTechnician(technician);
+        return updateStateMedicalTest(medicalTest, MedicalTestState.PROCESSING);
     }
 
     @Override
     public MedicalTestRecordResponse getMedicalTestRecordById(UUID medicalTestId) {
-        throw new UnsupportedOperationException("TODO: implement");
+        MedicalTest medicalTest = getMedicalTestById(medicalTestId);
+        MedicalExaminationRecord examinationRecord = medicalTest.getMedicalExaminationRecord();
+        if (examinationRecord == null) {
+            examinationRecord = medicalTest.getHospitalAdmission().getMedicalExaminationRecord();
+        }
+        return MedicalTestRecordResponse.from(examinationRecord, medicalTest);
     }
 
     @Override
     public boolean completeMedicalTest(UUID medicalTestId, CompleteMedicalTestRequest request) throws IOException {
-        throw new UnsupportedOperationException("TODO: implement");
+        MedicalTest medicalTest = getMedicalTestById(medicalTestId);
+        // Uploaded in the request thread: a multipart file is gone once the request ends.
+        String url = cloudinaryServices.uploadFile(request.file());
+
+        medicalTest.setResultFileUrl(url);
+        medicalTest.setTestResult(request.testResult());
+        medicalTestRepository.save(medicalTest);
+        updateStateMedicalTest(medicalTest, MedicalTestState.DONE);
+        return true;
     }
 
     @Override
     public PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String medicalTestCode) {
-        throw new UnsupportedOperationException("TODO: implement");
+        MedicalTest medicalTest = medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse(medicalTestCode)
+                .orElseThrow(() -> new BadRequestException("Not found medical test", 10010));
+
+        if (isPaid(medicalTest)) {
+            throw new BadRequestException("This medical test has been paid", 10011);
+        }
+        return PatientMedicalTestDetailsResponse.from(
+                medicalTest.getMedicalExaminationRecord().getPatientProfile(),
+                medicalTest
+        );
     }
 
     @Override
+    @Transactional
     public PaymentResponse patientPayMedicalTest(PayMedicalTestRequest request, String origin) {
-        throw new UnsupportedOperationException("TODO: implement");
+        Transaction transaction = paymentServices.createMedicalTestTransaction(request, origin, null);
+        return paymentServices.createMedicalTestPaymentUrl(transaction, request);
     }
 
     @Override
-    public List<MedicalService> patientGetMedicalTests() {
-        throw new UnsupportedOperationException("TODO: implement");
+    public List<MedicalServiceResponse> patientGetMedicalTests() {
+        return medicalServiceServices.doctorGetAllMedicalTests();
     }
 
     @Override
     public List<MedicalTestResultResponse> patientGetMedicalTestResults(
-            String patientCode, LocalDate fromDate, LocalDate toDate, String sort, int serviceId) {
-        throw new UnsupportedOperationException("TODO: implement");
+            String patientCode,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sort,
+            int serviceId
+    ) {
+        Patient patient = patientServices.findPatientByPatientCode(patientCode);
+
+        Comparator<MedicalTest> byDate = Comparator.comparing(MedicalTest::getDate);
+        return patient.getMedicalExaminationRecords().stream()
+                .flatMap(record -> record.getMedicalTest().stream())
+                .filter(test -> !test.getDate().isBefore(fromDate) && !test.getDate().isAfter(toDate))
+                .filter(test -> serviceId == -1 || test.getMedicalService().getServiceId() == serviceId)
+                .sorted("ASC".equals(sort) ? byDate : byDate.reversed())
+                .map(MedicalTestResultResponse::from)
+                .toList();
     }
 
     @Override
     public List<LabRoomResponse> getLabRooms(RoomType roomType) {
-        throw new UnsupportedOperationException("TODO: implement");
+        if (roomType != RoomType.LABORATORY_ROOM_NORMAL && roomType != RoomType.LABORATORY_ROOM_ADMISSION) {
+            throw new BadRequestException("Invalid room type", 400);
+        }
+        return roomServices.getRoomsByType(List.of(roomType)).stream()
+                .map(room -> LabRoomResponse.from(
+                        room, room.getMedicalTestQueueNumber(), room.getMedicalTestQueueNumberMax()))
+                .toList();
     }
 
     @Override
-    public PaginationResponse getMedicalTestsByRoomId(
-            Integer roomId, String search, MedicalTestState state, int page, int size) {
-        throw new UnsupportedOperationException("TODO: implement");
+    public PaginationResponse<SearchMedicalTestResponse> getMedicalTestsByRoomId(
+            Integer roomId,
+            String search,
+            MedicalTestState state,
+            int page,
+            int size
+    ) {
+        Room room = getLabRoomById(roomId);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<MedicalTest> medicalTests = room.getRoomType() == RoomType.LABORATORY_ROOM_NORMAL
+                ? medicalTestRepository.findByRoomAndStateAndDeletedIsFalseOrderByQueueNumber(
+                room, search, state, pageable)
+                : medicalTestRepository.findAdmissionTestByRoomAndStateAndDeletedIsFalseOrderByQueueNumber(
+                room, search, state, pageable);
+
+        return PaginationResponse.<SearchMedicalTestResponse>builder()
+                .items(medicalTests.getContent().stream().map(SearchMedicalTestResponse::from).toList())
+                .totalItems((int) medicalTests.getTotalElements())
+                .totalPages(medicalTests.getTotalPages())
+                .page(page)
+                .limit(size)
+                .build();
     }
 
     @Override
     public Map<String, String> getNextQueueNumber(Integer roomId) {
-        throw new UnsupportedOperationException("TODO: implement");
+        Room room = getLabRoomById(roomId);
+        if (room.getMedicalTestQueueNumber() >= room.getMedicalTestQueueNumberMax()) {
+            throw new BadRequestException("No more patient", 10050);
+        }
+
+        int nextNumber = Math.min(room.getMedicalTestQueueNumber() + QUEUE_STEP, room.getMedicalTestQueueNumberMax());
+        room.setMedicalTestQueueNumber(nextNumber);
+        roomServices.saveRoom(room);
+
+        return Map.of("current", String.valueOf(nextNumber),
+                "total", String.valueOf(room.getMedicalTestQueueNumberMax()));
     }
 
     @Override
     public Map<String, String> getRoomCounter(Integer roomId) {
-        throw new UnsupportedOperationException("TODO: implement");
+        Room room = getLabRoomById(roomId);
+        long processing = medicalTestRepository.countByRoomAndStateAndDeletedIsFalse(room, MedicalTestState.PROCESSING);
+        long waiting = medicalTestRepository.countByRoomAndStateAndDeletedIsFalse(room, MedicalTestState.WAITING);
+
+        return Map.of("processing", String.valueOf(processing), "waiting", String.valueOf(waiting));
     }
 
     @Override
     public MedicalTest createMedicalTest(
             CreateMedicalTestRequest request,
             MedicalExaminationRecord examinationRecord,
-            HospitalAdmission hospitalAdmission) {
-        throw new UnsupportedOperationException("TODO: implement");
+            HospitalAdmission hospitalAdmission
+    ) {
+        MedicalServiceResponse service = medicalServiceServices
+                .getMedicalServiceByIdAndServiceType(request.serviceId(), ServiceType.MedicalTest);
+        MedicalService medicalService = medicalServiceServices.findMedicalServiceById(request.serviceId());
+
+        MedicalTest medicalTest = new MedicalTest();
+        medicalTest.setMedicalService(medicalService);
+        medicalTest.setMedicalExaminationRecord(examinationRecord);
+        medicalTest.setHospitalAdmission(hospitalAdmission);
+        medicalTest.setNote(request.note());
+        medicalTest.setPrice(BigDecimal.valueOf(medicalService.getPrice()));
+
+        // Pick the laboratory room with the shortest queue, then take the next queue number there.
+        Page<Room> roomPage = roomRepository.findLaboratoryRoom(
+                medicalService,
+                hospitalAdmission != null ? RoomType.LABORATORY_ROOM_ADMISSION : RoomType.LABORATORY_ROOM_NORMAL,
+                PageRequest.of(0, 1)
+        );
+        if (roomPage.getContent().isEmpty()) {
+            throw new NotFoundException("Laboratory Room not found");
+        }
+        Room laboratoryRoom = roomPage.getContent().get(0);
+        int queueNumber = laboratoryRoom.getMedicalTestQueueNumberMax() + 1;
+        medicalTest.setQueueNumber(queueNumber);
+        medicalTest.setRoom(laboratoryRoom);
+        laboratoryRoom.setMedicalTestQueueNumberMax(queueNumber);
+        medicalTest.setDate(LocalDate.now(com.Hospital.api.common.util.DateCommon.ZONE));
+
+        roomRepository.save(laboratoryRoom);
+        return medicalTestRepository.save(medicalTest);
     }
 
     @Override
     public Page<MedicalTest> getMedicalTestsByHospitalAdmission(
-            HospitalAdmission hospitalAdmission, int serviceId, int page, int size) {
-        throw new UnsupportedOperationException("TODO: implement");
+            HospitalAdmission hospitalAdmission,
+            int serviceId,
+            int page,
+            int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        if (serviceId > 0) {
+            MedicalService medicalService = medicalServiceServices.findMedicalServiceById(serviceId);
+            return medicalTestRepository.findByHospitalAdmissionAndMedicalServiceAndDeletedIsFalseOrderByDateDesc(
+                    hospitalAdmission, medicalService, pageable);
+        }
+        return medicalTestRepository.findByHospitalAdmissionAndDeletedIsFalseOrderByDateDesc(
+                hospitalAdmission, pageable);
     }
 
     @Override
     public void deleteHospitalAdmissionMedicalTest(HospitalAdmission hospitalAdmission, UUID medicalTestId) {
-        throw new UnsupportedOperationException("TODO: implement");
+        MedicalTest medicalTest = getMedicalTestById(medicalTestId);
+        if (medicalTest.getHospitalAdmission() == null
+                || !medicalTest.getHospitalAdmission().equals(hospitalAdmission)) {
+            throw new BadRequestException("Invalid hospital admission", 400);
+        }
+        if (medicalTest.getState() == MedicalTestState.DONE) {
+            throw new BadRequestException("Completed medical test cannot be deleted", 3001);
+        }
+        if (isPaid(medicalTest)) {
+            throw new BadRequestException("Paid medical test cannot be deleted", 3000);
+        }
+
+        medicalTest.setDeleted(true);
+        medicalTestRepository.save(medicalTest);
     }
 
     @Override
-    public List<MedicalTest> getMedicalTestsByHospitalAdmissionAndDate(
-            HospitalAdmission hospitalAdmission, LocalDate date) {
-        throw new UnsupportedOperationException("TODO: implement");
+    public List<MedicalTest> getMedicalTestsByHospitalAdmissionAndDate(HospitalAdmission hospitalAdmission, LocalDate date) {
+        return medicalTestRepository.findByHospitalAdmissionAndDateBetweenAndDeletedIsFalse(
+                hospitalAdmission, date, date);
+    }
+
+    private boolean isPaid(MedicalTest medicalTest) {
+        return Optional.ofNullable(medicalTest.getTransaction())
+                .map(t -> t.getStatus() == TransactionStatus.SUCCESS)
+                .orElse(false);
+    }
+
+    private MedicalTest updateStateMedicalTest(MedicalTest medicalTest, MedicalTestState state) {
+        medicalTest.setState(state);
+        return medicalTestRepository.save(medicalTest);
+    }
+
+    private MedicalTest getMedicalTestById(UUID medicalTestId) {
+        return medicalTestRepository.findById(medicalTestId)
+                .orElseThrow(() -> new NotFoundException("Not found medical test"));
+    }
+
+    private Room getLabRoomById(Integer roomId) {
+        if (roomId == null) {
+            throw new BadRequestException("Invalid room id", 400);
+        }
+        Room room = roomServices.findRoomById(roomId);
+        if (room.getRoomType() != RoomType.LABORATORY_ROOM_NORMAL
+                && room.getRoomType() != RoomType.LABORATORY_ROOM_ADMISSION) {
+            throw new BadRequestException("Invalid room type", 400);
+        }
+        return room;
     }
 }
