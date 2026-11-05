@@ -1,0 +1,90 @@
+# Hospital Management
+
+Spring Boot backend and React Native / Expo app for hospital booking and management. It is an
+improved rebuild of TheDuckHospital. `plan.md` is the task list; follow it in order. `docs/plan.md`
+is an old plan, so ignore it.
+
+These rules are strict. If a request conflicts with them, stop and ask the owner.
+
+## 1. No AI contributors on GitHub
+
+GitHub lists contributors from commit authors and `Co-Authored-By` trailers, so neither may ever
+name Claude or any other AI.
+
+- Do not add `Co-Authored-By` trailers for Claude or any AI.
+- Do not write "Generated with Claude Code", AI mentions, or robot emoji in commit messages, PR text
+  or code comments.
+- Commit only under the owner's existing git identity. Never change `user.name` or `user.email`, and
+  never use `--author` or override `GIT_AUTHOR_*` / `GIT_COMMITTER_*`.
+- Never use `--no-verify`. If `.githooks/commit-msg` rejects a commit, fix the message.
+- Never turn off these protections: `.claude/settings.json`, `.githooks/commit-msg`, and
+  `core.hooksPath`. On a fresh clone, run `git config core.hooksPath .githooks` before committing.
+- Never add an AI GitHub App, Action or bot to this repository.
+- If a commit that breaks these rules is ever found, stop and tell the owner. Do not rewrite history
+  to fix it without approval.
+
+## 2. Ask before any change
+
+- Never create, edit, move, rename or delete a file without the owner's approval.
+- Before each batch, list every file affected and what will change in it, then wait for an explicit
+  "yes".
+- Approval covers only the batch shown. It does not carry over to later batches or phases.
+- Silence or an ambiguous reply is not approval.
+- If the work turns out to need something outside the approved batch, stop and ask.
+- Reading files and running compile or test commands needs no approval, except as limited in
+  section 5.
+
+## 3. Git
+
+- Commit or push only after the owner approves that specific commit or push.
+- Never force-push, rewrite history, reset, rebase, delete branches, or discard changes.
+- Stage files by name. Never use `git add .` or `git add -A`.
+- Use `git mv` for moves so that file history is kept.
+- Keep commits small, one concern each. Never mix moves with logic changes.
+- Run `git status` before each batch. The owner may be editing at the same time, so never overwrite
+  a change you did not make without asking.
+
+## 4. Scope
+
+- Make small improvements only, as defined in `plan.md` section A3. This applies to all code,
+  whether uncommitted or already committed.
+- Do not implement important improvements. Record them in `work_on_improvement.md`, after approval,
+  and continue.
+- Do not refactor nearby code, add features or dependencies, or change endpoints, JSON contracts or
+  the database schema.
+- Do not implement the target designs in `plan.md` section 7.
+- Follow the file structure in `plan.md` section A5. Ask before adding a top-level folder or module.
+
+## 5. Secrets and data
+
+- Never read, print, copy or commit `.env`, `backend/.env`, or a real Firebase credentials file.
+- Never ask the owner to paste a real secret into the chat. The owner enters secrets locally.
+- Most values in `application.yml` are dummies, but its PostgreSQL settings are real. Never print
+  them or put them in logs, docs or commit messages.
+- Never run the app or tests against a shared or Supabase database without approval, because
+  `ddl-auto: update` can change the real schema.
+- Never run destructive SQL.
+
+## 6. TheDuckHospital
+
+- `../TheDuckHospital` is read-only reference material, and the owner will delete it later. Never
+  modify it, and never make this project depend on it.
+- Use its `src/` folder to understand and improve on the original behavior. Never use its `bin/`.
+- Do not copy any credential or key file from it.
+
+## 7. Honest reporting
+
+- Say a change works only after running it, and show the command and its result.
+- Never skip, disable or weaken a test or CI check to get a pass. Report the failure and ask.
+- If a compile or test failure was already there, say so. Do not fix it unasked.
+- When unsure, ask instead of guessing.
+
+## Commands
+
+```bash
+cd backend
+./mvnw test-compile     # compile check
+./mvnw test             # unit tests
+```
+
+Confirm which database will be used before starting the app (section 5).

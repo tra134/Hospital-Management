@@ -1,0 +1,16 @@
+#!/bin/sh
+# Rejects commits that would list an AI as a GitHub contributor. See CLAUDE.md section 1.
+pattern='claude|anthropic|copilot|chatgpt|openai'
+
+if grep -qiE "^[[:space:]]*co-authored-by:.*($pattern)" "$1" ||
+   grep -qiE 'generated (with|by).*(claude|\bai\b)|noreply@anthropic\.com' "$1"; then
+  echo "Rejected: AI attribution is not allowed in commit messages (see CLAUDE.md)." >&2
+  exit 1
+fi
+
+for ident in "$(git var GIT_AUTHOR_IDENT)" "$(git var GIT_COMMITTER_IDENT)"; do
+  if printf '%s\n' "$ident" | grep -qiE "$pattern"; then
+    echo "Rejected: the commit author or committer is an AI identity (see CLAUDE.md)." >&2
+    exit 1
+  fi
+done

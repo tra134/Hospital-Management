@@ -1,417 +1,512 @@
-# TheDuckHospital Clone — Project Plan
+# Hospital Management — Project Plan
 
-> Side project hệ thống đặt khám & quản lý bệnh viện, xây lại dựa trên ý tưởng từ
-> [TheDuckHospital](https://github.com/MinhTuMTN/TheDuckHospital), thu gọn phạm vi và đào sâu
-> 1–2 vấn đề system design thật để làm nổi bật hồ sơ intern/fresher.
+> Hospital booking and management system, an improved rebuild of
+> [TheDuckHospital](https://github.com/MinhTuMTN/TheDuckHospital), built for an intern/fresher
+> portfolio. The local copy at `../TheDuckHospital` is only a reference, and the owner will delete it
+> later.
+>
+> **Agent: read Part A in full and follow it in order. Part B is reference only.**
+> Status figures were measured from the working tree on 2026-11-05.
+
+**The scope of this plan is deliberately narrow:**
+
+1. Reorganize the backend so files are grouped by business function.
+2. Finish the backend, using TheDuckHospital as a reference to improve on.
+3. Make only small improvements along the way (logic corrections, `Date` to `java.time`).
+
+Every larger improvement is postponed and tracked in `work_on_improvement.md` (see A8). Setting up
+real external services comes last, with the agent guiding the owner (Phase 5).
 
 ---
 
-## 1. Tổng quan ý tưởng
+# Part A — Work plan
 
-**Mục tiêu:** xây dựng hệ thống đặt lịch khám bệnh có backend chuẩn, xử lý đúng các vấn đề
-concurrency thật (double-booking, double-charge), có CI/CD, có test, và có tài liệu thiết kế rõ
-ràng — thay vì cố nhồi nhiều công nghệ không có lý do.
+## A1. Project summary
 
-**Phạm vi đã chốt (xem phần Roadmap để biết thứ tự làm):**
+**Goal:** a single Spring Boot backend serving one React Native / Expo app (iOS, Android, Web).
+It is a layered monolith, not microservices.
 
-- 1 backend duy nhất (Spring Boot) phục vụ 1 frontend app (React Native / Expo) — cross-platform
-  iOS/Android/Web.
-- Điểm nhấn kỹ thuật chính: xử lý race condition khi đặt lịch/thanh toán, hàng đợi bệnh nhân theo
-  khoa dùng cấu trúc dữ liệu đúng (priority queue), CI/CD với Docker + GitHub Actions.
-- Các phần mở rộng (Kafka, DB replica, chatbot AI) chỉ làm ở giai đoạn cuối nếu còn thời gian, và
-  phải gắn với 1 vấn đề nghiệp vụ cụ thể, không thêm cho có.
-
-**Tech stack:**
-
-| Layer | Công nghệ |
+| Layer | Technology |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1.0, Spring Security (JWT), Spring Data JPA |
-| Database | PostgreSQL (Supabase làm host managed DB) |
-| Migration | Flyway (enabled, nhưng hiện tại Hibernate ddl-auto: update quản lý schema) |
-| Frontend | React Native / Expo, TypeScript, Axios (12 screens & components implemented) |
-| Frontend Test | Jest + React Native Testing Library (4 test suites) |
-| Test | JUnit 5, Mockito, Testcontainers, k6 (load test), shell-based API tests (31 tests) |
-| CI/CD | Docker, GitHub Actions (ci.yml — 91 lines, build + API tests on push) |
-| Payment Gateway | VNPay, MoMo (MoMo config đã có, VNPay chưa config) |
-| Firebase | firebase-admin 9.10.0 (push notification) |
-| Env Management | spring-dotenv 4.0.0 |
-| Theo dõi (tuỳ chọn) | Spring Actuator + Prometheus + Grafana |
+| Database | PostgreSQL on Supabase. Hibernate `ddl-auto: update` manages the schema; Flyway is disabled |
+| Frontend | React Native / Expo, TypeScript, Axios |
+| Tests | JUnit 5, Mockito, Testcontainers, k6, shell API tests, Jest |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) |
+| Integrations | MoMo, VNPay (not configured yet), Firebase, Cloudinary, MS Graph |
 
----
+**Out of scope for the whole project:** rewriting the UI in another framework, an API Gateway
+without microservices, and splitting database replicas by client type.
 
-## 2. Các ý chính / tính năng
+**Frontend:** not touched by this plan unless the owner asks.
 
-### 2.1. Nhóm MVP (bắt buộc, làm trước)
+## A2. Current state
 
-- Đăng ký / đăng nhập bằng JWT (access token + refresh token).
-- Quản lý hồ sơ bệnh nhân (patient profile).
-- Xem lịch khám theo khoa / bác sĩ, đặt lịch khám (booking).
-- Thanh toán viện phí (mô phỏng, không cần cổng thanh toán thật).
-- Xem lịch sử khám bệnh.
-- Trang quản trị cơ bản (admin quản lý khoa, bác sĩ, phòng khám).
+| Area | TheDuckHospital | This project | Remaining work |
+|---|---|---|---|
+| Entities | 40 | 40 | None |
+| Enums and constants | 23 | 21 | `ScheduledTask`, `VNPayConfig` (`MomoConfig` is already in `config/`) |
+| Repositories | 38 | 26 | 12 missing |
+| Service interfaces | 40 | 27 | 13 missing |
+| Service implementations | 39 | 26 | 14 missing, plus `MedicalTestServicesImpl`, which is a stub |
+| Controllers | 46 | 11 real, 8 empty | 8 to fill, plus about 27 to port |
 
-### 2.2. Nhóm điểm nhấn system design (làm sau MVP, đầu tư kỹ nhất)
+**Known problems:**
 
-- **Chống race condition khi đặt lịch & thanh toán**: optimistic locking (`@Version`),
-  unique constraint DB, idempotency key cho API thanh toán.
-- **Hàng đợi bệnh nhân theo khoa**: mỗi khoa 1 priority queue (ưu tiên theo thời gian đăng ký
-  hoặc mức độ khẩn cấp), xử lý bất đồng bộ, có thể publish event qua message queue.
-- **CI/CD hoàn chỉnh**: build → unit test → integration test (Testcontainers) → build Docker
-  image → (tuỳ chọn) deploy tự động.
+- **The backend does not compile, partly because the owner is still writing some of it.**
+  `IMedicineServices`, `IPrescriptionServices` and `IPrescriptionItemServices` are missing, and
+  `PaymentServicesImpl` uses a `VNPayConfig` that does not exist yet. More errors may appear once
+  these are fixed.
+- **`IBookingServices` has no implementation.**
+- **The working tree holds uncommitted work** (91 changed entries). The agent may improve it and
+  commit it (Phase 0).
+- **`server.callback.url` is used by `PaymentServicesImpl` but is not defined in any config file.**
+  The app will fail to start until it has a value.
+- **`java.util.Date` is in 62 files**, including 22 entities. 48 files use `java.time`, and 11
+  files mix both.
+- **Two class names are duplicated with different content**, which collides once DTOs are
+  grouped: `CompleteMedicalTestRequest` (`doctor/` and `headdoctor/`) and
+  `ScheduleRoomHeadDoctorResponse` (`response/` and `response/doctor/`).
+- **`HospitalAdmissionInvoiceRequest.java` is a stray file in the repo root.** It differs from the
+  copy in `dto/request/nurse/`.
+- **Four empty test placeholders** sit in the wrong package, `com.theduckclone.api`.
+- **`havent_done.md` is out of date.** For example, it lists `ScheduleDoctorServicesImpl` as
+  missing, but that file now exists with 735 lines.
+- **`docs/plan.md` is an older, different plan.** Treat this file as the source of truth.
+- **`application.yml` holds dummy values, except for PostgreSQL.** Real services are set up in
+  Phase 5.
 
-### 2.3. Nhóm mở rộng (tuỳ chọn, chỉ làm nếu còn thời gian)
+## A3. Rules for this plan
 
-- Message queue (RabbitMQ) cho event hàng đợi bệnh nhân.
-- 1 primary + 1 read-replica Postgres (học DB replication ở quy mô nhỏ).
-- Chatbot hướng dẫn thao tác hệ thống (LangGraph, RAG đơn giản).
-- API `/v2` cho đúng 1 endpoint có breaking change, kèm giải thích deprecation.
+The full rules are in `CLAUDE.md` (A4). These two lists define the scope. They apply to all code,
+so the agent may also improve code that is already committed, in new commits.
 
----
+**Allowed (small improvements):**
 
-## 3. Kiến trúc tổng thể
+- Correct clear logic bugs without changing the API contract: wrong variable, inverted condition,
+  off-by-one, missing null check, or the wrong error being thrown.
+- Convert `Date` and `Calendar` to `LocalDate` / `LocalDateTime` (Phase 3).
+- Fix typos, remove unused imports, and remove redundant code that changes no behavior.
+- Add a short `// TODO:` that points to a `work_on_improvement.md` item.
 
-```mermaid
-flowchart TB
-    subgraph Client
-        WEB[React Web App]
-    end
+**Not allowed (record in `work_on_improvement.md` instead):** anything in A8, and any change to
+architecture, endpoint URLs, JSON contracts, the database schema, dependencies, or security
+behavior. If a change is hard to classify, treat it as not allowed and ask.
 
-    subgraph Backend["Spring Boot Backend (Monolith - Layered Architecture)"]
-        CTRL[Controller Layer]
-        SVC[Service Layer]
-        REPO[Repository Layer / JPA]
-    end
+## A4. Rules and contributor protection (already in place)
 
-    DB[(PostgreSQL - Supabase)]
-    MQ[(Message Queue - RabbitMQ, optional)]
+These are already in the repo, but not yet committed. Do not recreate or weaken them.
 
-    WEB -->|REST API + JWT| CTRL
-    CTRL --> SVC
-    SVC --> REPO
-    REPO --> DB
-    SVC -.->|publish event, optional| MQ
-    MQ -.->|consume event, optional| SVC
-```
+| File or setting | Purpose |
+|---|---|
+| `CLAUDE.md` | The strict rules. Claude Code loads this automatically |
+| `.claude/settings.json` | Turns off Claude Code's co-author and "Generated with" text |
+| `.githooks/commit-msg` | Rejects AI attribution and AI author or committer identities |
+| `git config core.hooksPath .githooks` | Turns the hook on. This is local, so repeat it on every new clone |
 
-**Nguyên tắc:** monolith layered architecture (Controller → Service → Repository → Entity),
-KHÔNG dùng microservices / API Gateway vì không có nhiều service độc lập để route.
+## A5. Target file structure
 
----
+**Principle:** group by business function first and technical layer second. TheDuckHospital groups
+by layer and then by role (`controller/nurse`, `dto/response/admin`), which scatters one feature
+such as booking across dozens of folders. Here, everything about booking lives in `booking/`.
 
-## 4. Cấu trúc thư mục chi tiết (hiện tại)
+### Repository root
 
 ```
 Hospital_Management/
-├── .env                                    # DB credentials (Supabase), MoMo keys, JWT secret
-├── .gitignore                              # Java, Maven, Node.js, IDEs, Docker, Firebase
-├── .gitattributes
-├── .github/
-│   └── workflows/
-│       └── ci.yml                          # GitHub Actions: build + run API tests on push
-├── docker-compose.yml                      # EMPTY — chưa implement
-├── pom.xml                                 # Root Maven POM (multi-module: backend)
-├── springboot_architecture.png
-├── README.md
-├── plan.md                                 # chính là file này
-├── TrialAndError/                                # bug log & fixes (divided by session)
-│   ├── 01_session1_app_startup.md                # Issues 1-6: YAML, env vars, Firebase, Mail, Cloudinary
-│   ├── 02_session2_api_tests.md                  # Issues 7-13: auth flow, exception handlers
-│   ├── 03_session3_cicd.md                       # Issues 14-15: .gitignore, CI DB seeding
-│   ├── 04_session4_k6_loadtests.md               # Issues 16-18: k6 assertions, metrics, docs
-│   ├── 05_session5_loadtest_methodology.md       # Issues 19-22: otp-test security, DB isolation, BCrypt
-│   └── 06_session6_backend_unit_tests.md         # Issues 23-30: Lombok, compilation, test setup
-├── work_on_improvement.md                        # improvement notes
-│
+├── CLAUDE.md, README.md, plan.md
+├── havent_done.md, work_on_improvement.md
+├── .claude/settings.json
+├── .githooks/commit-msg
+├── .github/workflows/ci.yml        # update test paths
+├── docker-compose.yml, pom.xml
 ├── backend/
-│   ├── .env                                # DB/JWT secrets (local dev copy)
-│   ├── Dockerfile                          # EMPTY
-│   ├── .mvn/wrapper/maven-wrapper.properties
-│   ├── mvnw                                # Maven wrapper (Unix)
-│   ├── mvnw.cmd                            # Maven wrapper (Windows)
-│   ├── pom.xml                             # Spring Boot 4.1.0, Java 21, 14 dependencies
-│   │
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/Hospital/api/
-│   │   │   │   ├── HospitalApplication.java
-│   │   │   │   │
-│   │   │   │   ├── config/
-│   │   │   │   │   ├── FirebaseConfig.java                # @ConditionalOnProperty(firebase.enabled=true)
-│   │   │   │   │   ├── FirebaseFallbackConfig.java        # dummy FirebaseMessaging when Firebase disabled
-│   │   │   │   │   └── MomoConfig.java                    # MoMo HMAC-SHA256 signature
-│   │   │   │   │
-│   │   │   │   ├── constant/                              # 21 enum/constant files
-│   │   │   │   │   ├── ConversationState.java, Degree.java, Fee.java
-│   │   │   │   │   ├── Gender.java, HospitalAdmissionState.java
-│   │   │   │   │   ├── MedicalExamState.java, MedicalTestState.java
-│   │   │   │   │   ├── MedicineUnit.java, MessageDirection.java
-│   │   │   │   │   ├── NotificationState.java, NurseType.java
-│   │   │   │   │   ├── PaymentMethod.java, PaymentType.java
-│   │   │   │   │   ├── Role.java, RoleCommon.java, RoomType.java
-│   │   │   │   │   ├── ScheduleSession.java, ScheduleType.java
-│   │   │   │   │   ├── ServiceType.java, TransactionStatus.java
-│   │   │   │   │   └── DateCommon.java                    # Date utility (excluded from commit)
-│   │   │   │   │
-│   │   │   │   ├── controller/
-│   │   │   │   │   ├── AuthController.java               # 371 lines — 17 endpoints
-│   │   │   │   │   ├── ChatController.java               # Chat/messaging endpoints
-│   │   │   │   │   ├── HelloController.java              # Hello/test endpoint
-│   │   │   │   │   ├── DevTestController.java            # Dev testing endpoints
-│   │   │   │   │   ├── admin/
-│   │   │   │   │   │   ├── DepartmentAdminController.java
-│   │   │   │   │   │   ├── DoctorAdminController.java
-│   │   │   │   │   │   └── StatisticsAdminController.java
-│   │   │   │   │   ├── doctor/
-│   │   │   │   │   │   ├── DoctorScheduleController.java
-│   │   │   │   │   │   └── MedicalExamController.java
-│   │   │   │   │   └── patient/
-│   │   │   │   │       ├── BookingController.java
-│   │   │   │   │       ├── PatientProfileController.java
-│   │   │   │   │       └── TransactionController.java
-│   │   │   │   │
-│   │   │   │   ├── dto/
-│   │   │   │   │   ├── PayMedicalTestRequest.java
-│   │   │   │   │   ├── request/                          # 23 request DTOs
-│   │   │   │   │   │   ├── LoginRequest.java
-│   │   │   │   │   │   ├── RegisterRequest.java
-│   │   │   │   │   │   ├── BookingRequest.java
-│   │   │   │   │   │   ├── ChangePasswordRequest.java
-│   │   │   │   │   │   ├── ForgetPasswordRequest.java
-│   │   │   │   │   │   ├── ForgetPasswordDataRequest.java
-│   │   │   │   │   │   ├── CheckAccountExistRequest.java
-│   │   │   │   │   │   ├── CheckWalletCodeRequest.java
-│   │   │   │   │   │   ├── OpenWalletRequest.java
-│   │   │   │   │   │   ├── TopUpWalletRequest.java
-│   │   │   │   │   │   ├── CreatePatientProfileRequest.java
-│   │   │   │   │   │   ├── AddPatientProfileRequest.java
-│   │   │   │   │   │   ├── SendOTPPatientProfileRequest.java
-│   │   │   │   │   │   ├── RefundDataRequest.java
-│   │   │   │   │   │   ├── MedicineReminderRequest.java
-│   │   │   │   │   │   ├── MedicineReminderDetailsRequest.java
-│   │   │   │   │   │   ├── RemoteLogoutRequest.java
-│   │   │   │   │   │   ├── UpdateDeviceInfoRequest.java
-│   │   │   │   │   │   ├── UpdateInfoRequest.java
-│   │   │   │   │   │   ├── PaymentRequest.java
-│   │   │   │   │   │   ├── admin/
-│   │   │   │   │   │   │   ├── AddRatingRequest.java
-│   │   │   │   │   │   │   ├── CreateDepartmentRequest.java
-│   │   │   │   │   │   │   ├── CreateDistrictRequest.java
-│   │   │   │   │   │   │   └── CreateMedicineRequest.java
-│   │   │   │   │   │   ├── cashier/
-│   │   │   │   │   │   ├── chat/
-│   │   │   │   │   │   │   ├── AcceptConversationRequest.java
-│   │   │   │   │   │   │   └── SendMessageRequest.java
-│   │   │   │   │   │   ├── doctor/
-│   │   │   │   │   │   ├── headdoctor/
-│   │   │   │   │   │   ├── headnurse/
-│   │   │   │   │   │   └── nurse/
-│   │   │   │   │   └── response/                         # 14 response DTOs
-│   │   │   │   │       ├── GeneralResponse.java
-│   │   │   │   │       ├── CheckTokenResponse.java
-│   │   │   │   │       ├── CheckBookingRefundResponse.java
-│   │   │   │   │       ├── BookingItemResponse.java
-│   │   │   │   │       ├── AccountBookingResponse.java
-│   │   │   │   │       ├── DeviceResponse.java
-│   │   │   │   │       ├── admin/
-│   │   │   │   │       │   ├── AccountResponse.java
-│   │   │   │   │       │   ├── DoctorScheduleRoomResponse.java
-│   │   │   │   │       │   ├── FilteredAccountsResponse.java
-│   │   │   │   │       │   ├── MedicalRecordResponse.java
-│   │   │   │   │       │   ├── PatientProfileResponse.java
-│   │   │   │   │       │   └── PrescriptionItemResponse.java
-│   │   │   │   │       └── chat/
-│   │   │   │   │           ├── ConversationResponse.java
-│   │   │   │   │           └── MessagesResponse.java
-│   │   │   │   │
-│   │   │   │   ├── entity/                               # 40 entity files — ALL IMPLEMENTED
-│   │   │   │   │   ├── Account.java
-│   │   │   │   │   ├── Staff.java                        # SINGLE_TABLE inheritance (dtype)
-│   │   │   │   │   ├── Doctor.java, Nurse.java, Admin.java, Cashier.java
-│   │   │   │   │   ├── Pharmacist.java, SupportAgent.java, LaboratoryTechnician.java
-│   │   │   │   │   ├── Patient.java, PatientProfile.java
-│   │   │   │   │   ├── Department.java, Room.java
-│   │   │   │   │   ├── DoctorSchedule.java, TimeSlot.java, Booking.java
-│   │   │   │   │   ├── MedicalExaminationRecord.java
-│   │   │   │   │   ├── Prescription.java, PrescriptionItem.java
-│   │   │   │   │   ├── MedicalTest.java, MedicalService.java
-│   │   │   │   │   ├── HospitalAdmission.java, HospitalizationDetail.java
-│   │   │   │   │   ├── Discharge.java, Rating.java, Transaction.java
-│   │   │   │   │   ├── Medicine.java, TreatmentMedicine.java
-│   │   │   │   │   ├── MedicineReminder.java, MedicineReminderDetail.java
-│   │   │   │   │   ├── NurseSchedule.java
-│   │   │   │   │   ├── Notification.java
-│   │   │   │   │   ├── Conversation.java, Message.java
-│   │   │   │   │   ├── Device.java, TemporaryUser.java
-│   │   │   │   │   ├── Province.java, District.java, Ward.java, Nation.java
-│   │   │   │   │
-│   │   │   │   ├── repository/                           # 12 JPA repositories
-│   │   │   │   │   ├── AccountRepository.java            # native SQL + derived queries
-│   │   │   │   │   ├── BookingRepository.java            # booking queries
-│   │   │   │   │   ├── ConversationRepository.java       # chat conversation queries
-│   │   │   │   │   ├── DeviceRepository.java
-│   │   │   │   │   ├── DoctorRepository.java             # booking queries, top-5 by rating
-│   │   │   │   │   ├── DoctorScheduleRepository.java     # availability lookups
-│   │   │   │   │   ├── MessageRepository.java            # chat message queries
-│   │   │   │   │   ├── NotificationRepository.java       # notification queries
-│   │   │   │   │   ├── PatientProfileRepository.java     # search by name/identity/phone
-│   │   │   │   │   ├── StaffRepository.java              # paginated staff search
-│   │   │   │   │   ├── TemporaryUserRepository.java      # lookup by phone
-│   │   │   │   │   └── TransactionRepository.java        # transaction queries
-│   │   │   │   │
-│   │   │   │   ├── security/
-│   │   │   │   │   ├── JwtTokenProvider.java             # 76 lines — HMAC-SHA, 7-day expiry
-│   │   │   │   │   ├── JwtAuthenticationFilter.java      # JWT filter + device authorization
-│   │   │   │   │   ├── CustomUserDetails.java            # 83 lines — role resolution logic
-│   │   │   │   │   ├── CustomUserDetailsService.java     # loads user by phone/email
-│   │   │   │   │   └── SecurityConfig.java               # JWT filter chain, public endpoints
-│   │   │   │   │
-│   │   │   │   ├── error/
-│   │   │   │   │   ├── BadRequestException.java          # errorCode field (default 400)
-│   │   │   │   │   ├── NotFoundException.java
-│   │   │   │   │   ├── AccessDeniedException.java        # custom, not Spring's
-│   │   │   │   │   └── CloudinaryUploadException.java
-│   │   │   │   │
-│   │   │   │   ├── exception/
-│   │   │   │   │   ├── GlobalExceptionHandler.java       # BadRequest(400), NotFound(404),
-│   │   │   │   │   │                                    # AccessDenied(403), Exception(500)
-│   │   │   │   │   ├── SlotAlreadyBookedException.java
-│   │   │   │   │   └── DuplicatePaymentException.java
-│   │   │   │   │
-│   │   │   │   ├── queue/
-│   │   │   │   │   ├── DepartmentQueueManager.java
-│   │   │   │   │   └── QueueEventPublisher.java
-│   │   │   │   │
-│   │   │   │   └── services/
-│   │   │   │       ├── IAccountServices.java             # 51 lines — 24 methods
-│   │   │   │       ├── IChatServices.java                # Chat/messaging interface
-│   │   │   │       ├── ICloudinaryServices.java
-│   │   │   │       ├── IDeviceServices.java
-│   │   │   │       ├── IFirebaseServices.java
-│   │   │   │       ├── IMSGraphServices.java
-│   │   │   │       ├── IOTPServices.java
-│   │   │   │       └── impl/
-│   │   │   │           ├── AccountServicesImpl.java      # 557 lines
-│   │   │   │           ├── ChatServicesImpl.java         # Chat/messaging impl (excluded)
-│   │   │   │           ├── CloudinaryServicesImpl.java
-│   │   │   │           ├── DeviceServicesImpl.java
-│   │   │   │           ├── FirebaseServicesImpl.java     # @ConditionalOnProperty
-│   │   │   │           ├── MSGraphServicesImpl.java
-│   │   │   │           ├── NoOpFirebaseServicesImpl.java # no-op when Firebase disabled
-│   │   │   │           └── OTPServicesImpl.java
-│   │   │   │
-│   │   │   └── resources/
-│   │   │       ├── application.yml                       # PostgreSQL, JPA, Flyway, JWT, Firebase, Mail
-│   │   │       ├── application-dev.yml                   # EMPTY
-│   │   │       ├── application-prod.yml                  # EMPTY
-│   │   │       ├── firebase-service-account.json         # EMPTY
-│   │   │       └── db/migration/
-│   │   │           ├── V1__init_schema.sql               # EMPTY (Hibernate ddl-auto: update)
-│   │   │           ├── V2__add_version_columns.sql       # EMPTY
-│   │   │           └── V3__add_idempotency_key_table.sql # EMPTY
-│   │   │
-│   │   └── test/
-│   │       ├── java/com/theduckclone/api/                # NOTE: package mismatch (main = com.Hospital.api)
-│   │       │   ├── unit/
-│   │       │   │   ├── BookingServiceTest.java
-│   │       │   │   └── PaymentServiceTest.java
-│   │       │   └── integration/
-│   │       │       ├── BookingConcurrencyIT.java
-│   │       │       └── PaymentIdempotencyIT.java
-│   │       └── resources/
-│   │           └── application-test.yml                  # EMPTY
-│
-├── frontend/                                             # React Native / Expo app
-│   ├── App.tsx                                           # root component with navigation
-│   ├── index.ts                                          # Expo entry point
-│   ├── app.json                                          # Expo config
-│   ├── package.json                                      # React Native + Expo dependencies
-│   ├── tsconfig.json
-│   ├── jest.config.js
-│   ├── LICENSE
-│   ├── AGENTS.md, CLAUDE.md
-│   ├── assets/                                           # icon.png, splash-icon.png, favicon.png
-│   ├── frontend_test/                                    # Jest test suite (moved from root)
-│   │   ├── package.json
-│   │   ├── tsconfig.json
-│   │   ├── jest.config.js
-│   │   └── __tests__/
-│   │       ├── api.test.ts
-│   │       ├── components.test.ts
-│   │       ├── theme.test.ts
-│   │       └── types.test.ts
-│   │
-│   └── src/
-│       ├── types/index.ts                                # TypeScript type definitions
-│       ├── theme/index.ts                                # color palette, typography, spacing
-│       ├── services/api.ts                               # Axios instance + API endpoints
-│       │
-│       ├── components/
-│       │   ├── common/
-│       │   │   ├── Button.tsx
-│       │   │   ├── Card.tsx
-│       │   │   └── Input.tsx
-│       │   └── layout/
-│       │       └── Header.tsx
-│       │
-│       └── screens/
-│           ├── auth/
-│           │   ├── LoginScreen.tsx
-│           │   ├── RegisterScreen.tsx
-│           │   └── ForgotPasswordScreen.tsx
-│           ├── dashboard/
-│           │   └── DashboardScreen.tsx
-│           └── home/
-│               └── HomeScreen.tsx
-│
-├── test/                                                 # API integration tests (shell-based)
-│   ├── unit_test/
-│   │   └── test_auth_api.sh                              # 31 curl-based tests
-│   └── db_test/
-│       └── test_db.sql                                   # schema verification
-│
-├── k6/                                                   # Load testing suite
-│   ├── helpers.js                                        # shared utils, metrics, setup
-│   ├── auth-load-test.js                                 # baseline load (20 VUs)
-│   ├── auth-stress-test.js                               # scalability (10→200 VUs)
-│   ├── auth-spike-test.js                                # burst traffic (5→100→5 VUs)
-│   ├── auth-error-test.js                                # error handling (10 VUs)
-│   ├── booking-race-condition.js                         # EMPTY
-│   ├── payment-idempotency.js                            # EMPTY
-│   ├── measurement.md                                    # metrics guide & thresholds
-│   └── results/                                          # output dir (.gitkeep)
-│
+├── frontend/                       # unchanged
+├── tests/
+│   ├── api/                        # from test/unit_test/
+│   ├── db/                         # from test/db_test/
+│   └── load/                       # from k6/
 └── docs/
-    └── plan.md                                           # chính là file này
+    ├── architecture/               # springboot_architecture.png, sequence-diagrams/
+    └── trial-and-error/            # from TrialAndError/
 ```
 
-### 4.1. Tổng kết hiện trạng theo thư mục
+### Backend
 
-| Thư mục | Tổng file | Đã implement | EMPTY/Placeholder |
+Every module uses the same internal layout, and creates only the folders it needs:
+
+```
+backend/src/main/java/com/Hospital/api/
+├── HospitalApplication.java
+├── common/
+│   ├── constant/       # Gender
+│   ├── dto/            # GeneralResponse, PaginationResponse
+│   ├── exception/      # merges error/ and exception/
+│   └── util/           # DateCommon
+├── security/           # JWT, filter, SecurityConfig, CorsConfig
+├── integration/
+│   ├── cloudinary/
+│   ├── firebase/
+│   └── msgraph/
+└── modules/
+    └── <module>/
+        ├── controller/
+        ├── service/
+        │   └── impl/
+        ├── repository/
+        ├── entity/
+        ├── constant/
+        └── dto/
+            ├── request/
+            └── response/
+```
+
+Role information stays in class names and URLs (`NurseBookingController`), not in folders. Tests
+mirror this layout: `backend/src/test/java/com/Hospital/api/modules/<module>/`.
+
+### Module map
+
+Items marked `*` do not exist yet and are written in Phases 1 and 4.
+
+| Module | Entities | Controllers | Services (`I…Services`) | Repositories | Constants |
+|---|---|---|---|---|---|
+| `account` | Account, Device, TemporaryUser | Auth, DevTest, AccountAdmin* | Account, Device, OTP | Account, Device, TemporaryUser | Role, RoleCommon |
+| `staff` | Staff, Doctor, Nurse, Admin, Cashier, Pharmacist, SupportAgent, LaboratoryTechnician | DoctorAdmin, NurseAdmin, StaffAdmin*, Doctor* | Doctor, Nurse, Cashier, Staff*, LaboratoryTechnician* | Staff, Doctor, Nurse, Cashier*, Pharmacist*, LaboratoryTechnician* | Degree, NurseType |
+| `patient` | Patient, PatientProfile | PatientProfile, PatientAdmin*, PatientProfileAdmin*, NursePatientProfile* | Patient, PatientProfile* | Patient, PatientProfile | — |
+| `organization` | Department, Room, MedicalService | DepartmentAdmin, RoomAdmin, Department*, MedicalServiceAdmin* | Department, Room, MedicalService | Department, Room, MedicalService | RoomType, ServiceType |
+| `address` | Province, District, Ward, Nation | Address*, AddressAdmin*, Nation* | Address (impl*), Nation* | Province*, District*, Ward*, Nation* | — |
+| `schedule` | DoctorSchedule, NurseSchedule, TimeSlot | DoctorScheduleAdmin, DoctorSchedule, ScheduleHeadDoctor, NurseSchedule, ScheduleHeadNurse*, NurseDoctorSchedule* | ScheduleDoctor, TimeSlot | DoctorSchedule, NurseSchedule, TimeSlot | ScheduleSession, ScheduleType |
+| `booking` | Booking | Booking, NurseBooking*, NurseQueueNumberSchedule* | Booking (impl*) | Booking | — |
+| `examination` | MedicalExaminationRecord, MedicalTest | MedicalExam, MedicalTest, NurseMedicalExam*, PatientMedicalTest*, MedicalRecord* | MedicalTest (stub), MedicalExam* | MedicalExamination, MedicalTest | MedicalExamState, MedicalTestState |
+| `pharmacy` | Medicine, Prescription, PrescriptionItem, MedicineReminder, MedicineReminderDetail | Medicine*, MedicineAdmin*, MedicineReminder* | Medicine*, Prescription*, PrescriptionItem*, MedicineReminder* | Medicine*, Prescription*, PrescriptionItem*, MedicineReminder*, MedicineReminderDetail* | MedicineUnit |
+| `inpatient` | HospitalAdmission, HospitalizationDetail, Discharge, TreatmentMedicine | InpatientNurse*, NurseHospitalAdmission* | HospitalAdmission, HospitalizationDetail, Inpatient, Discharge, TreatmentMedicine | HospitalAdmission, HospitalizationDetail, Discharge, TreatmentMedicine | HospitalAdmissionState |
+| `payment` | Transaction | Transaction, TransactionAdmin*, CashierPayment*, Wallet* | Payment, Transaction*, Wallet* | Transaction | PaymentMethod, PaymentType, TransactionStatus, Fee |
+| `rating` | Rating | Rating | Rating | Rating | — |
+| `chat` | Conversation, Message | Chat | Chat | Conversation, Message | ConversationState, MessageDirection |
+| `notification` | Notification | Notification | Notification | Notification | NotificationState |
+| `statistics` | — | StatisticsAdmin, HomeStatistics* | Statistics* | — | — |
+
+**Other classes:**
+
+| Class | Destination |
+|---|---|
+| `AccessDeniedException`, `BadRequestException`, `NotFoundException`, `StatusCodeException`, `GlobalExceptionHandler` | `common/exception/` |
+| `CloudinaryUploadException`, `ICloudinaryServices`, `CloudinaryServicesImpl` | `integration/cloudinary/` |
+| `FirebaseConfig`, `FirebaseFallbackConfig`, `IFirebaseServices`, `FirebaseServicesImpl`, `NoOpFirebaseServicesImpl` | `integration/firebase/` |
+| `IMSGraphServices`, `MSGraphServicesImpl` | `integration/msgraph/` |
+| `SlotAlreadyBookedException`, `DepartmentQueueManager`, `QueueEventPublisher` | `modules/booking/` (`exception/`, `queue/`) |
+| `DuplicatePaymentException`, `MomoConfig`, `VNPayConfig`* | `modules/payment/` (`exception/`, `config/`) |
+| Existing `security/` classes, `CorsConfig`* | `security/` |
+
+**Ask before adding:** `HelloController` (a demo endpoint), `UserServices` (check whether
+`CustomUserDetailsService` already covers it), `RestExceptionHandler` (overlaps with
+`GlobalExceptionHandler`), and `ScheduledTask` (needs a destination chosen once it has been read).
+
+### DTO map
+
+| Module | `dto/request/` | `dto/response/` |
+|---|---|---|
+| `account` | Login, Register, ChangePassword, CheckAccountExist, ForgetPassword, ForgetPasswordData, RemoteLogout, UpdateDeviceInfo | CheckToken, Device, Account, FilteredAccounts |
+| `staff` | CreateStaff, UpdateStaff, DoctorDetails | ActiveDoctor, FilteredActiveDoctors, DoctorItem, HeadDoctor, ActiveNurse |
+| `patient` | AddPatientProfile, CreatePatientProfile, FindPatientCode, SendOTPPatientProfile, NurseCreatePatientProfile, NurseUpdatePatientProfile | PatientProfileItem, PatientProfile, Patient, FilteredPatients |
+| `organization` | CreateDepartment, UpdateDepartment, CreateRoom, CreateServices, UpdateService | Department, FilteredDepartments, Room, FilteredRooms, MedicalService, FilteredMedicalServices, LabRoom, PaginationRooms |
+| `address` | CreateProvince, CreateDistrict, CreateWard | — |
+| `schedule` | CreateDoctorSchedule, UpdateDoctorSchedule, CreateExamNurseSchedule, CreateInpatientNurseSchedule, DeleteAllNurseSchedule, ExamNurseScheduleItem | DoctorScheduleItem, DoctorScheduleLists, DoctorSchedule, DoctorScheduleRoom, InvalidDate, ScheduleRoomHeadDoctor (duplicate), ScheduleRoomItem, DateHasInpatientSchedule, ExaminationNurseSchedule, NurseDoctorScheduleItem, NurseScheduleItem |
+| `booking` | Booking, NurseCreateBooking, RefundData | AccountBooking, BookingItem, BookingInfo, Booking, CheckBookingRefund, NurseBookingItem, QueueBookingItem (file has no suffix), QueueBooking |
+| `examination` | NonPatientMedicalExam, PatientMedicalExam, UpdateMedicalRecord, HistoryMedicalRecord, CreateMedicalTest, CompleteMedicalTest (duplicate), AcceptMedicalTests | MedicalRecordItem, MedicalRecord, MedicalExaminationRecordItem, MedicalTest, MedicalTestResult, PatientMedicalTestDetails, DoctorMedicalTest, MedicalTestRecord |
+| `pharmacy` | CreateMedicine, AddMedicine, MedicineReminder, MedicineReminderDetails | PrescriptionItem |
+| `inpatient` | CreateTreatmentMedicine, HospitalAdmission, HospitalAdmissionDetails, HospitalAdmissionInvoice, InvoiceDetails, UpdateDailyHospitalAdmissionDetails, UpdateDischargeDetails, UpdateRoomHospitalAdmission | Discharge, DischargeDetails, HospitalAdmission, HospitalizationDetail, InpatientPatient, RoomStatistic, TreatmentMedicine, TreatmentRoomDetails |
+| `payment` | Payment, PayMedicalTest, CashierPayment, CheckWalletCode, OpenWallet, TopUpWallet | Payment, BillDetails |
+| `rating` | AddRating | RatingItem, Rating |
+| `chat` | AcceptConversation, SendMessage | Conversation, Messages |
+| `notification` | — | Notification |
+| `statistics` | — | BookingStatistics, DepartmentStatistics, PatientStatistics, RatingStatistics |
+| `common/dto` | — | GeneralResponse, PaginationResponse |
+
+Names omit the `Request` / `Response` suffix.
+
+If a file on disk is not in these tables, stop and ask where it belongs.
+
+## A6. Phases
+
+Every phase uses the same loop:
+
+1. Propose a batch: list the files and the changes.
+2. Wait for the owner's "yes".
+3. Make the change.
+4. Run the phase's checks and show the output.
+5. Ask whether to commit. Push only if the owner asks.
+
+### Phase 0 — Starting point
+
+1. Commit `CLAUDE.md`, `.claude/settings.json`, `.githooks/commit-msg` and this plan.
+2. Review the uncommitted work and propose how to split it into small commits. Make small
+   improvements under A3 where needed, then commit each group after approval. Do not discard
+   anything.
+3. Ask the owner which files they are still writing, and do not overwrite those without asking.
+4. Ask the owner about the stray root `HospitalAdmissionInvoiceRequest.java`. Show its diff against
+   the copy in `dto/request/nurse/`.
+5. Add the new items from A8 to `work_on_improvement.md`. Append only, and never write secret values.
+
+**Done when:**
+
+- `git status` shows only files the owner says they are still working on.
+- `git config core.hooksPath` prints `.githooks`.
+
+### Phase 1 — Make the backend compile
+
+The owner is still writing some of the missing code, so first ask who will finish each missing
+piece. The agent does the pieces the owner hands over, in the current folder layout:
+
+- `IMedicineServices`, `IPrescriptionServices`, `IPrescriptionItemServices`
+- Their implementations
+- `MedicineRepository`, `PrescriptionRepository`, `PrescriptionItemRepository`
+- `VNPayConfig`, with dummy or empty values only. Do not copy keys from TheDuckHospital
+
+If more symbols turn out to be missing, propose them as another batch. The code has to compile
+before Phase 2, because the compiler is the main check that moved files are still correct.
+
+**Done when:** `cd backend && ./mvnw test-compile` succeeds. Then run `./mvnw test` and record the
+result as the baseline, including any failures that already exist.
+
+### Phase 2 — Restructure (moves only, no logic changes)
+
+1. Root files first, updating test paths in `ci.yml` and any docs or scripts that reference them.
+2. Then `common/`, `integration/`, and `security/`.
+3. Then one module at a time, each as its own batch and commit, followed by its tests. Suggested
+   order: `address`, `rating`, `notification`, `chat`, `organization`, `account`, `staff`, `patient`,
+   `schedule`, `booking`, `examination`, `pharmacy`, `inpatient`, `payment`, `statistics`.
+4. Move the four empty placeholder tests to `modules/booking` and `modules/payment` under the
+   correct package. Do not delete them without approval.
+5. Before moving the two duplicated classes, show the owner each pair's diff and usages, then ask
+   whether to merge or rename them.
+
+**Things that break when moving:**
+
+- Classes that used same-package access now need imports.
+- Wildcard imports (`com.Hospital.api.dto.request.*`) must be expanded.
+- One string under `backend/src` holds a fully qualified `com.Hospital.api` name. Search for
+  `"[^"]*com\.Hospital\.api` and update it (a compiler will not catch this).
+- `HospitalApplication` stays in the root package so component and entity scanning still work.
+
+**Done when:**
+
+- `./mvnw test` matches the Phase 1 baseline after every module.
+- `git log --follow` works on a sample of moved files.
+- Endpoint URLs are unchanged.
+- The old `controller/`, `services/`, `repository/`, `entity/`, `dto/`, `constant/`, `error/`,
+  `exception/`, `queue/` and `config/` folders are gone.
+- The README's structure section is updated.
+
+### Phase 3 — Small improvements in existing code
+
+This phase covers all existing code, including code that is already committed.
+
+#### Part 1: `Date` to `java.time`
+
+Follow the conversion the owner has already started, such as `Discharge.dischargeDate`:
+
+| Current value | Convert to |
+|---|---|
+| Calendar date only: `dateOfBirth`, `admissionDate`, schedule `date` | `LocalDate` |
+| Date and time: `createdAt`, `lastModifiedAt`, `otpExpiredAt`, `reminderTime` | `LocalDateTime` |
+
+**A timestamp must never become `LocalDate`,** because that would lose the time. OTP expiry and
+device tracking, for example, would stop working.
+
+- **Current time:** use `LocalDate.now(ZONE)` / `LocalDateTime.now(ZONE)` with
+  `ZoneId.of("Asia/Ho_Chi_Minh")`, as `ScheduleDoctorServicesImpl` already does. Moving this to one
+  `Clock` bean is a later improvement.
+- **Order:** one module at a time, in this order within it: entities, DTOs, repositories, services,
+  controllers.
+- **First batch:** the 11 files that mix both types.
+- **`DateCommon`:** leave it until nothing calls it, then ask before removing it. Keep its behavior
+  the same in any methods converted (start of day, end of day, and so on).
+- **JSON:** the output format of a date field is a contract. Before each batch, report any field
+  whose JSON format would change (`Date` and `LocalDateTime` can serialize differently) and add
+  `@JsonFormat` if needed to keep it the same.
+- **Database:** column types must stay as they are. If a change would alter a column type, stop and
+  ask.
+
+#### Part 2: Logic review
+
+Go through each module, comparing it with the TheDuckHospital version where one exists. Do not assume
+either version is right. The owner's changes may be deliberate fixes, so ask if a difference is
+unclear.
+
+Report each suspected bug with its file, line, and the wrong result it causes. Fix those that fit A3,
+after approval, and add a unit test when the logic can be tested without new infrastructure. Record
+anything larger in `work_on_improvement.md`.
+
+**Done when:**
+
+- `grep -rlE 'java\.util\.(Date|Calendar)' backend/src/main` is empty, except for code where a
+  third-party API requires `Date` (list those files and tell the owner why).
+- Every module has been reviewed.
+- Tests match the baseline, apart from new tests.
+
+### Phase 4 — Finish the backend
+
+Work in dependency order, one module per batch, into the structure from A5:
+
+`address` → `pharmacy` (remainder) → `organization` → `staff` → `patient` → `schedule` → `booking` →
+`examination` (including `MedicalTestServicesImpl`) → `payment` → `inpatient` → `account` → `statistics`
+
+TheDuckHospital is a reference to read and improve on, not code to copy unchanged. For each file:
+
+1. Read the TheDuckHospital version and any tests or callers here.
+2. Write it for this project, keeping the behavior and endpoint URLs.
+3. Use `java.time` from the start.
+4. Fix small logic errors under A3, and list each fix in the batch report.
+5. Record anything larger in `work_on_improvement.md`, and add a one-line `TODO` in the code.
+6. Do not bring over credentials, keys or hard-coded settings. Use dummy config values until Phase 5.
+
+**Known problem to keep in view:** TheDuckHospital was written for SQL Server, so its queries may
+contain `FREETEXT` or other SQL Server syntax that fails on Postgres. Do not design a replacement
+(see A8). Flag each query that is affected and ask the owner how to handle it for now.
+
+Add unit tests for the new service logic, in the style of the existing `RoomServiceTest`. Tests are
+part of the proposed batch.
+
+**Done when:**
+
+- Every empty controller and starred (`*`) item in A5 is implemented or explicitly dropped by the
+  owner.
+- `./mvnw test` passes, or each remaining failure has been reported to the owner.
+- The app starts against a local database (not Supabase) using a profile the owner has approved,
+  with `firebase.enabled=false` and dummy values for external services. The auth test script
+  passes against it. Features that need a real external service are listed for Phase 5, not faked.
+- `docs/architecture/sms-otp-gateway.md` records how TheDuckHospital delivers OTPs through
+  `settings.fcm.token` and `TheDuckMobile_SMSOTP`, because Phase 5 needs this after the reference repo
+  is gone.
+- Nothing in the project needs `../TheDuckHospital`, so the owner can safely delete it.
+- `havent_done.md` is updated.
+
+### Phase 5 — Guide the owner through external services (last)
+
+Do this only after Phase 4, and only when the owner says they are ready. Here the agent is a guide.
+**The owner creates the accounts and enters every real value.**
+
+**How to guide the owner:**
+
+- Take one service at a time, and ask whether the owner wants it or wants to skip it.
+- Give one step at a time, then wait for the owner to confirm before giving the next.
+- Tell the owner where each value goes. Never ask them to paste a secret into the chat.
+- If a provider's screens differ from these steps, check its current documentation.
+- Test each service before moving on. Code and config changes still need normal batch approval.
+
+**Step 1: Connect the config to `.env`.** This must come first. `application.yml` contains literal
+dummy values, so most keys in `.env` have no effect yet (for example, `JWT_SECRET` is not used by
+`security.jwt.secret`). Propose changing each property to a placeholder with a safe default, such as
+`${JWT_SECRET:dummy-value}`. Do this one service at a time, as that service is set up. Add a
+`.env.example` containing key names only, and show the owner how to confirm that `.env` is still
+ignored: `git check-ignore .env backend/.env`.
+
+**Step 2: Set up the services, in this order.**
+
+| # | Service | Properties | What the owner does |
 |---|---|---|---|
-| **Backend** | | | |
-| controller/ | 13 | 13 (AuthController + ChatController + HelloController + DevTestController + admin/3 + doctor/2 + patient/3) | 0 |
-| services/ | 15 | 15 (7 interfaces + 8 impls) | 0 |
-| repository/ | 12 | 12 (Account, Booking, Conversation, Device, Doctor, DoctorSchedule, Message, Notification, PatientProfile, Staff, TemporaryUser, Transaction) | 0 |
-| security/ | 5 | 5 (JwtTokenProvider, JwtAuthFilter, CustomUserDetails, CustomUserDetailsService, SecurityConfig) | 0 |
-| config/ | 3 | 3 (FirebaseConfig, FirebaseFallbackConfig, MomoConfig) | 0 |
-| entity/ | 40 | 40 | 0 |
-| constant/ | 21 | 21 (includes DateCommon, MessageDirection) | 0 |
-| dto/request/ | 27+ | 27+ (21 root + 4 admin + 2 chat + 5 empty subpackages) | 0 |
-| dto/response/ | 14 | 14 (6 root + 6 admin + 2 chat) | 0 |
-| error/ | 4 | 4 | 0 |
-| exception/ | 3 | 3 (GlobalExceptionHandler, SlotAlreadyBookedException, DuplicatePaymentException) | 0 |
-| queue/ | 2 | 0 | 2 |
-| resources/ | 7 | 1 (application.yml) | 6 (dev/prod yml, firebase json, 3 SQL migrations) |
-| test/ | 5 | 0 | 5 (4 Java tests + application-test.yml) |
-| **Frontend** | | | |
-| src/ (source) | 12 | 12 (5 screens, 4 components, 1 service, 1 types, 1 theme) | 0 |
-| Config/meta | 8 | 8 | 0 |
-| **Frontend Test** | | | |
-| __tests__/ | 4 | 4 (api, components, theme, types) | 0 |
-| **k6/** | 9 | 7 (helpers + 4 auth tests + measurement.md + results/) | 2 (booking-race-condition, payment-idempotency) |
-| **test/** (shell) | 2 | 2 (test_auth_api.sh 31 tests, test_db.sql) | 0 |
-| **CI/CD** | 1 | 1 (ci.yml) | 0 |
-| **Root config** | 4 | 3 (.env, .gitignore, pom.xml) | 1 (docker-compose.yml) |
+| 1 | JWT and app secrets | `security.jwt.secret`, `security.secret.password`, `security.secret.hash` | Generate each random value locally with `openssl rand -base64 64`. The agent first reads the code and explains what each one does. Changing the JWT secret logs everyone out |
+| 2 | Email | `spring.mail.*`, `mail.from-address` | Turn on 2-Step Verification on the Google account, then create an App Password and use it as `spring.mail.password` |
+| 3 | Firebase | `firebase.enabled`, `firebase.credentials.path`, `settings.fcm.token` | See below |
+| 4 | Cloudinary | `cloudinary.url` | Create an account and copy the API environment variable from the dashboard |
+| 5 | MS Graph | `ms.graph.client-id`, `ms.graph.tenant-id`, `ms.graph.secret`, `ms.graph.license-sku-id` | See below |
+| 6 | MoMo sandbox | Partner code, access key and secret key in `MomoConfig` (`MOMO_*` in `.env`) | Get test credentials from MoMo's developer site |
+| 7 | VNPay sandbox | `VNPayConfig` values, `server.callback.url` | See below |
+| 8 | GitHub Actions | Repository secrets | Add any values CI needs in Settings → Secrets and variables → Actions. Only add what CI actually uses |
+
+**Firebase:**
+
+1. In the Firebase console, create a project.
+2. Go to Project settings → Service accounts → Generate new private key, and download the JSON file.
+3. Save it as `backend/src/main/resources/firebase-service-account.json`, which is already ignored by
+   git, or outside the repo. Confirm with `git check-ignore`.
+4. In `.env`, set `firebase.enabled=true` and point `firebase.credentials.path` at the file, using
+   `classpath:firebase-service-account.json` or `file:/absolute/path`. The current default,
+   `classpath:firebase-dummy.json`, does not exist.
+5. Set up `settings.fcm.token`. `AccountServicesImpl` sends OTP messages to this one fixed device
+   token, which looks like TheDuckHospital's design of using a phone as an SMS gateway
+   (`TheDuckMobile_SMSOTP`). The agent explains this using the notes from Phase 4, in
+   `docs/architecture/sms-otp-gateway.md`. The owner then gets the token from that device.
+6. Test by triggering one OTP or sending a test message from the console.
+
+**MS Graph:** this needs a Microsoft 365 tenant, which many personal accounts do not have, so first
+explain what depends on it (read `MSGraphServicesImpl`) and ask whether to keep it. If so: in the
+Microsoft Entra admin center, go to App registrations → New registration and copy the client and
+tenant IDs. Create a client secret under Certificates & secrets. Add the API permissions the code
+needs, and grant admin consent.
+
+**VNPay:**
+
+1. Register for a sandbox account on VNPay's sandbox site to get the terminal code and secret key.
+2. Replace any values hard-coded in `VNPayConfig` with properties. Do not commit real values.
+3. Set `server.callback.url` to a public URL. For local testing, use a tunnel such as ngrok.
+4. Test a sandbox payment, including the `/booking/callback/vnPay` callback.
+
+**Done when:** every service is either tested with real values or skipped by the owner, and
+`git log -p` and `git status` show no real secrets. Summarize what is configured and what was skipped.
+
+### Phase 6 — Stop and hand over
+
+Give the owner:
+
+- A summary of each phase.
+- The logic fixes made.
+- Newly recorded items in `work_on_improvement.md`.
+
+Do not start the improvements in A8 until the owner decides.
+
+## A7. Commands
+
+```bash
+cd backend
+./mvnw test-compile     # compile check
+./mvnw test             # unit tests
+```
+
+Do not run the app without first confirming which database it will connect to (`CLAUDE.md` section 5).
+
+## A8. Postponed improvements
+
+These are out of scope for the agent. Details live in `work_on_improvement.md`.
+
+**Already described in `work_on_improvement.md`:**
+
+- Remove the repeated account lookups in `/check-token` and `/check-info`
+- Set the HikariCP pool size
+- Cache the device authorization check
+- k6 script fixes: `expectedStatuses`, warm-up, and a `checkInfoDuration` metric
+- Replace `FREETEXT` with one shared Postgres search, including Vietnamese diacritics
+- Replace the `HospitalizationDetail` in-memory lock map with a database unique constraint
+
+**To add to that file, once approved, during Phase 0:**
+
+- Prevent double-booking and double-charging (sections 7.1 and 7.2)
+- Payment idempotency keys, and completing the `booking-race-condition` and `payment-idempotency`
+  k6 scripts
+- Department priority queue (section 7.3)
+- Use `BigDecimal` for money fields currently stored as `double`
+- Move schema management from `ddl-auto: update` to Flyway
+- Use a separate database for CI and tests rather than Supabase
+- Central `Clock` bean
+- Docker: `Dockerfile` and `docker-compose.yml` are empty
+- Rename the package to lowercase `com.hospital.api`
+- Enforce boundaries between modules
+- Finish the frontend screens
+- Optional, only if tied to a real problem: RabbitMQ, a read replica, a LangGraph chatbot, and an
+  API `/v2`
+
+---
+
+# Part B — Reference
+
+The sections below are design reference carried over from the previous plan, with their section
+numbers kept. They use the original Vietnamese.
+
+- **Sections 5, 6:** the data model and classes.
+- **Section 7:** 7.1, 7.2 and 7.3 show **target designs** for the postponed work in A8. Do not
+  implement them during this plan.
+- **Section 8:** the intended business flows.
 
 ---
 
@@ -475,7 +570,7 @@ erDiagram
     PATIENT_PROFILE ||--o{ HOSPITAL_ADMISSION : admitted_in
     PATIENT_PROFILE ||--o{ MEDICINE_REMINDER : has
 
-    BOOKING ||--o{ TRANSACTION : paid_by
+    TRANSACTION ||--o{ BOOKING : pays_for
     BOOKING ||--o| MEDICAL_EXAMINATION_RECORD : results_in
     BOOKING ||--o| RATING : rated_by
 
@@ -1021,9 +1116,9 @@ erDiagram
 
 - **Staff inheritance**: 7 role subclass (`Doctor`, `Nurse`, `Admin`, `Cashier`, `Pharmacist`, `SupportAgent`, `LaboratoryTechnician`) dùng SINGLE_TABLE inheritance với discriminator column `dtype`, cho phép query polymorphic mà không cần JOIN.
 - **Account = wallet + auth**: `Account` chứa cả wallet fields (`balance`, `walletPin`, `walletPinCount`) và OTP fields, giúp xử lý thanh toán nội bộ (WALLET) trực tiếp.
-- **Patient独立于Account**: `Patient` là entity riêng (mã bệnh nhân `BN...`), `PatientProfile` là "hồ sơ đặt khám" linking Account → Patient. 1 Account có nhiều PatientProfile (đặt khám cho người thân).
+- **Patient tách biệt với Account**: `Patient` là entity riêng (mã bệnh nhân `BN...`), `PatientProfile` là "hồ sơ đặt khám" linking Account → Patient. 1 Account có nhiều PatientProfile (đặt khám cho người thân).
 - **TimeSlot composite ID**: `timeSlotId` là String dạng `timeId-doctorScheduleId`, không dùng UUID tự sinh.
-- **Booking.many-to-one Transaction**: Thay vì 1:1, Booking trỏ đến Transaction — cho phép refund tạo Transaction mới liên kết. Booking cũng lưu `refundedTransactionId` + `refundedConversationId` cho flow refund.
+- **Booking.many-to-one Transaction**: Thay vì 1:1, Booking trỏ đến Transaction. Booking cũng lưu `refundedTransactionId` + `refundedConversationId` cho flow refund.
 - **Transaction table**: Table name là `transactions` (có 's'), không phải `transaction`.
 - **HospitalAdmission fee tracking**: Theo dõi đầy đủ roomFee, debtFee, paidFee, totalFee, dischargeFee (nullable Double) cho thanh toán từng bước.
 - **Address hierarchy**: Province → District → Ward (3 cấp địa giới hành chính), Nation là bảng lookup quốc tịch riêng.
@@ -1031,7 +1126,7 @@ erDiagram
 - **Geographic tables**: Province, District, Ward dùng `int` auto-generated ID, không dùng UUID.
 - **Device tracking**: Device có cả `firstAccessedAt` và `lastAccessedAt` để theo dõi phiên sử dụng.
 - **TreatmentMedicine**: Có boolean `night` (không có trong plan cũ), cho phép phân biệt 4 buổi trong ngày.
-- **Booking → Transaction**: OneToMany (1 booking có thể có nhiều transaction — refund tạo transaction mới), KHÔNG phải OneToOne.
+- **Booking → Transaction**: ManyToOne trong code (`Booking.transaction`) — nhiều Booking có thể thuộc 1 Transaction.
 
 ---
 
@@ -1395,7 +1490,7 @@ classDiagram
     MedicalService "1" --> "0..*" MedicalTest : defines
     MedicalService "1" --> "0..*" DoctorSchedule : schedules
     TimeSlot "1" --> "0..*" Booking : reserved_by
-    Booking "1" --> "0..*" Transaction : paid_by
+    Transaction "1" --> "0..*" Booking : pays_for
     Booking "1" --> "0..1" MedicalExaminationRecord : results_in
     Booking "1" --> "0..1" Rating : rated_by
     MedicalExaminationRecord "1" --> "0..1" Prescription : has
@@ -1545,78 +1640,3 @@ sequenceDiagram
    xử lý thanh toán discharge fee → HospitalAdmission state chuyển DISCHARGED.
 8. **Đánh giá**: sau khám, bệnh nhân gửi `Rating` (review, ratingPoint) cho bác sĩ.
 9. **Thống kê (admin)**: tổng hợp doanh thu, lượt khám theo khoa từ bảng `Transaction`/`Booking`.
-
----
-
-## 9. Lộ trình phát triển (Roadmap)
-
-| Giai đoạn | Nội dung | Mục tiêu |
-|---|---|---|
-| **1. Nền tảng** | Backend + frontend chạy đúng, JWT chuẩn, CRUD cơ bản, Account login/register đã implemented | Có sản phẩm chạy được end-to-end |
-| **2. Đào sâu** | Race condition thanh toán/đặt lịch + hàng đợi ưu tiên theo khoa + payment gateway (VNPay/MoMo) | Điểm nhấn kỹ thuật, viết rõ trade-off |
-| **3. Vận hành** | Docker + test + GitHub Actions CI/CD, Supabase làm Postgres host | Thể hiện tư duy engineering, không chỉ code chạy |
-| **4. Mở rộng (tuỳ chọn)** | Message queue, DB read-replica, chatbot LangGraph, API v2 | Chỉ làm nếu còn thời gian, phải gắn vấn đề thật |
-
-### Hiện trạng chi tiết (cập nhật 03/09/2026)
-
-#### Đã hoàn thành:
-- **40 entity files** đã define đầy đủ: Account, Staff + 7 subclasses (Doctor, Nurse, Admin, Cashier, Pharmacist, SupportAgent, LaboratoryTechnician), Patient, PatientProfile, Department, Room, DoctorSchedule, TimeSlot, Booking, MedicalExaminationRecord, Prescription, PrescriptionItem, MedicalTest, HospitalAdmission, HospitalizationDetail, Discharge, Rating, Transaction, Medicine, MedicalService, NurseSchedule, TreatmentMedicine, MedicineReminder, MedicineReminderDetail, Notification, Conversation, Message, Device, TemporaryUser, Province, District, Ward, Nation.
-- **19 constant/enum files** đã define đầy đủ: Role, RoleCommon, TransactionStatus, PaymentMethod, PaymentType, Gender, Degree, RoomType, ScheduleSession, ScheduleType, MedicalExamState, MedicalTestState, HospitalAdmissionState, MedicineUnit, NurseType, ServiceType, NotificationState, ConversationState, Fee.
-- **Auth flow end-to-end**: `AuthController` (360 lines, 16 endpoints) + `IAccountServices` + `AccountServicesImpl` (557 lines) — login, register, OTP, wallet, device management, remote logout, profile update.
-- **AccountRepository** (74 lines): native SQL query + derived queries, hỗ trợ search accounts by role, name, deleted status.
-- **Security layer**: `JwtTokenProvider` (HMAC-SHA, 7-day expiry) + `CustomUserDetails` (role resolution từ Staff subclass).
-- **MoMo config**: `MomoConfig` với HMAC-SHA256 signature.
-- **DTO layer đầy đủ**: 19 request DTOs + 11 response DTOs (bao gồm admin subpackage).
-- **application.yml**: PostgreSQL (Supabase), JPA, Flyway, MoMo, JWT config.
-
-#### Chưa hoàn thành (cần làm tiếp):
-
-**Backend:**
-- **9/10 controllers rỗng**: DepartmentController, BookingController, PatientProfileController, TransactionController, DoctorScheduleController, MedicalExamController, DepartmentAdminController, DoctorAdminController, StatisticsAdminController.
-- **5 service interfaces chưa tạo file**: IOTPServices, IFirebaseServices, IMSGraphServices, IDeviceServices, ICloudinaryServices (được import trong AccountServicesImpl nhưng chưa có file).
-- **5 repositories chưa tạo file**: DoctorScheduleRepository, PatientProfileRepository, DoctorRepository, StaffRepository, TemporaryUserRepository (được reference trong AccountServicesImpl nhưng chưa có file).
-- **2 security classes chưa tạo file**: JwtAuthenticationFilter (cần thiết cho Spring Security filter chain), CustomUserDetailsService.
-- **3 config files rỗng**: SecurityConfig, CorsConfig, OpenApiConfig.
-- **3 exception classes rỗng**: GlobalExceptionHandler, SlotAlreadyBookedException, DuplicatePaymentException.
-- **2 error classes referenced nhưng chưa tạo file**: AccessDeniedException, NotFoundException (import trong AccountServicesImpl).
-- **2 queue classes rỗng**: DepartmentQueueManager, QueueEventPublisher.
-- **3 Flyway migration files rỗng**: V1__init_schema.sql, V2__add_version_columns.sql, V3__add_idempotency_key_table.sql (hiện tại Hibernate ddl-auto: update quản lý schema).
-- **application-dev.yml, application-prod.yml rỗng**.
-- **PaymentRequest.java rỗng**.
-
-**Frontend:**
-- **Tất cả files rỗng**: package.json, Dockerfile, axiosClient.ts, auth.api.ts, booking.api.ts, payment.api.ts.
-- Chưa có React components, pages, routing, state management.
-
-**Testing:**
-- **4 test files rỗng**: BookingServiceTest.java, PaymentServiceTest.java, BookingConcurrencyIT.java, PaymentIdempotencyIT.java.
-- **Package mismatch**: Tests dùng `com.theduckclone.api` thay vì `com.Hospital.api`.
-- **application-test.yml rỗng**.
-
-**DevOps:**
-- **docker-compose.yml rỗng**.
-- **Dockerfile (backend) rỗng**.
-- **ci.yml rỗng**.
-- **k6 scripts rỗng**: booking-race-condition.js, payment-idempotency.js.
-
-#### Vấn đề kỹ thuật cần xử lý:
-1. **Package name mismatch**: Main code = `com.Hospital.api`, Tests = `com.theduckclone.api`.
-2. **Missing dependencies trong pom.xml**: `spring-boot-starter-test` không có, chỉ có `spring-boot-starter-webmvc-test`. Cần thêm `spring-boot-starter-test` cho unit/integration tests.
-3. **Hibernate ddl-auto: update**: Flyway enabled nhưng migrations rỗng — hiện tại Hibernate tự tạo/cập nhật schema. Cần chuyển sang Flyway-managed schema trước khi production.
-4. **Missing service interfaces**: Code import `IOTPServices`, `IFirebaseServices`, `IMSGraphServices`, `IDeviceServices`, `ICloudinaryServices` nhưng file chưa tồn tại — project sẽ không compile được.
-
-**Loại khỏi kế hoạch:** viết lại UI bằng Flutter/RN thay thế, API Gateway khi chưa có
-microservices, chia DB slave theo loại client (web/mobile) — các ý này không giải quyết vấn đề
-thật của dự án và dễ bị hỏi ngược khi phỏng vấn.
-
----
-
-## 10. Definition of Done cho từng giai đoạn
-
-- **Giai đoạn 1 xong khi:** đăng ký/đăng nhập (đã xong), Patient Profile CRUD, đặt lịch, xem lịch sử khám hoạt động đúng qua UI, có Swagger/OpenAPI docs cho API. Cần hoàn thành: 9 controllers rỗng, 5 service interfaces, 5 repositories, SecurityConfig, JwtAuthenticationFilter, GlobalExceptionHandler.
-- **Giai đoạn 2 xong khi:** chạy k6 bắn 200 request đồng thời vào 1 `TimeSlot`, query DB xác
-  nhận **0 double-booking**; test tương tự cho thanh toán xác nhận **0 double-charge**; tích hợp
-  VNPay/MoMo sandbox; có bảng so sánh trước/sau (latency, error rate) trong README.
-- **Giai đoạn 3 xong khi:** push code lên GitHub tự động chạy test + build Docker image; có thể
-  `docker-compose up` chạy toàn bộ hệ thống ở máy khác chỉ với 1 lệnh.
-- **Giai đoạn 4:** đánh giá riêng theo từng hạng mục, không bắt buộc để coi dự án "hoàn thành".
