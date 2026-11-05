@@ -13,7 +13,7 @@ import com.Hospital.api.constant.Degree;
 import com.Hospital.api.dto.response.admin.PatientStatisticsResponse;
 import com.Hospital.api.dto.response.admin.RatingStatisticsResponse;
 import com.Hospital.api.dto.response.doctor.HeadDoctorResponse;
-import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.security.JwtTokenProvider;
 import com.Hospital.api.services.IDepartmentServices;
 import com.Hospital.api.services.impl.DoctorServicesImpl;

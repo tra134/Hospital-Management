@@ -1,6 +1,5 @@
 package com.Hospital.api.dto.response.nurse;
 
-import com.Hospital.api.dto.response.nurse.QueueBookingItem;
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.entity.DoctorSchedule;
 

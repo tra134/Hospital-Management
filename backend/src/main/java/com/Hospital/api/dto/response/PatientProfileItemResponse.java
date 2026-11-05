@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.response;
 
 import java.time.LocalDate;
-import com.Hospital.api.constant.Gender;
+import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.entity.PatientProfile;
 
 import java.util.Optional;

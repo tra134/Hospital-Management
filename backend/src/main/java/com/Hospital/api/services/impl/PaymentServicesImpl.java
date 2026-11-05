@@ -1,6 +1,6 @@
 package com.Hospital.api.services.impl;
 
-import com.Hospital.api.constant.DateCommon;
+import com.Hospital.api.common.util.DateCommon;
 import com.Hospital.api.constant.Fee;
 import com.Hospital.api.constant.HospitalAdmissionState;
 import com.Hospital.api.constant.PaymentMethod;
@@ -35,8 +35,8 @@ import com.Hospital.api.dto.request.nurse.HospitalAdmissionInvoiceRequest;
 import com.Hospital.api.dto.request.nurse.InvoiceDetailsRequest;
 import com.Hospital.api.dto.response.PaymentResponse;
 import com.Hospital.api.dto.response.nurse.HospitalAdmissionResponse;
-import com.Hospital.api.error.BadRequestException;
-import com.Hospital.api.error.StatusCodeException;
+import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.StatusCodeException;
 import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;

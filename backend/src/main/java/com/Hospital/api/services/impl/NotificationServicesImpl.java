@@ -2,10 +2,10 @@ package com.Hospital.api.services.impl;
 
 import com.Hospital.api.constant.NotificationState;
 import com.Hospital.api.dto.response.NotificationResponse;
-import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.entity.Account;
 import com.Hospital.api.entity.Notification;
-import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.repository.NotificationRepository;
 import com.Hospital.api.services.IAccountServices;
 import com.Hospital.api.services.INotificationServices;

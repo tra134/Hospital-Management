@@ -1,6 +1,5 @@
 package com.Hospital.api.security;
 
-import com.Hospital.api.security.CustomUserDetails;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

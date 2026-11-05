@@ -2,7 +2,7 @@ package com.Hospital.api.services;
 
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.dto.response.DoctorItemResponse;
-import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.dto.response.admin.BookingStatisticsResponse;
 import com.Hospital.api.dto.response.admin.FilteredActiveDoctorsResponse;
 import com.Hospital.api.dto.response.admin.PatientStatisticsResponse;

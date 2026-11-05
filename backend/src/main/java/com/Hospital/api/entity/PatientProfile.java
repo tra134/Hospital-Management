@@ -1,15 +1,7 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Account;
-import com.Hospital.api.entity.Booking;
-import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.MedicineReminder;
-import com.Hospital.api.entity.Nation;
-import com.Hospital.api.entity.Patient;
-import com.Hospital.api.entity.Ward;
 import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.Hospital.api.constant.Gender;
+import com.Hospital.api.common.constant.Gender;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

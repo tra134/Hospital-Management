@@ -6,7 +6,7 @@ import com.Hospital.api.entity.Booking;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.Patient;
 import com.Hospital.api.entity.Rating;
-import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.repository.BookingRepository;
 import com.Hospital.api.repository.DoctorRepository;
 import com.Hospital.api.repository.RatingRepository;

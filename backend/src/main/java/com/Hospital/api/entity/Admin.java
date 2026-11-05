@@ -1,6 +1,5 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Staff;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import lombok.EqualsAndHashCode;

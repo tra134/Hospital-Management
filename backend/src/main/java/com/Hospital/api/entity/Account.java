@@ -1,11 +1,5 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Conversation;
-import com.Hospital.api.entity.Device;
-import com.Hospital.api.entity.Notification;
-import com.Hospital.api.entity.PatientProfile;
-import com.Hospital.api.entity.Staff;
-import com.Hospital.api.entity.Transaction;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;

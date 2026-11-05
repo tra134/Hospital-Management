@@ -1,4 +1,4 @@
-package com.Hospital.api.error;
+package com.Hospital.api.common.exception;
 
 import lombok.Getter;
 

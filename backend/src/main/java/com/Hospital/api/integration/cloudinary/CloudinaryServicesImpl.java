@@ -1,9 +1,7 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.integration.cloudinary;
 
-import com.Hospital.api.error.CloudinaryUploadException;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
-import com.Hospital.api.services.ICloudinaryServices;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

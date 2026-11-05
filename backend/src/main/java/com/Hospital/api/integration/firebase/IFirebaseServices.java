@@ -1,4 +1,4 @@
-package com.Hospital.api.services;
+package com.Hospital.api.integration.firebase;
 
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.Hospital.api.entity.Account;

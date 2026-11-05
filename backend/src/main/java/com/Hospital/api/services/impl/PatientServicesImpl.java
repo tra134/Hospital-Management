@@ -4,7 +4,7 @@ import com.Hospital.api.entity.Patient;
 import com.Hospital.api.entity.PatientProfile;
 import com.Hospital.api.dto.response.admin.FilteredPatientsResponse;
 import com.Hospital.api.dto.response.admin.PatientResponse;
-import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.repository.PatientProfileRepository;
 import com.Hospital.api.repository.PatientRepository;
 import com.Hospital.api.services.IPatientServices;

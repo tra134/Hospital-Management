@@ -1,7 +1,7 @@
 package com.Hospital.api.services;
 
 import com.Hospital.api.dto.response.MedicalTestResultResponse;
-import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.dto.response.PatientMedicalTestDetailsResponse;
 import com.Hospital.api.dto.response.PaymentResponse;
 import com.Hospital.api.entity.HospitalAdmission;

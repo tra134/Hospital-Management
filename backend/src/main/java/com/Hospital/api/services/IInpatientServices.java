@@ -15,7 +15,7 @@ import com.Hospital.api.entity.HospitalizationDetail;
 import com.Hospital.api.entity.TreatmentMedicine;
 import com.Hospital.api.dto.request.doctor.AddMedicineRequest;
 import com.Hospital.api.dto.request.doctor.CreateMedicalTestRequest;
-import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.dto.response.admin.PrescriptionItemResponse;
 import com.Hospital.api.dto.response.admin.RoomResponse;
 import com.Hospital.api.dto.response.doctor.DoctorMedicalTestResponse;

@@ -1,6 +1,5 @@
 package com.Hospital.api.dto.request.headnurse;
 
-import com.Hospital.api.dto.request.headnurse.ExamNurseScheduleItemRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

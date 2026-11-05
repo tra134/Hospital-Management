@@ -5,7 +5,7 @@ import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;
 import com.Hospital.api.entity.Nurse;
-import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.repository.HospitalizationDetailRepository;
 import com.Hospital.api.services.IDoctorServices;
 import com.Hospital.api.services.IHospitalizationDetailServices;

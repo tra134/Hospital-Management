@@ -1,6 +1,6 @@
 package com.Hospital.api.dto.response.nurse;
 
-import com.Hospital.api.constant.Gender;
+import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.entity.District;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.Patient;

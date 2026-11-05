@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.response;
+package com.Hospital.api.common.dto;
 
 import lombok.Builder;
 

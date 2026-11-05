@@ -2,7 +2,7 @@ package com.Hospital.api.dto.request.nurse;
 
 import java.time.Instant;
 import com.Hospital.api.constant.Degree;
-import com.Hospital.api.constant.Gender;
+import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.constant.HospitalAdmissionState;
 import com.Hospital.api.entity.District;
 import com.Hospital.api.entity.Doctor;

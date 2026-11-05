@@ -1,4 +1,4 @@
-package com.Hospital.api.config;
+package com.Hospital.api.integration.firebase;
 
 import com.google.auth.oauth2.AccessToken;
 import com.google.auth.oauth2.GoogleCredentials;

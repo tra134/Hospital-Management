@@ -2,7 +2,7 @@ package com.Hospital.api.controller.headdoctor;
 
 import com.Hospital.api.dto.request.headdoctor.CreateDoctorScheduleRequest;
 import com.Hospital.api.dto.request.headdoctor.UpdateDoctorScheduleRequest;
-import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.services.IDoctorServices;
 import com.Hospital.api.services.IRoomServices;
 import com.Hospital.api.services.IScheduleDoctorServices;

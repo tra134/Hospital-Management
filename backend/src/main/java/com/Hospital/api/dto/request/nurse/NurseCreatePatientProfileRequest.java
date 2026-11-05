@@ -1,6 +1,6 @@
 package com.Hospital.api.dto.request.nurse;
 
-import com.Hospital.api.constant.Gender;
+import com.Hospital.api.common.constant.Gender;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;

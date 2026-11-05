@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.request.admin;
 
 import com.Hospital.api.constant.Degree;
-import com.Hospital.api.constant.Gender; // new enum, replaces Integer
+import com.Hospital.api.common.constant.Gender; // new enum, replaces Integer
 import com.Hospital.api.constant.NurseType;
 import com.Hospital.api.constant.Role;
 import jakarta.validation.constraints.AssertTrue;

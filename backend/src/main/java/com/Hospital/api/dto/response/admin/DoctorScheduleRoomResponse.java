@@ -2,7 +2,7 @@ package com.Hospital.api.dto.response.admin;
 
 import java.time.LocalDate;
 import com.Hospital.api.constant.Degree;
-import com.Hospital.api.constant.Gender;
+import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.constant.ScheduleType;
 import com.Hospital.api.entity.Doctor;

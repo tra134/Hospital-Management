@@ -1,4 +1,4 @@
-package com.Hospital.api.services;
+package com.Hospital.api.integration.cloudinary;
 
 import org.springframework.web.multipart.MultipartFile;
 

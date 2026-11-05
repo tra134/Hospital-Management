@@ -1,9 +1,6 @@
-package com.Hospital.api.exception;
+package com.Hospital.api.common.exception;
 
-import com.Hospital.api.dto.response.GeneralResponse;
-import com.Hospital.api.error.AccessDeniedException;
-import com.Hospital.api.error.BadRequestException;
-import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

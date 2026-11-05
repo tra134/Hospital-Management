@@ -1,7 +1,5 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Province;
-import com.Hospital.api.entity.Ward;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;

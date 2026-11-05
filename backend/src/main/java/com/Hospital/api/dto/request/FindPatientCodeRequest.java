@@ -1,6 +1,6 @@
 package com.Hospital.api.dto.request;
 
-import com.Hospital.api.constant.Gender;
+import com.Hospital.api.common.constant.Gender;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

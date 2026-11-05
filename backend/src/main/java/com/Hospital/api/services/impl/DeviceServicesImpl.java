@@ -4,7 +4,7 @@ import com.Hospital.api.dto.request.UpdateDeviceInfoRequest;
 import com.Hospital.api.dto.response.DeviceResponse;
 import com.Hospital.api.entity.Account;
 import com.Hospital.api.entity.Device;
-import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.repository.DeviceRepository;
 import com.Hospital.api.security.JwtTokenProvider;
 import com.Hospital.api.services.IDeviceServices;

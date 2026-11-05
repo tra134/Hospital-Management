@@ -1,4 +1,4 @@
-package com.Hospital.api.services;
+package com.Hospital.api.integration.msgraph;
 
 public interface IMSGraphServices {
 

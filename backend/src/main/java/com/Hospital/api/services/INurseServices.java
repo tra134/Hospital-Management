@@ -5,7 +5,7 @@ import com.Hospital.api.constant.RoomType;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.dto.request.headnurse.CreateExamNurseScheduleRequest;
 import com.Hospital.api.dto.request.headnurse.CreateInpatientNurseScheduleRequest;
-import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.dto.response.admin.RoomResponse;
 import com.Hospital.api.dto.response.headnurse.ActiveNurseResponse;
 import com.Hospital.api.dto.response.headnurse.DateHasInpatientScheduleResponse;

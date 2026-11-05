@@ -3,7 +3,7 @@ package com.Hospital.api.services.impl;
 import com.Hospital.api.dto.request.admin.CreateMedicineRequest;
 import com.Hospital.api.dto.response.admin.FilteredMedicinesResponse;
 import com.Hospital.api.entity.Medicine;
-import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.repository.MedicineRepository;
 import com.Hospital.api.services.IMedicineServices;
 import org.springframework.data.domain.Page;

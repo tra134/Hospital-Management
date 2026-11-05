@@ -1,6 +1,6 @@
 package com.Hospital.api.controller;
 
-import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.services.IAccountServices;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;

@@ -1,6 +1,5 @@
 package com.Hospital.api.dto.request.nurse;
 
-import com.Hospital.api.dto.request.nurse.InvoiceDetailsRequest;
 import com.Hospital.api.dto.response.nurse.HospitalAdmissionResponse;
 
 import java.math.BigDecimal;

@@ -10,7 +10,7 @@ import com.Hospital.api.dto.request.RemoteLogoutRequest;
 import com.Hospital.api.dto.request.UpdateDeviceInfoRequest;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.Hospital.api.dto.response.CheckTokenResponse;
-import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.entity.Account;
 import com.Hospital.api.security.CustomUserDetails;
 import com.Hospital.api.security.CustomUserDetailsService;

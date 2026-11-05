@@ -9,7 +9,7 @@ import com.Hospital.api.dto.request.nurse.UpdateRoomHospitalAdmissionRequest;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.Nurse;
 import com.Hospital.api.entity.Room;
-import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.repository.HospitalAdmissionRepository;
 import com.Hospital.api.services.IDischargeServices;
 import com.Hospital.api.services.IHospitalAdmissionServices;

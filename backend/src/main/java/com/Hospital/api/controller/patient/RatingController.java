@@ -1,7 +1,7 @@
 package com.Hospital.api.controller.patient;
 
 import com.Hospital.api.dto.request.admin.AddRatingRequest;
-import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.services.IRatingServices;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;

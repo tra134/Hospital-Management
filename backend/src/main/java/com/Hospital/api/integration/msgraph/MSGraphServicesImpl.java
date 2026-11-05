@@ -1,12 +1,11 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.integration.msgraph;
 
 import com.azure.identity.ClientSecretCredential;
 import com.azure.identity.ClientSecretCredentialBuilder;
 import com.microsoft.graph.authentication.TokenCredentialAuthProvider;
 import com.microsoft.graph.models.*;
 import com.microsoft.graph.requests.GraphServiceClient;
-import com.Hospital.api.error.BadRequestException;
-import com.Hospital.api.services.IMSGraphServices;
+import com.Hospital.api.common.exception.BadRequestException;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Request;
 import org.springframework.beans.factory.annotation.Value;

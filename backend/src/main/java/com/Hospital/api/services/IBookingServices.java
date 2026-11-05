@@ -4,7 +4,7 @@ import com.Hospital.api.dto.request.BookingRequest;
 import com.Hospital.api.dto.request.nurse.NurseCreateBookingRequest;
 import com.Hospital.api.dto.response.AccountBookingResponse;
 import com.Hospital.api.dto.response.MedicalRecordItemResponse;
-import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.dto.response.PaymentResponse;
 import com.Hospital.api.dto.response.nurse.NurseBookingItemResponse;
 import com.Hospital.api.entity.Booking;

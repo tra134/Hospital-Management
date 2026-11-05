@@ -1,7 +1,7 @@
 package com.Hospital.api.services.impl;
 
 import com.Hospital.api.constant.ConversationState;
-import com.Hospital.api.constant.DateCommon;
+import com.Hospital.api.common.util.DateCommon;
 import com.Hospital.api.constant.MessageDirection;
 import com.Hospital.api.constant.NotificationState;
 import com.Hospital.api.constant.PaymentType;
@@ -27,11 +27,11 @@ import com.Hospital.api.dto.request.chat.SendMessageRequest;
 import com.Hospital.api.dto.response.CheckBookingRefundResponse;
 import com.Hospital.api.dto.response.chat.ConversationResponse;
 import com.Hospital.api.dto.response.chat.MessagesResponse;
-import com.Hospital.api.error.BadRequestException;
-import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.services.IAccountServices;
 import com.Hospital.api.services.IChatServices;
-import com.Hospital.api.services.IFirebaseServices;
+import com.Hospital.api.integration.firebase.IFirebaseServices;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

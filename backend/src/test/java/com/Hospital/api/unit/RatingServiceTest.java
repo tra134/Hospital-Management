@@ -8,7 +8,7 @@ import com.Hospital.api.entity.Patient;
 import com.Hospital.api.entity.Rating;
 import com.Hospital.api.dto.request.admin.AddRatingRequest;
 import com.Hospital.api.dto.response.RatingResponse;
-import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.repository.BookingRepository;
 import com.Hospital.api.repository.DoctorRepository;
 import com.Hospital.api.repository.RatingRepository;

@@ -4,7 +4,7 @@ import com.Hospital.api.constant.MessageDirection;
 import com.Hospital.api.dto.request.RefundDataRequest;
 import com.Hospital.api.dto.request.chat.AcceptConversationRequest;
 import com.Hospital.api.dto.request.chat.SendMessageRequest;
-import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.services.IChatServices;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

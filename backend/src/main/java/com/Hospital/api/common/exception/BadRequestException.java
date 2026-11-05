@@ -1,6 +1,4 @@
-package com.Hospital.api.error;
-
-import com.Hospital.api.error.StatusCodeException;
+package com.Hospital.api.common.exception;
 
 public class BadRequestException extends StatusCodeException {
     public BadRequestException(String message) {

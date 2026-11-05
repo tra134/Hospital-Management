@@ -1,7 +1,6 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.integration.firebase;
 
 import com.Hospital.api.entity.Account;
-import com.Hospital.api.services.IFirebaseServices;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;

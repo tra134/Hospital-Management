@@ -1,7 +1,7 @@
 package com.Hospital.api.controller.patient;
 
 import com.Hospital.api.constant.NotificationState;
-import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.services.INotificationServices;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

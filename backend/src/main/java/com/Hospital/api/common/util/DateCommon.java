@@ -1,6 +1,6 @@
-package com.Hospital.api.constant;
+package com.Hospital.api.common.util;
 
-import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.common.exception.BadRequestException;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;

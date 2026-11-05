@@ -2,7 +2,7 @@ package com.Hospital.api.controller.admin;
 
 import com.Hospital.api.constant.RoomType;
 import com.Hospital.api.dto.request.admin.CreateRoomRequest;
-import com.Hospital.api.dto.response.GeneralResponse;
+import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.services.IRoomServices;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
