@@ -13,8 +13,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Date;
 import java.util.UUID;
 
 @Entity
@@ -45,8 +45,8 @@ public class Discharge {
 
     private LocalDate reExaminationDate;
 
-    private Date createdAt;
-    private Date lastModifiedAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
     // --- Relationships ---
     @OneToOne(mappedBy = "discharge", fetch = FetchType.LAZY)
@@ -77,12 +77,12 @@ public class Discharge {
     @PrePersist
     public void prePersist() {
         this.dischargeId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

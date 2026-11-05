@@ -15,8 +15,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.math.BigDecimal;
-import java.util.Date;
 import java.util.UUID;
 
 @Entity
@@ -48,9 +48,9 @@ public class Booking {
 
     private boolean deleted = false;
 
-    private Date createdAt;
+    private Instant createdAt;
 
-    private Date updatedAt;
+    private Instant updatedAt;
 
     // --- Refund info ---
     private UUID refundedTransactionId;
@@ -89,15 +89,15 @@ public class Booking {
     private void onPersist() {
         this.bookingId = UUID.randomUUID();
         this.bookingCode = generateBookingCode(this.bookingId);
-        this.createdAt = new Date();
-        this.updatedAt = new Date();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
         this.cancelled = false;
         this.deleted = false;
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.updatedAt = new Date();
+        this.updatedAt = Instant.now();
     }
 
     private static String generateBookingCode(UUID id) {

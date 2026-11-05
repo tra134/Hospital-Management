@@ -12,8 +12,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,8 +37,8 @@ public class Prescription {
 
     private double totalCost;
 
-    private Date createdAt;
-    private Date lastModifiedAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
     private boolean deleted;
 
@@ -66,14 +66,14 @@ public class Prescription {
         UUID uuid = UUID.randomUUID();
         this.prescriptionId = uuid;
         this.prescriptionCode = generatePrescriptionCode(uuid);
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
         this.deleted = false;
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 
     private static String generatePrescriptionCode(UUID id) {

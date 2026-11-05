@@ -12,8 +12,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -41,8 +41,8 @@ public class Medicine {
 
     private MedicineUnit unit;
 
-    private Date createdAt;
-    private Date lastModifiedAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
     private boolean deleted;
 
@@ -57,12 +57,12 @@ public class Medicine {
 
     @PrePersist
     private void onCreate() {
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

@@ -13,8 +13,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -46,8 +46,8 @@ public class MedicalService {
 
     private boolean deleted;
 
-    private Date createdDate;
-    private Date updatedDate;
+    private Instant createdDate;
+    private Instant updatedDate;
 
     // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
@@ -68,12 +68,12 @@ public class MedicalService {
 
     @PrePersist
     public void prePersist() {
-        this.createdDate = new Date();
-        this.updatedDate = new Date();
+        this.createdDate = Instant.now();
+        this.updatedDate = Instant.now();
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedDate = new Date();
+        this.updatedDate = Instant.now();
     }
 }

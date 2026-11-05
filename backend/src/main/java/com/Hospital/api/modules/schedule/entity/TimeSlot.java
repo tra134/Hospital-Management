@@ -9,9 +9,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.time.LocalDate;
-import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -39,8 +39,8 @@ public class TimeSlot {
     private int timeId;
 
     private LocalDate date;
-    private Date createdAt;
-    private Date updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     private boolean deleted;
 
@@ -65,13 +65,13 @@ public class TimeSlot {
 
     @PrePersist
     private void onPersist() {
-        this.createdAt = new Date();
-        this.updatedAt = new Date();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.updatedAt = new Date();
+        this.updatedAt = Instant.now();
     }
 
     private static String buildTimeSlotId(int timeId, DoctorSchedule doctorSchedule) {

@@ -9,7 +9,7 @@ import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import com.Hospital.api.modules.pharmacy.entity.PrescriptionItem;
 import com.Hospital.api.modules.organization.entity.Room;
 
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,7 +18,7 @@ public record MedicalRecordResponse(
         String departmentName,
         String doctorName,
         String doctorEmail,
-        Date reExamDate,
+        LocalDate reExamDate,
         DoctorScheduleRoomResponse doctorSchedule,
         double price,
         List<PrescriptionItemResponse> prescription,

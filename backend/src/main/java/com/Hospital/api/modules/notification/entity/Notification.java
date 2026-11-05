@@ -16,7 +16,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -45,8 +45,8 @@ public class Notification {
     @ToString.Include
     private NotificationState state = NotificationState.NOT_RECEIVED;
 
-    private Date createdAt;
-    private Date lastModifiedAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
     private boolean deleted;
 
@@ -58,12 +58,12 @@ public class Notification {
     @PrePersist
     private void onCreate() {
         this.notificationId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

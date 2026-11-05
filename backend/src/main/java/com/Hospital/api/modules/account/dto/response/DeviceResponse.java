@@ -2,7 +2,7 @@ package com.Hospital.api.modules.account.dto.response;
 
 import com.Hospital.api.modules.account.entity.Device;
 
-import java.util.Date;
+import java.time.Instant;
 
 public record DeviceResponse(
         String deviceId,
@@ -10,8 +10,8 @@ public record DeviceResponse(
         String systemName,
         String systemVersion,
         String jwtTokenId,
-        Date lastAccessedAt,
-        Date firstAccessedAt,
+        Instant lastAccessedAt,
+        Instant firstAccessedAt,
         boolean isThisDevice
 ) {
     public static DeviceResponse from(Device device, boolean isThisDevice){

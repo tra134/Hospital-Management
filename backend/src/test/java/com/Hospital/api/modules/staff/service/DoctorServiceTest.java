@@ -25,6 +25,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.*;
@@ -315,14 +317,14 @@ class DoctorServiceTest {
     @Test
     @DisplayName("Get patient statistics should return data points")
     void getPatientStatistics_success() {
-        Date startDate = new Date();
-        Date endDate = new Date();
+        LocalDate startDate = LocalDate.now();
+        LocalDate endDate = LocalDate.now();
 
         List<Object[]> dataPoints = new ArrayList<>();
-        dataPoints.add(new Object[]{new Date(), 5L});
+        dataPoints.add(new Object[]{LocalDate.now(), 5L});
         when(medicalExaminationRepository
                 .countPatientsByCreatedAtBetweenAndDeletedIsFalse(
-                        any(Date.class), any(Date.class), eq(staffId)))
+                        any(Instant.class), any(Instant.class), eq(staffId)))
                 .thenReturn(dataPoints);
 
         PatientStatisticsResponse result = doctorServices.getPatientStatistics(
@@ -332,18 +334,18 @@ class DoctorServiceTest {
         assertThat(result.dataPoints()).hasSize(1);
         verify(medicalExaminationRepository)
                 .countPatientsByCreatedAtBetweenAndDeletedIsFalse(
-                        any(Date.class), any(Date.class), eq(staffId));
+                        any(Instant.class), any(Instant.class), eq(staffId));
     }
 
     @Test
     @DisplayName("Get patient statistics with no data should return empty data points")
     void getPatientStatistics_noData() {
-        Date startDate = new Date();
-        Date endDate = new Date();
+        LocalDate startDate = LocalDate.now();
+        LocalDate endDate = LocalDate.now();
 
         when(medicalExaminationRepository
                 .countPatientsByCreatedAtBetweenAndDeletedIsFalse(
-                        any(Date.class), any(Date.class), eq(staffId)))
+                        any(Instant.class), any(Instant.class), eq(staffId)))
                 .thenReturn(List.of());
 
         PatientStatisticsResponse result = doctorServices.getPatientStatistics(

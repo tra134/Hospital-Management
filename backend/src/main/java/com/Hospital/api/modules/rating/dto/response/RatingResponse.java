@@ -3,14 +3,14 @@ package com.Hospital.api.modules.rating.dto.response;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.rating.entity.Rating;
 
-import java.util.Date;
+import java.time.Instant;
 
 public record RatingResponse(
         boolean rated,
         double rating,
         String review,
         String reviewDisplay,
-        Date ratedAt
+        Instant ratedAt
 ) {
     private static final String NOT_RATED_TEXT = "Chưa đánh giá";
     private static final String NO_REVIEW_TEXT = "Không có nhận xét";

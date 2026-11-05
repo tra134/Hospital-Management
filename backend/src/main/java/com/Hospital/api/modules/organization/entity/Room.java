@@ -15,8 +15,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -52,8 +52,8 @@ public class Room {
     private Integer medicalTestQueueNumber;
     private Integer medicalTestQueueNumberMax;
 
-    private Date createdDate;
-    private Date updatedDate;
+    private Instant createdDate;
+    private Instant updatedDate;
 
     // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
@@ -82,8 +82,8 @@ public class Room {
 
     @PrePersist
     private void onCreate() {
-        this.createdDate = new Date();
-        this.updatedDate = new Date();
+        this.createdDate = Instant.now();
+        this.updatedDate = Instant.now();
         this.medicalTestQueueNumber = 0;
         this.medicalTestQueueNumberMax = 0;
         this.beingUsed = 0;
@@ -91,6 +91,6 @@ public class Room {
 
     @PreUpdate
     private void onUpdate() {
-        this.updatedDate = new Date();
+        this.updatedDate = Instant.now();
     }
 }

@@ -9,8 +9,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,16 +30,16 @@ public class MedicineReminder {
     private UUID medicineReminderId;
 
     @ToString.Include
-    private Date startDate;
+    private LocalDate startDate;
 
     @ToString.Include
-    private Date endDate;
+    private LocalDate endDate;
 
     private float amount;
     private float remainingAmount;
 
-    private Date createdAt;
-    private Date updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     private boolean deleted;
 
@@ -58,13 +59,13 @@ public class MedicineReminder {
     @PrePersist
     public void prePersist() {
         this.medicineReminderId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.updatedAt = new Date();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
         this.deleted = false;
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedAt = new Date();
+        this.updatedAt = Instant.now();
     }
 }

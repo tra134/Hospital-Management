@@ -15,7 +15,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,8 +45,8 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
             @Param("patientName") String patientName,
             @Param("waitingState") MedicalExamState waitingState,
             @Param("processingState") MedicalExamState processingState,
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate,
             Pageable pageable
     );
 
@@ -68,7 +69,7 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
     List<MedicalExaminationRecord> findByPatientAndDoctorSchedule_MedicalService_DepartmentAndDeletedIsFalseAndDoctorSchedule_DateBefore(
             Patient patient,
             Department department,
-            Date date
+            LocalDate date
     );
 
     Page<MedicalExaminationRecord> findByPatientProfileAndDeletedIsFalseAndStateOrderByDoctorSchedule_CreatedDateDesc(
@@ -84,8 +85,8 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
             "GROUP BY CAST(m.createdDate AS DATE) " +
             "ORDER BY CAST(m.createdDate AS DATE) ASC")
     List<Object[]> countPatientsByCreatedAtBetweenAndDeletedIsFalse(
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate,
             @Param("doctorId") UUID doctorId
     );
 

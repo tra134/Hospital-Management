@@ -13,7 +13,6 @@ import com.Hospital.api.modules.address.entity.Province;
 import com.Hospital.api.modules.address.entity.Ward;
 
 import java.time.LocalDate;
-import java.util.Date;
 import java.util.UUID;
 
 public record HospitalAdmissionDetailsRequest(

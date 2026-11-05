@@ -27,7 +27,7 @@ public record MessagesResponse(
                     message.getMessage(),
                     message.getSequenceNumber(),
                     message.isSupportAgent(),
-                    message.getCreatedAt() != null ? message.getCreatedAt().toInstant() : null
+                    message.getCreatedAt() != null ? message.getCreatedAt() : null
             );
         }
     }

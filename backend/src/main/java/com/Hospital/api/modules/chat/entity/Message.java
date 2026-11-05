@@ -10,7 +10,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -36,8 +36,8 @@ public class Message {
 
     private boolean isSupportAgent;
 
-    private Date createdAt;
-    private Date lastModifiedAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
 
     // --- Relationship ---
@@ -48,12 +48,12 @@ public class Message {
     @PrePersist
     private void onCreate() {
         this.messageId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

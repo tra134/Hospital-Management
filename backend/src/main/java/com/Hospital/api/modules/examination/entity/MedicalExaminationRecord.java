@@ -17,8 +17,9 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,7 +44,7 @@ public class MedicalExaminationRecord {
     @Nationalized
     private String diagnosis;
 
-    private Date reExaminationDate; // ngày tái khám (nếu có)
+    private LocalDate reExaminationDate; // ngày tái khám (nếu có)
     private UUID previousDoctorScheduleId; // lịch khám trước đó
 
     @ToString.Include
@@ -51,8 +52,8 @@ public class MedicalExaminationRecord {
 
     private boolean deleted;
 
-    private Date createdDate;
-    private Date updatedDate;
+    private Instant createdDate;
+    private Instant updatedDate;
 
     // --- Relationships ---
     @OneToOne(mappedBy = "medicalExaminationRecord", fetch = FetchType.LAZY)
@@ -86,12 +87,12 @@ public class MedicalExaminationRecord {
     @PrePersist
     public void prePersist() {
         this.medicalExaminationRecordId = UUID.randomUUID();
-        this.createdDate = new Date();
-        this.updatedDate = new Date();
+        this.createdDate = Instant.now();
+        this.updatedDate = Instant.now();
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedDate = new Date();
+        this.updatedDate = Instant.now();
     }
 }

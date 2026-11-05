@@ -3,7 +3,7 @@ package com.Hospital.api.modules.notification.dto.response;
 import com.Hospital.api.modules.notification.constant.NotificationState;
 import com.Hospital.api.modules.notification.entity.Notification;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.UUID;
 
 public record NotificationResponse(
@@ -12,7 +12,7 @@ public record NotificationResponse(
         String content,
         String data,
         NotificationState state,
-        Date createdAt
+        Instant createdAt
 ) {
     public static NotificationResponse from(Notification notification) {
         return new NotificationResponse(

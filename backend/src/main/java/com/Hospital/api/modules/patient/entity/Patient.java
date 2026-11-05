@@ -13,9 +13,9 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -49,9 +49,9 @@ public class Patient {
 
     protected Gender gender;
 
-    protected Date createdAt;
+    protected Instant createdAt;
 
-    protected Date lastModifiedAt;
+    protected Instant lastModifiedAt;
 
     protected boolean deleted;
 
@@ -72,13 +72,13 @@ public class Patient {
     private void onCreate() {
         this.patientId = UUID.randomUUID();
         this.patientCode = generatePatientCode(this.patientId);
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 
     private static String generatePatientCode(UUID id) {

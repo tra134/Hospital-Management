@@ -4,7 +4,7 @@ import com.Hospital.api.modules.chat.entity.Conversation;
 import com.Hospital.api.modules.chat.entity.Message;
 import lombok.Builder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.UUID;
 
 @Builder
@@ -15,7 +15,7 @@ public record ConversationResponse(
         String avatar,
         boolean lastMessageIsMine,
         String lastMessage,
-        Date lastMessageDate
+        Instant lastMessageDate
 ) {
     public static ConversationResponse from(Conversation conversation,
                                             Message lastMessage,

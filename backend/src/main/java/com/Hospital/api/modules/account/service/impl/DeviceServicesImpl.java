@@ -10,8 +10,8 @@ import com.Hospital.api.security.JwtTokenProvider;
 import com.Hospital.api.modules.account.service.IDeviceServices;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,7 +50,7 @@ public class DeviceServicesImpl implements IDeviceServices {
         device.setSystemName(request.systemName());
         device.setSystemVersion(request.systemVersion());
         device.setFcmToken(request.fcmToken());
-        device.setLastAccessedAt(new Date());
+        device.setLastAccessedAt(Instant.now());
 
         deviceRepository.save(device);
         return true;
@@ -62,8 +62,8 @@ public class DeviceServicesImpl implements IDeviceServices {
         Device device = new Device();
         device.setJwtTokenId(jwtTokenId);
         device.setAccount(account);
-        device.setFirstAccessedAt(new Date());
-        device.setLastAccessedAt(new Date());
+        device.setFirstAccessedAt(Instant.now());
+        device.setLastAccessedAt(Instant.now());
 
         deviceRepository.save(device);
         return true;

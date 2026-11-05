@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -39,25 +39,25 @@ public class TemporaryUser {
     private int otpCount;
 
     @JsonIgnore
-    private Date otpCreatedAt;
+    private Instant otpCreatedAt;
 
     @JsonIgnore
-    private Date otpExpiredAt;
+    private Instant otpExpiredAt;
 
     private boolean deleted;
 
-    private Date createdAt;
-    private Date updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     @PrePersist
     public void prePersist() {
         this.temporaryUserId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.updatedAt = new Date();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedAt = new Date();
+        this.updatedAt = Instant.now();
     }
 }

@@ -11,7 +11,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
-import java.util.Date;
+import java.time.Instant;
+
 
 @Entity
 @Table(name = "device")
@@ -39,8 +40,8 @@ public class Device {
 
     private boolean deleted;
 
-    private Date lastAccessedAt;
-    private Date firstAccessedAt;
+    private Instant lastAccessedAt;
+    private Instant firstAccessedAt;
 
     // --- Relationship ---
     @ManyToOne(fetch = FetchType.LAZY)

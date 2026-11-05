@@ -30,7 +30,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -185,30 +186,33 @@ public class DoctorServicesImpl implements IDoctorServices {
     }
 
     @Override
-    public PatientStatisticsResponse getPatientStatistics(Date startDate,
-                                                          Date endDate,
+    public PatientStatisticsResponse getPatientStatistics(LocalDate startDate,
+                                                          LocalDate endDate,
                                                           UUID staffId) {
-        Calendar startDateCalendar = DateCommon.getCalendar(startDate);
-        Calendar endDateCalendar = DateCommon.getCalendar(endDate);
-        endDateCalendar.set(Calendar.HOUR_OF_DAY, 23);
-        endDateCalendar.set(Calendar.MINUTE, 59);
-        endDateCalendar.set(Calendar.SECOND, 59);
-        endDateCalendar.set(Calendar.MILLISECOND, 999);
+        // Inclusive range: start of the first day up to the last millisecond of the last day.
+        Instant from = startDate.atStartOfDay(DateCommon.ZONE).toInstant();
+        Instant to = endDate.plusDays(1).atStartOfDay(DateCommon.ZONE).toInstant().minusMillis(1);
 
         List<Object[]> patients = medicalExaminationRepository.countPatientsByCreatedAtBetweenAndDeletedIsFalse(
-                startDateCalendar.getTime(), endDateCalendar.getTime(), staffId
+                from, to, staffId
         );
 
-        SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM");
+        DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("dd/MM");
 
         List<PatientStatisticsResponse.DataPoint> dataPoints = patients.stream()
                 .map(entry -> new PatientStatisticsResponse.DataPoint(
-                        dateFormat.format((Date) entry[0]),
+                        toLocalDate(entry[0]).format(dateFormat),
                         (Long) entry[1]
                 ))
                 .toList();
 
         return new PatientStatisticsResponse(dataPoints);
+    }
+
+    private static LocalDate toLocalDate(Object value) {
+        if (value instanceof LocalDate localDate) return localDate;
+        if (value instanceof java.sql.Date sqlDate) return sqlDate.toLocalDate();
+        throw new IllegalStateException("Unexpected date type: " + value.getClass());
     }
 
     @Override

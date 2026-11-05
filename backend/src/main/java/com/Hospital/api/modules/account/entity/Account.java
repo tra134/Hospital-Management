@@ -16,9 +16,9 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -64,14 +64,14 @@ public class Account {
     private int otpCount;
 
     @JsonIgnore
-    private Date otpCreatedAt;
+    private Instant otpCreatedAt;
 
     @JsonIgnore
-    private Date otpExpiredAt;
+    private Instant otpExpiredAt;
 
-    private Date createdAt;
+    private Instant createdAt;
 
-    private Date lastModifiedAt;
+    private Instant lastModifiedAt;
 
     // --- Wallet (sensitive) ---
     private BigDecimal balance;
@@ -84,7 +84,7 @@ public class Account {
     @JsonIgnore
     private Integer walletPinCount;
 
-    private Date walletCreatedAt;
+    private Instant walletCreatedAt;
 
     // --- Relationships ---
     @OneToOne(cascade = CascadeType.ALL)
@@ -114,8 +114,8 @@ public class Account {
 
     @PrePersist
     private void onCreate() {
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
         this.numberOfProfile = 0;
         this.balance = null;
         this.walletLocked = true;
@@ -125,6 +125,6 @@ public class Account {
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

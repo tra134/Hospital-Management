@@ -9,8 +9,8 @@ import com.Hospital.api.modules.account.repository.TemporaryUserRepository;
 import com.Hospital.api.modules.account.service.IOTPServices;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.security.SecureRandom;
-import java.util.Date;
 import java.util.Objects;
 
 @Service
@@ -41,15 +41,15 @@ public class OTPServicesImpl implements IOTPServices {
 
         // Reuse existing OTP if it was created less than 5 minutes ago
         if (account.getOtpCreatedAt() != null
-                && account.getOtpCreatedAt().after(new Date(System.currentTimeMillis() - OTP_VALIDITY_MS))) {
+                && account.getOtpCreatedAt().isAfter(Instant.now().minusMillis(OTP_VALIDITY_MS))) {
             return account.getOtp();
         }
 
         String otp = generateSixDigitOtp();
         account.setOtp(otp);
         account.setOtpCount(0);
-        account.setOtpCreatedAt(new Date());
-        account.setOtpExpiredAt(new Date(System.currentTimeMillis() + OTP_VALIDITY_MS));
+        account.setOtpCreatedAt(Instant.now());
+        account.setOtpExpiredAt(Instant.now().plusMillis(OTP_VALIDITY_MS));
 
         accountRepository.save(account);
         return otp;
@@ -64,8 +64,8 @@ public class OTPServicesImpl implements IOTPServices {
         String otp = generateSixDigitOtp();
         temporaryUser.setOtp(otp);
         temporaryUser.setOtpCount(0);
-        temporaryUser.setOtpCreatedAt(new Date());
-        temporaryUser.setOtpExpiredAt(new Date(System.currentTimeMillis() + OTP_VALIDITY_MS));
+        temporaryUser.setOtpCreatedAt(Instant.now());
+        temporaryUser.setOtpExpiredAt(Instant.now().plusMillis(OTP_VALIDITY_MS));
 
         temporaryUserRepository.save(temporaryUser);
         return otp;
@@ -80,8 +80,8 @@ public class OTPServicesImpl implements IOTPServices {
         String otp = generateSixDigitOtp();
         patientProfile.setOtp(otp);
         patientProfile.setOtpCount(0);
-        patientProfile.setOtpCreatedAt(new Date());
-        patientProfile.setOtpExpiredAt(new Date(System.currentTimeMillis() + OTP_VALIDITY_MS));
+        patientProfile.setOtpCreatedAt(Instant.now());
+        patientProfile.setOtpExpiredAt(Instant.now().plusMillis(OTP_VALIDITY_MS));
 
         patientProfileRepository.save(patientProfile);
         return otp;
@@ -164,12 +164,12 @@ public class OTPServicesImpl implements IOTPServices {
         return String.format("%06d", otp);
     }
 
-    private boolean isOtpWindowValid(Date createdAt,
-                                     Date expiredAt) {
+    private boolean isOtpWindowValid(Instant createdAt,
+                                     Instant expiredAt) {
         if (createdAt == null) {
             return false;
         }
-        return expiredAt != null && expiredAt.after(new Date());
+        return expiredAt != null && expiredAt.isAfter(Instant.now());
     }
 
 

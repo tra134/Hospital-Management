@@ -49,6 +49,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
@@ -245,8 +246,8 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         notification.setContent(body);
         notification.setData(serializeToJson(data));
         notification.setAccount(account);
-        notification.setCreatedAt(new Date());
-        notification.setLastModifiedAt(new Date());
+        notification.setCreatedAt(Instant.now());
+        notification.setLastModifiedAt(Instant.now());
         notification.setDeleted(false);
         notification.setState(NotificationState.NOT_RECEIVED);
         notificationRepository.save(notification);
@@ -304,11 +305,11 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         Pageable pageable = PageRequest.of(page, size);
         Page<MedicalExaminationRecord> examinationRecords;
 
-        // NOTE: this bounds MedicalExaminationRecord's own timestamp field, not DoctorSchedule.date,
-        // so it's left on java.util.Date/DateCommon until that entity's field type is confirmed.
         if (state == MedicalExamState.WAITING) {
-            Date today = DateCommon.getEndOfDay(DateCommon.getToday());
-            Date yesterday = DateCommon.getStartOfDay(DateCommon.getYesterday());
+            // Records created from the start of yesterday to the end of today.
+            LocalDate todayDate = LocalDate.now(DateCommon.ZONE);
+            Instant yesterday = todayDate.minusDays(1).atStartOfDay(DateCommon.ZONE).toInstant();
+            Instant today = todayDate.plusDays(1).atStartOfDay(DateCommon.ZONE).toInstant().minusMillis(1);
             examinationRecords = examinationRepository.findWaitingAndAnotherScheduleExamRecord(
                     doctorSchedule, doctorSchedule.getMedicalService(), patientName,
                     MedicalExamState.WAITING, MedicalExamState.PROCESSING, yesterday, today, pageable

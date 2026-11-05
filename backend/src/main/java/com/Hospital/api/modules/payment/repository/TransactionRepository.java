@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,23 +44,23 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     long countByPaymentMethod(PaymentMethod paymentMethod);
 
     List<Transaction> findByCreatedAtBetweenAndPaymentTypeInAndStatus(
-            Date startDate,
-            Date endDate,
+            Instant startDate,
+            Instant endDate,
             List<PaymentType> paymentTypes,
             TransactionStatus status
     );
 
     Page<Transaction> findByCreatedAtBetweenAndAccountAndStatusOrderByCreatedAtDesc(
-            Date startDate,
-            Date endDate,
+            Instant startDate,
+            Instant endDate,
             Account account,
             TransactionStatus status,
             Pageable pageable
     );
 
     List<Transaction> findByCreatedAtBetweenAndAccountAndStatusOrderByCreatedAtDesc(
-            Date startDate,
-            Date endDate,
+            Instant startDate,
+            Instant endDate,
             Account account,
             TransactionStatus status
     );
@@ -70,8 +70,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             "WHERE t.createdAt BETWEEN :startDate AND :endDate " +
             "AND t.account = :account AND t.status = :status")
     Double sumAmountByCreatedAtBetweenAndAccount(
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate,
             @Param("account") Account account,
             @Param("status") TransactionStatus status
     );
@@ -79,7 +79,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     List<Transaction> findByStatusAndHospitalAdmissionIsNotNullAndHospitalAdmission_Department_DepartmentIdAndCreatedAtBetweenOrderByCreatedAtAsc(
             TransactionStatus status,
             int departmentId,
-            Date startDate,
-            Date endDate
+            Instant startDate,
+            Instant endDate
     );
 }

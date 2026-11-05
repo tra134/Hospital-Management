@@ -13,7 +13,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -37,7 +37,7 @@ public class Rating {
     @ToString.Include
     private int ratingPoint;
 
-    private Date createdAt;
+    private Instant createdAt;
 
     private boolean deleted;
 
@@ -61,6 +61,6 @@ public class Rating {
     @PrePersist
     private void onCreate() {
         this.ratingId = UUID.randomUUID();
-        this.createdAt = new Date();
+        this.createdAt = Instant.now();
     }
 }

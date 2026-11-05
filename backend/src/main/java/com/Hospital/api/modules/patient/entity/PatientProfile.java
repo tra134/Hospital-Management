@@ -20,8 +20,8 @@ import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 import org.springframework.cglib.core.Local;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -55,8 +55,8 @@ public class PatientProfile {
 
     private LocalDate dateOfBirth;
 
-    private Date createdAt;
-    private Date lastModifiedAt;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
 
     private boolean deleted;
 
@@ -64,8 +64,8 @@ public class PatientProfile {
     private String otp;
     private Integer otpCount;
 
-    private Date otpExpiredAt;
-    private Date otpCreatedAt;
+    private Instant otpExpiredAt;
+    private Instant otpCreatedAt;
 
     // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
@@ -107,12 +107,12 @@ public class PatientProfile {
     @PrePersist
     private void onCreate() {
         this.patientProfileId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

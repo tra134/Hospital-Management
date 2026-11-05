@@ -12,8 +12,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Date;
 import java.util.UUID;
 
 @Getter
@@ -42,8 +42,8 @@ public class Staff {
     protected Gender gender;
     protected LocalDate dateOfBirth;
 
-    protected Date createdAt;
-    protected Date lastModifiedAt;
+    protected Instant createdAt;
+    protected Instant lastModifiedAt;
 
     protected String avatar;
 
@@ -58,12 +58,12 @@ public class Staff {
     @PrePersist
     private void onCreate() {
         this.staffId = UUID.randomUUID();
-        this.createdAt = new Date();
-        this.lastModifiedAt = new Date();
+        this.createdAt = Instant.now();
+        this.lastModifiedAt = Instant.now();
     }
 
     @PreUpdate
     private void onUpdate() {
-        this.lastModifiedAt = new Date();
+        this.lastModifiedAt = Instant.now();
     }
 }

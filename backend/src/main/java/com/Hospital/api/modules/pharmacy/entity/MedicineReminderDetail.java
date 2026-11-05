@@ -11,7 +11,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.Date;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -30,7 +31,7 @@ public class MedicineReminderDetail {
 
     private UUID confirmationId;
 
-    private Date reminderTime;
+    private LocalDateTime reminderTime;
     private Integer reminderIndex;
 
     @Nationalized
@@ -48,8 +49,8 @@ public class MedicineReminderDetail {
     private boolean ignore;
     private boolean received;
 
-    private Date createdAt;
-    private Date updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     private boolean deleted;
 
@@ -67,14 +68,14 @@ public class MedicineReminderDetail {
         this.medicineReminderDetailId = UUID.randomUUID();
         this.confirmationId = UUID.randomUUID();
         this.ignore = false;
-        this.createdAt = new Date();
-        this.updatedAt = new Date();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
         this.deleted = false;
         this.received = false;
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedAt = new Date();
+        this.updatedAt = Instant.now();
     }
 }

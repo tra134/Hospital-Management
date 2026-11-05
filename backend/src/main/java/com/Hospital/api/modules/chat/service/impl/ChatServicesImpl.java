@@ -39,8 +39,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.math.BigDecimal;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -307,8 +308,8 @@ public class ChatServicesImpl implements IChatServices {
         Doctor doctor = doctorSchedule.getDoctor();
         Department department = doctor.getDepartment();
 
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy");
-        String formattedDate = simpleDateFormat.format(doctorSchedule.getDate());
+        String formattedDate = doctorSchedule.getDate()
+                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         String body = "Số tiền đặt khám khoa "
                 + department.getDepartmentName()
                 + " với bác sĩ " + doctor.getFullName()
@@ -329,8 +330,8 @@ public class ChatServicesImpl implements IChatServices {
         notification.setContent(body);
         notification.setData(serializeToJson(data));
         notification.setAccount(userAccount);
-        notification.setCreatedAt(new Date());
-        notification.setLastModifiedAt(new Date());
+        notification.setCreatedAt(Instant.now());
+        notification.setLastModifiedAt(Instant.now());
         notification.setDeleted(false);
         notification.setState(NotificationState.NOT_RECEIVED);
         notificationRepository.save(notification);

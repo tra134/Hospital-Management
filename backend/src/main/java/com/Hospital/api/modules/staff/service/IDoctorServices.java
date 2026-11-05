@@ -12,7 +12,7 @@ import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
 
 import javax.print.Doc;
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,8 +45,8 @@ public interface IDoctorServices {
 
     List<HeadDoctorResponse> getAllHeadDoctors();
 
-    PatientStatisticsResponse getPatientStatistics(Date startDate,
-                                                   Date endDate,
+    PatientStatisticsResponse getPatientStatistics(LocalDate startDate,
+                                                   LocalDate endDate,
                                                    UUID staffId);
 
     RatingStatisticsResponse getReviews(UUID staffId);
