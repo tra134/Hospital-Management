@@ -1,6 +1,6 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Department;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Discharge;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;

@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.response.nurse;
 
-import com.Hospital.api.constant.RoomType;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.constant.RoomType;
+import com.Hospital.api.modules.organization.entity.Room;
 
 public record TreatmentRoomDetailsResponse(
         int roomId,

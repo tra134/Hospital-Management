@@ -1,12 +1,12 @@
 package com.Hospital.api.services;
 
 import com.Hospital.api.constant.NurseType;
-import com.Hospital.api.constant.RoomType;
+import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.dto.request.headnurse.CreateExamNurseScheduleRequest;
 import com.Hospital.api.dto.request.headnurse.CreateInpatientNurseScheduleRequest;
 import com.Hospital.api.common.dto.PaginationResponse;
-import com.Hospital.api.dto.response.admin.RoomResponse;
+import com.Hospital.api.modules.organization.dto.response.RoomResponse;
 import com.Hospital.api.dto.response.headnurse.ActiveNurseResponse;
 import com.Hospital.api.dto.response.headnurse.DateHasInpatientScheduleResponse;
 import com.Hospital.api.dto.response.headnurse.ExaminationNurseScheduleResponse;

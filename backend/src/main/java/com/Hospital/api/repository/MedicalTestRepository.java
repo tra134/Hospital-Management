@@ -2,9 +2,9 @@ package com.Hospital.api.repository;
 
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.entity.MedicalTest;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.constant.MedicalTestState;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

@@ -2,8 +2,8 @@ package com.Hospital.api.entity;
 
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.MedicalService;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.entity.MedicalService;
+import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.entity.TimeSlot;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.constant.ScheduleType;

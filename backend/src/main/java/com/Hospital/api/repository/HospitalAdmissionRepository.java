@@ -2,7 +2,7 @@ package com.Hospital.api.repository;
 
 import com.Hospital.api.constant.HospitalAdmissionState;
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.entity.Room;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

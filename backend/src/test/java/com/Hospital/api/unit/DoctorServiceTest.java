@@ -1,7 +1,7 @@
 package com.Hospital.api.unit;
 
 import com.Hospital.api.entity.Account;
-import com.Hospital.api.entity.Department;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.repository.AccountRepository;
@@ -15,7 +15,7 @@ import com.Hospital.api.dto.response.admin.RatingStatisticsResponse;
 import com.Hospital.api.dto.response.doctor.HeadDoctorResponse;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.security.JwtTokenProvider;
-import com.Hospital.api.services.IDepartmentServices;
+import com.Hospital.api.modules.organization.service.IDepartmentServices;
 import com.Hospital.api.services.impl.DoctorServicesImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

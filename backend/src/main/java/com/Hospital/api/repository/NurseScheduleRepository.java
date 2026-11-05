@@ -1,10 +1,10 @@
 package com.Hospital.api.repository;
 
-import com.Hospital.api.entity.Department;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.DoctorSchedule;
 import com.Hospital.api.entity.Nurse;
 import com.Hospital.api.entity.NurseSchedule;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.entity.Room;
 import java.time.LocalDate;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.constant.ScheduleType;

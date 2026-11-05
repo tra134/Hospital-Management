@@ -1,7 +1,7 @@
 package com.Hospital.api.repository;
 
 import com.Hospital.api.constant.NurseType;
-import com.Hospital.api.entity.Department;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Nurse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

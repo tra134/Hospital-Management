@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.response.doctor;
 
 import com.Hospital.api.entity.Doctor;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.entity.Room;
 import lombok.Builder;
 
 import java.util.List;

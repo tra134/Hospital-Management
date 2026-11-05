@@ -1,21 +1,21 @@
 package com.Hospital.api.unit;
 
 import com.Hospital.api.constant.NurseType;
-import com.Hospital.api.constant.RoomType;
+import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.constant.ScheduleType;
 import com.Hospital.api.entity.Account;
-import com.Hospital.api.entity.Department;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.DoctorSchedule;
 import com.Hospital.api.entity.Nurse;
 import com.Hospital.api.entity.NurseSchedule;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.repository.AccountRepository;
 import com.Hospital.api.repository.NurseRepository;
 import com.Hospital.api.repository.NurseScheduleRepository;
-import com.Hospital.api.repository.RoomRepository;
-import com.Hospital.api.dto.response.admin.RoomResponse;
+import com.Hospital.api.modules.organization.repository.RoomRepository;
+import com.Hospital.api.modules.organization.dto.response.RoomResponse;
 import com.Hospital.api.dto.response.headnurse.ActiveNurseResponse;
 import com.Hospital.api.dto.response.nurse.NurseScheduleItemResponse;
 import com.Hospital.api.common.exception.BadRequestException;

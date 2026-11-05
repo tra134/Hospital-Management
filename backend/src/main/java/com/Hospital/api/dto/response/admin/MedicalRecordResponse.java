@@ -7,7 +7,7 @@ import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.Prescription;
 import com.Hospital.api.entity.PrescriptionItem;
-import com.Hospital.api.entity.Room;
+import com.Hospital.api.modules.organization.entity.Room;
 
 import java.util.Date;
 import java.util.List;

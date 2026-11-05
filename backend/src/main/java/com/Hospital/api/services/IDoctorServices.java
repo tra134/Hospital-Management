@@ -8,7 +8,7 @@ import com.Hospital.api.dto.response.admin.FilteredActiveDoctorsResponse;
 import com.Hospital.api.dto.response.admin.PatientStatisticsResponse;
 import com.Hospital.api.dto.response.admin.RatingStatisticsResponse;
 import com.Hospital.api.dto.response.doctor.HeadDoctorResponse;
-import com.Hospital.api.entity.Department;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Doctor;
 
 import javax.print.Doc;

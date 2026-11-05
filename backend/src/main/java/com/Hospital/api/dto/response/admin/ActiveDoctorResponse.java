@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.response.admin;
 
 import com.Hospital.api.entity.Doctor;
-import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.modules.organization.entity.MedicalService;
 
 import java.util.List;
 import java.util.Optional;

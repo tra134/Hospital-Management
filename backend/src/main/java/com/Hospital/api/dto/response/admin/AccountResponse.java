@@ -3,7 +3,7 @@ package com.Hospital.api.dto.response.admin;
 import com.Hospital.api.dto.response.admin.PatientProfileResponse;
 import com.Hospital.api.entity.Account;
 import com.Hospital.api.entity.Cashier;
-import com.Hospital.api.entity.Department;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.LaboratoryTechnician;
 import com.Hospital.api.entity.Nurse;
