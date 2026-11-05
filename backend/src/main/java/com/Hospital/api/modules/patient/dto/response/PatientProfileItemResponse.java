@@ -24,11 +24,20 @@ public record PatientProfileItemResponse(
         UUID patientId
 ) {
     public static PatientProfileItemResponse from(PatientProfile patientProfile) {
+        return build(patientProfile, true);
+    }
+
+    /** Same as {@link #from} but with the full phone number, for staff-facing endpoints. */
+    public static PatientProfileItemResponse unmasked(PatientProfile patientProfile) {
+        return build(patientProfile, false);
+    }
+
+    private static PatientProfileItemResponse build(PatientProfile patientProfile, boolean maskPhone) {
         return new PatientProfileItemResponse(
                 patientProfile.getPatientProfileId(),
                 patientProfile.getFullName(),
                 patientProfile.getDateOfBirth(),
-                maskPhoneNumber(patientProfile.getPhoneNumber()),
+                maskPhone ? maskPhoneNumber(patientProfile.getPhoneNumber()) : patientProfile.getPhoneNumber(),
                 patientProfile.getIdentityNumber(),
                 patientProfile.getGender(),
                 Optional.ofNullable(patientProfile.getNation())

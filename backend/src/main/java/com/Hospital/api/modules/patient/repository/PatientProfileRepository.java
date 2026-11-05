@@ -22,19 +22,25 @@ public interface PatientProfileRepository extends JpaRepository<PatientProfile, 
             "AND p.deleted = false " +
             "AND (p.identityNumber LIKE %:identityNumber% OR p.phoneNumber LIKE %:identityNumber%)")
 
-    List<PatientProfile> findPatienProfiles(
+    List<PatientProfile> findPatientProfiles(
             @Param("patientName") String patientName,
             @Param("identityNumber") String identityNumber
 
     );
 
-    // TODO: rewrite for Postgres — FREETEXTTABLE is SQL Server-only and will fail on Supabase.
-    // Needs Postgres full-text search (to_tsvector/to_tsquery + ts_rank), which likely requires
-    // a GIN index migration on patient_profile.full_name. See conversation notes before implementing.
-    // List<PatientProfile> findPatientProfilesByInfo(
-    //         String fullName,
-    //         int dateOfBirth,
-    //         int provinceId,
-    //         Gender gender
-    // );
+    // TODO: plain case-insensitive match stands in for SQL Server FREETEXTTABLE ranking;
+    // proper Postgres full-text search is tracked in work_on_improvement.md.
+    @Query("SELECT p FROM PatientProfile p " +
+            "WHERE LOWER(p.fullName) LIKE LOWER(CONCAT('%', :fullName, '%')) " +
+            "AND FUNCTION('date_part', 'year', p.dateOfBirth) = :yearOfBirth " +
+            "AND p.ward.district.province.provinceId = :provinceId " +
+            "AND p.gender = :gender " +
+            "AND p.deleted = false " +
+            "ORDER BY p.fullName")
+    List<PatientProfile> findPatientProfilesByInfo(
+            @Param("fullName") String fullName,
+            @Param("yearOfBirth") int yearOfBirth,
+            @Param("provinceId") int provinceId,
+            @Param("gender") Gender gender
+    );
 }
