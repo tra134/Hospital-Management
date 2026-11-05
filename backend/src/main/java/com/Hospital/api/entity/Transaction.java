@@ -5,7 +5,7 @@ import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Cashier;
 import com.Hospital.api.entity.Discharge;
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.PaymentType;
 import com.Hospital.api.constant.TransactionStatus;

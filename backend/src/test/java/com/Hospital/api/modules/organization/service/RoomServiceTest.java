@@ -2,7 +2,7 @@ package com.Hospital.api.modules.organization.service;
 
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.organization.constant.RoomType;

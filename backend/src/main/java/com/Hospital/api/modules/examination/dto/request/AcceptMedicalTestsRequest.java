@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.headdoctor;
+package com.Hospital.api.modules.examination.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 

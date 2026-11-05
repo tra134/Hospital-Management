@@ -1,8 +1,8 @@
-package com.Hospital.api.dto.response;
+package com.Hospital.api.modules.examination.dto.response;
 
-import com.Hospital.api.dto.response.MedicalTestResponse;
+import com.Hospital.api.modules.examination.dto.response.MedicalTestResponse;
 import com.Hospital.api.modules.patient.dto.response.PatientProfileResponse;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 
 public record PatientMedicalTestDetailsResponse(

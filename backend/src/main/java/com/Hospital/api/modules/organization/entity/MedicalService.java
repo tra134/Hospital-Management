@@ -2,7 +2,7 @@ package com.Hospital.api.modules.organization.entity;
 
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.modules.organization.constant.ServiceType;

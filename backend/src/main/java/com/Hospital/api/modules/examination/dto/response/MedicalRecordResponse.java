@@ -1,10 +1,10 @@
-package com.Hospital.api.dto.response.admin;
+package com.Hospital.api.modules.examination.dto.response;
 
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
 import com.Hospital.api.dto.response.admin.PrescriptionItemResponse;
-import com.Hospital.api.constant.MedicalExamState;
+import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.Prescription;
 import com.Hospital.api.entity.PrescriptionItem;
 import com.Hospital.api.modules.organization.entity.Room;

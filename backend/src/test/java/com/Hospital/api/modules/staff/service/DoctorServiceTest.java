@@ -7,7 +7,7 @@ import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.modules.account.repository.AccountRepository;
 import com.Hospital.api.modules.staff.repository.DoctorRepository;
 import com.Hospital.api.modules.schedule.repository.DoctorScheduleRepository;
-import com.Hospital.api.repository.MedicalExaminationRepository;
+import com.Hospital.api.modules.examination.repository.MedicalExaminationRepository;
 import com.Hospital.api.modules.rating.repository.RatingRepository;
 import com.Hospital.api.modules.staff.constant.Degree;
 import com.Hospital.api.dto.response.admin.PatientStatisticsResponse;

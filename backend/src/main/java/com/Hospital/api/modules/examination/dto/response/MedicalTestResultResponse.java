@@ -1,7 +1,7 @@
-package com.Hospital.api.dto.response;
+package com.Hospital.api.modules.examination.dto.response;
 
 import java.time.LocalDate;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 
 import java.util.Optional;
 

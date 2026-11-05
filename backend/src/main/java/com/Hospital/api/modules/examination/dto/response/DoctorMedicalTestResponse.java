@@ -1,6 +1,6 @@
-package com.Hospital.api.dto.response.doctor;
+package com.Hospital.api.modules.examination.dto.response;
 
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.organization.entity.Room;
 
 import java.math.BigDecimal;

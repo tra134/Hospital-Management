@@ -1,10 +1,10 @@
-package com.Hospital.api.dto.response.doctor;
+package com.Hospital.api.modules.examination.dto.response;
 
 import java.time.LocalDate;
 import com.Hospital.api.common.constant.Gender;
-import com.Hospital.api.constant.MedicalTestState;
-import com.Hospital.api.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.constant.MedicalTestState;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.address.entity.Ward;
 

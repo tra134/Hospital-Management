@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.headdoctor;
+package com.Hospital.api.modules.examination.dto.request;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -6,7 +6,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Set;
 
-public record CompleteMedicalTestRequest(
+public record CompleteMedicalTestFileRequest(
         @NotNull(message = "File is required")
         MultipartFile file
 ) {

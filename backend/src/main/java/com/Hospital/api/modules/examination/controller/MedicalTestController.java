@@ -1,11 +1,11 @@
-package com.Hospital.api.controller.doctor;
+package com.Hospital.api.modules.examination.controller;
 
-import com.Hospital.api.constant.MedicalTestState;
+import com.Hospital.api.modules.examination.constant.MedicalTestState;
 import com.Hospital.api.modules.organization.constant.RoomType;
-import com.Hospital.api.dto.request.doctor.CompleteMedicalTestRequest;
+import com.Hospital.api.modules.examination.dto.request.CompleteMedicalTestRequest;
 import com.Hospital.api.common.dto.GeneralResponse;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
-import com.Hospital.api.services.IMedicalTestServices;
+import com.Hospital.api.modules.examination.service.IMedicalTestServices;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;

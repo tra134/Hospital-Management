@@ -3,7 +3,7 @@ package com.Hospital.api.modules.schedule.service;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleItemResponse;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleListsResponse;
 import com.Hospital.api.modules.schedule.dto.response.InvalidDateResponse;
-import com.Hospital.api.constant.MedicalExamState;
+import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.schedule.dto.request.CreateDoctorScheduleRequest;
 import com.Hospital.api.modules.schedule.dto.request.UpdateDoctorScheduleRequest;
 import com.Hospital.api.common.dto.PaginationResponse;

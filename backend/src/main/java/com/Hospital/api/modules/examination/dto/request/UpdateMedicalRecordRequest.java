@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.doctor;
+package com.Hospital.api.modules.examination.dto.request;
 
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;

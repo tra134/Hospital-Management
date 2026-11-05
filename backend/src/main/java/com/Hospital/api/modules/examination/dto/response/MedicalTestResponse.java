@@ -1,9 +1,9 @@
-package com.Hospital.api.dto.response;
+package com.Hospital.api.modules.examination.dto.response;
 
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 
 import java.util.Optional;
 

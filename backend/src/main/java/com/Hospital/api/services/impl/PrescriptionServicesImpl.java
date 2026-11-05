@@ -1,7 +1,7 @@
 package com.Hospital.api.services.impl;
 
 import com.Hospital.api.entity.Discharge;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.Prescription;
 import com.Hospital.api.repository.PrescriptionRepository;
 import com.Hospital.api.services.IPrescriptionServices;

@@ -2,10 +2,10 @@ package com.Hospital.api.modules.booking.dto.response;
 
 import com.Hospital.api.modules.booking.dto.response.BookingInfoResponse;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
-import com.Hospital.api.dto.response.admin.MedicalRecordResponse;
+import com.Hospital.api.modules.examination.dto.response.MedicalRecordResponse;
 import com.Hospital.api.modules.patient.dto.response.PatientProfileResponse;
 import com.Hospital.api.modules.booking.entity.Booking;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 
 import java.util.List;
 

@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.patient.entity;
 
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.rating.entity.Rating;
 import com.fasterxml.jackson.annotation.JsonBackReference;

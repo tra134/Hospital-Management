@@ -1,11 +1,11 @@
-package com.Hospital.api.repository;
+package com.Hospital.api.modules.examination.repository;
 
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.organization.entity.Room;
-import com.Hospital.api.constant.MedicalTestState;
+import com.Hospital.api.modules.examination.constant.MedicalTestState;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -3,7 +3,7 @@ package com.Hospital.api.modules.booking.service;
 import com.Hospital.api.modules.booking.dto.request.BookingRequest;
 import com.Hospital.api.modules.booking.dto.request.NurseCreateBookingRequest;
 import com.Hospital.api.modules.booking.dto.response.AccountBookingResponse;
-import com.Hospital.api.dto.response.MedicalRecordItemResponse;
+import com.Hospital.api.modules.examination.dto.response.MedicalRecordItemResponse;
 import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.dto.response.PaymentResponse;
 import com.Hospital.api.modules.booking.dto.response.NurseBookingItemResponse;

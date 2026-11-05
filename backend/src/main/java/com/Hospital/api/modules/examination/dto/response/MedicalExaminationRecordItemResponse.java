@@ -1,7 +1,7 @@
-package com.Hospital.api.dto.response.doctor;
+package com.Hospital.api.modules.examination.dto.response;
 
-import com.Hospital.api.constant.MedicalExamState;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.constant.MedicalExamState;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 
 import java.util.Optional;

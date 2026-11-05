@@ -1,9 +1,9 @@
 package com.Hospital.api.modules.patient.dto.response;
 
-import com.Hospital.api.dto.response.admin.MedicalRecordResponse;
+import com.Hospital.api.modules.examination.dto.response.MedicalRecordResponse;
 import java.time.LocalDate;
 import com.Hospital.api.common.constant.Gender;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.address.entity.Ward;
 

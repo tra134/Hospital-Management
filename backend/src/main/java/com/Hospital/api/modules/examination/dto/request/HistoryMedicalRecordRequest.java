@@ -1,9 +1,9 @@
-package com.Hospital.api.dto.request.doctor;
+package com.Hospital.api.modules.examination.dto.request;
 
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 
 import java.time.LocalDate;
 import java.util.UUID;

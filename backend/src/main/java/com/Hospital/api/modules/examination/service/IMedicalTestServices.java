@@ -1,22 +1,22 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.examination.service;
 
-import com.Hospital.api.dto.response.MedicalTestResultResponse;
+import com.Hospital.api.modules.examination.dto.response.MedicalTestResultResponse;
 import com.Hospital.api.common.dto.PaginationResponse;
-import com.Hospital.api.dto.response.PatientMedicalTestDetailsResponse;
+import com.Hospital.api.modules.examination.dto.response.PatientMedicalTestDetailsResponse;
 import com.Hospital.api.dto.response.PaymentResponse;
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.entity.MedicalTest;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import java.time.LocalDate;
-import com.Hospital.api.constant.MedicalTestState;
+import com.Hospital.api.modules.examination.constant.MedicalTestState;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.dto.request.PayMedicalTestRequest;
-import com.Hospital.api.dto.request.doctor.CompleteMedicalTestRequest;
-import com.Hospital.api.dto.request.doctor.CreateMedicalTestRequest;
-import com.Hospital.api.dto.request.headdoctor.AcceptMedicalTestsRequest;
+import com.Hospital.api.modules.examination.dto.request.CompleteMedicalTestRequest;
+import com.Hospital.api.modules.examination.dto.request.CreateMedicalTestRequest;
+import com.Hospital.api.modules.examination.dto.request.AcceptMedicalTestsRequest;
 import com.Hospital.api.modules.organization.dto.response.LabRoomResponse;
-import com.Hospital.api.dto.response.doctor.MedicalTestRecordResponse;
+import com.Hospital.api.modules.examination.dto.response.MedicalTestRecordResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.web.multipart.MultipartFile;
 
