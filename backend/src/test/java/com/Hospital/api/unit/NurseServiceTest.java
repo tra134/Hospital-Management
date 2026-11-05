@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
+import java.time.LocalDate;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.*;
@@ -328,7 +329,7 @@ class NurseServiceTest {
     void getTodayExaminationSchedules_success() {
         DoctorSchedule doctorSchedule = new DoctorSchedule();
         doctorSchedule.setDoctorScheduleId(UUID.randomUUID());
-        doctorSchedule.setDate(new Date());
+        doctorSchedule.setDate(LocalDate.now());
         doctorSchedule.setScheduleSession(ScheduleSession.MORNING);
 
         Doctor doctor = new Doctor();
@@ -351,14 +352,14 @@ class NurseServiceTest {
         when(accountRepository.findById(any(UUID.class))).thenReturn(Optional.of(account));
 
         when(nurseScheduleRepository.findTodayExaminationSchedules(
-                eq(nurse), any(Date.class), eq(ScheduleType.EXAMINATION)))
+                eq(nurse), any(LocalDate.class), eq(ScheduleType.EXAMINATION)))
                 .thenReturn(List.of(doctorSchedule));
 
         var result = nurseServices.getTodayExaminationSchedules("Bearer validtoken");
 
         assertThat(result).hasSize(1);
         verify(nurseScheduleRepository).findTodayExaminationSchedules(
-                eq(nurse), any(Date.class), eq(ScheduleType.EXAMINATION));
+                eq(nurse), any(LocalDate.class), eq(ScheduleType.EXAMINATION));
     }
 
     // ==================== deleteExaminationRoomSchedule ====================

@@ -20,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -57,7 +57,7 @@ class NurseScheduleControllerTest {
     void getNurseSchedules_success() throws Exception {
         NurseScheduleItemResponse scheduleResponse = new NurseScheduleItemResponse(
                 UUID.randomUUID(), UUID.randomUUID(), "Nurse Jane",
-                101, "Room A", new Date(), 1,
+                101, "Room A", LocalDate.now(), 1,
                 ScheduleSession.MORNING, ScheduleType.EXAMINATION);
 
         when(nurseServices.getNurseSchedules(anyString(), any(), any()))
@@ -81,7 +81,7 @@ class NurseScheduleControllerTest {
     void getNurseSchedules_withMonthAndYear() throws Exception {
         NurseScheduleItemResponse scheduleResponse = new NurseScheduleItemResponse(
                 UUID.randomUUID(), UUID.randomUUID(), "Nurse Jane",
-                101, "Room A", new Date(), 1,
+                101, "Room A", LocalDate.now(), 1,
                 ScheduleSession.MORNING, ScheduleType.INPATIENT_EXAMINATION);
 
         when(nurseServices.getNurseSchedules(anyString(), any(), any()))
@@ -143,7 +143,7 @@ class NurseScheduleControllerTest {
     @DisplayName("GET /api/nurse/schedules/today-examination-schedules - should return schedules")
     void getTodayExaminationSchedules_success() throws Exception {
         NurseDoctorScheduleItemResponse scheduleResponse = new NurseDoctorScheduleItemResponse(
-                UUID.randomUUID(), new Date(), ScheduleSession.MORNING,
+                UUID.randomUUID(), LocalDate.now(), ScheduleSession.MORNING,
                 "Room A", "Cardiology",
                 UUID.randomUUID(), "Dr. Smith",
                 com.Hospital.api.constant.Degree.BS);
@@ -194,13 +194,13 @@ class NurseScheduleControllerTest {
     @DisplayName("GET /api/nurse/schedules/today-examination-schedules - multiple schedules")
     void getTodayExaminationSchedules_multiple() throws Exception {
         NurseDoctorScheduleItemResponse schedule1 = new NurseDoctorScheduleItemResponse(
-                UUID.randomUUID(), new Date(), ScheduleSession.MORNING,
+                UUID.randomUUID(), LocalDate.now(), ScheduleSession.MORNING,
                 "Room A", "Cardiology",
                 UUID.randomUUID(), "Dr. Smith",
                 com.Hospital.api.constant.Degree.BS);
 
         NurseDoctorScheduleItemResponse schedule2 = new NurseDoctorScheduleItemResponse(
-                UUID.randomUUID(), new Date(), ScheduleSession.AFTERNOON,
+                UUID.randomUUID(), LocalDate.now(), ScheduleSession.AFTERNOON,
                 "Room B", "Cardiology",
                 UUID.randomUUID(), "Dr. Jones",
                 com.Hospital.api.constant.Degree.ThS);
