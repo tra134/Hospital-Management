@@ -1,0 +1,113 @@
+package com.Hospital.api.services.impl;
+
+import com.Hospital.api.dto.request.doctor.AddMedicineRequest;
+import com.Hospital.api.dto.response.admin.PrescriptionItemResponse;
+import com.Hospital.api.entity.Medicine;
+import com.Hospital.api.entity.Prescription;
+import com.Hospital.api.entity.PrescriptionItem;
+import com.Hospital.api.error.BadRequestException;
+import com.Hospital.api.error.NotFoundException;
+import com.Hospital.api.repository.MedicineRepository;
+import com.Hospital.api.repository.PrescriptionItemRepository;
+import com.Hospital.api.services.IPrescriptionItemServices;
+import com.Hospital.api.services.IPrescriptionServices;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class PrescriptionItemServicesImpl implements IPrescriptionItemServices {
+    private final IPrescriptionServices prescriptionServices;
+    private final PrescriptionItemRepository prescriptionItemRepository;
+    private final MedicineRepository medicineRepository;
+
+    public PrescriptionItemServicesImpl(
+            IPrescriptionServices prescriptionServices,
+            PrescriptionItemRepository prescriptionItemRepository,
+            MedicineRepository medicineRepository
+    ) {
+        this.prescriptionServices = prescriptionServices;
+        this.prescriptionItemRepository = prescriptionItemRepository;
+        this.medicineRepository = medicineRepository;
+    }
+
+    @Override
+    @Transactional
+    public List<PrescriptionItemResponse> addMedicineToPrescription(
+            Prescription prescription,
+            AddMedicineRequest request
+    ) {
+        Medicine medicine = medicineRepository.findById(request.medicineId())
+                .orElseThrow(() -> new NotFoundException("Medicine not found"));
+        if (medicine.isDeleted()) {
+            throw new BadRequestException("Medicine is deleted");
+        }
+
+        // A medicine appears at most once: re-adding replaces the earlier item.
+        for (PrescriptionItem existing : prescriptionItemRepository
+                .findByPrescriptionAndDeletedIsFalse(prescription)) {
+            if (existing.getMedicine().getMedicineId() == medicine.getMedicineId()) {
+                existing.setDeleted(true);
+                prescriptionItemRepository.save(existing);
+            }
+        }
+
+        PrescriptionItem item = new PrescriptionItem();
+        item.setPrescription(prescription);
+        item.setPrescriptionCode(prescription.getPrescriptionCode());
+        item.setMedicine(medicine);
+        BigDecimal price = BigDecimal.valueOf(medicine.getPrice());
+        item.setPrice(price);
+        item.setQuantity(request.quantity());
+        item.setTotalCost(price.multiply(BigDecimal.valueOf(request.quantity())));
+        item.setTimesPerDay(request.timesPerDay());
+        item.setDays(request.days());
+        item.setQuantityPerTime(request.quantityPerTime());
+        item.setMorning(request.morning());
+        item.setNoon(request.noon());
+        item.setAfternoon(request.afternoon());
+        item.setEvening(request.evening());
+        item.setDosageInstruction(request.note());
+        prescriptionItemRepository.save(item);
+
+        return refreshTotalAndList(prescription);
+    }
+
+    @Override
+    public List<PrescriptionItemResponse> getMedicinesByPrescription(Prescription prescription) {
+        return toResponses(prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription));
+    }
+
+    @Override
+    @Transactional
+    public List<PrescriptionItemResponse> deleteMedicineFromPrescription(
+            Prescription prescription,
+            UUID prescriptionItemId
+    ) {
+        PrescriptionItem item = prescriptionItemRepository
+                .findByPrescriptionAndPrescriptionItemIdAndDeletedIsFalse(prescription, prescriptionItemId)
+                .orElseThrow(() -> new NotFoundException("Prescription item not found"));
+        item.setDeleted(true);
+        prescriptionItemRepository.save(item);
+
+        return refreshTotalAndList(prescription);
+    }
+
+    /** Recomputes the prescription total from its live items, so it cannot drift. */
+    private List<PrescriptionItemResponse> refreshTotalAndList(Prescription prescription) {
+        List<PrescriptionItem> items = prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription);
+        BigDecimal total = items.stream()
+                .map(PrescriptionItem::getTotalCost)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        prescription.setTotalCost(total.doubleValue());
+        prescriptionServices.savePrescription(prescription);
+        return toResponses(items);
+    }
+
+    private List<PrescriptionItemResponse> toResponses(List<PrescriptionItem> items) {
+        return items.stream().map(PrescriptionItemResponse::from).toList();
+    }
+}

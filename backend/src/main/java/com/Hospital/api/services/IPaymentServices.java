@@ -1,4 +1,65 @@
 package com.Hospital.api.services;
 
-public class IPaymentServices {
+import com.Hospital.api.constant.PaymentMethod;
+import com.Hospital.api.dto.request.BookingRequest;
+import com.Hospital.api.dto.request.PayMedicalTestRequest;
+import com.Hospital.api.dto.request.nurse.HospitalAdmissionInvoiceRequest;
+import com.Hospital.api.dto.response.PaymentResponse;
+import com.Hospital.api.entity.Cashier;
+import com.Hospital.api.entity.HospitalAdmission;
+import com.Hospital.api.entity.Transaction;
+
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.UUID;
+
+public interface IPaymentServices {
+    PaymentResponse vnPayCreatePaymentUrl(BigDecimal amount,
+                                          UUID transactionId) throws UnsupportedEncodingException;
+
+    PaymentResponse momoCreatePaymentUrl(BigDecimal amount,
+                                         UUID transactionId,
+                                         boolean mobile) throws IOException;
+
+    PaymentResponse createBookingPaymentUrl(Transaction transaction,
+                                            BookingRequest request);
+
+    PaymentResponse createMedicalTestPaymentUrl(Transaction transaction,
+                                                PayMedicalTestRequest request);
+
+    PaymentResponse createHospitalAdmissionPaymentUrl(Transaction transaction,
+                                                      PayMedicalTestRequest request);
+
+    PaymentResponse createDischargePaymentUrl(Transaction transaction,
+                                              PayMedicalTestRequest request);
+
+    PaymentResponse createTopUpWalletPaymentUrl(Transaction transaction,
+                                                PaymentMethod paymentMethod);
+
+    String checkVNPayBookingCallback(Map<String, String> params);
+
+    boolean checkMomoBookingCallback(Map<String, String> params) throws IOException;
+
+    boolean paymentWithWallet(Transaction transaction,
+                              String pinCode);
+
+    boolean paymentWithCash(Transaction transaction);
+
+    Transaction createMedicalTestTransaction(PayMedicalTestRequest request,
+                                             String origin,
+                                             Cashier cashier);
+
+    Transaction createHospitalAdmissionTransaction(PayMedicalTestRequest request,
+                                                   String origin,
+                                                   Cashier cashier);
+
+    Transaction createDischargeTransaction(PayMedicalTestRequest request,
+                                           String origin,
+                                           Cashier cashier);
+
+    HospitalAdmissionInvoiceRequest getInvoicesOfHospitalAdmission(
+            HospitalAdmission hospitalAdmission
+    );
 }

@@ -263,7 +263,6 @@ public class NurseServicesImpl implements INurseServices {
                         ScheduleType.INPATIENT_EXAMINATION)
                 .stream()
                 .map(NurseSchedule::getDate)
-                .map(date -> date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
                 .toList();
     }
 
@@ -280,9 +279,9 @@ public class NurseServicesImpl implements INurseServices {
             scheduleSessions = List.of(ScheduleSession.MORNING, ScheduleSession.AFTERNOON, ScheduleSession.EVENING,
                     ScheduleSession.NIGHT);
         }
-        Map<String, Date> startAndEndOfWeek = DateCommon.getStartAndEndOfWeek(week, year);
-        Date startOfWeek = startAndEndOfWeek.get("startOfWeek");
-        Date endOfWeek = startAndEndOfWeek.get("endOfWeek");
+        Map<String, LocalDate> startAndEndOfWeek = DateCommon.getStartAndEndOfWeekAsLocalDate(week, year);
+        LocalDate startOfWeek = startAndEndOfWeek.get("startOfWeek");
+        LocalDate endOfWeek = startAndEndOfWeek.get("endOfWeek");
 
         Room room = getRoomById(roomId, getNurseByToken(authorization).getDepartment());
         if (room.getRoomType() != RoomType.TREATMENT_ROOM_VIP && room.getRoomType() != RoomType.TREATMENT_ROOM_STANDARD) {
@@ -299,7 +298,7 @@ public class NurseServicesImpl implements INurseServices {
 
     @Override
     public List<NurseDoctorScheduleItemResponse> getTodayExaminationSchedules(String authorization) {
-        Date today = DateCommon.getStartOfDay(DateCommon.getToday());
+        LocalDate today = LocalDate.now(DateCommon.ZONE);
         Nurse nurse = getNurseByToken(authorization);
 
         return nurseScheduleRepository.findTodayExaminationSchedules(nurse, today, ScheduleType.EXAMINATION)
@@ -352,10 +351,8 @@ public class NurseServicesImpl implements INurseServices {
 
     private NurseSchedule createInpatientNurseSchedule(Nurse nurse,
                                                        Room room,
-                                                       LocalDate localDate,
+                                                       LocalDate date,
                                                        ScheduleSession session) {
-        Date date = Date.from(localDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
-
         nurseScheduleRepository.findInpatientAlreadyScheduled(room, date, nurse, session,
                         ScheduleType.INPATIENT_EXAMINATION)
                 .ifPresent(existing -> {
@@ -406,7 +403,7 @@ public class NurseServicesImpl implements INurseServices {
                         scheduleIds,
                         headNurse.getDepartment(),
                         ScheduleType.INPATIENT_EXAMINATION,
-                        DateCommon.getStartOfDay(new Date())
+                        LocalDate.now(DateCommon.ZONE)
                 );
 
         nurseScheduleRepository.deleteAll(nurseSchedules);

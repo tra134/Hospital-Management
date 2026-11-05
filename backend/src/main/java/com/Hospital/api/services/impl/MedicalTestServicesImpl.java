@@ -1,5 +1,6 @@
 package com.Hospital.api.services.impl;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.MedicalTestState;
 import com.Hospital.api.constant.RoomType;
 import com.Hospital.api.dto.request.PayMedicalTestRequest;
@@ -51,7 +52,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
 
     @Override
     public List<MedicalTestResultResponse> patientGetMedicalTestResults(
-            String patientCode, Date fromDate, Date toDate, String sort, int serviceId) {
+            String patientCode, LocalDate fromDate, LocalDate toDate, String sort, int serviceId) {
         throw new UnsupportedOperationException("TODO: implement");
     }
 
@@ -97,7 +98,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
 
     @Override
     public List<MedicalTest> getMedicalTestsByHospitalAdmissionAndDate(
-            HospitalAdmission hospitalAdmission, Date date) {
+            HospitalAdmission hospitalAdmission, LocalDate date) {
         throw new UnsupportedOperationException("TODO: implement");
     }
 }

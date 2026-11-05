@@ -75,6 +75,14 @@ public class MedicalServiceServicesImpl implements IMedicalServiceServices {
     }
 
     @Override
+    public MedicalService findMedicalServiceById(int id) {
+        return medicalServiceRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Medical service not found"));
+    }
+
+    ;
+
+    @Override
     public FilteredMedicalServicesResponse getPaginationFilteredServices(
             String search,
             int page,

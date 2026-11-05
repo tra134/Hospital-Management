@@ -20,6 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -137,13 +138,13 @@ public class DoctorServicesImpl implements IDoctorServices {
         String departmentName = department == null ? "" : department.getDepartmentName();
 
         Page<Doctor> doctors = doctorRepository.findDoctorsForBooking(
-                fullName, degree, departmentName, DateCommon.getToday(), ScheduleType.EXAMINATION, pageable
+                fullName, degree, departmentName, LocalDate.now(DateCommon.ZONE), ScheduleType.EXAMINATION, pageable
         );
 
         List<DoctorItemResponse> results = doctors.getContent().stream()
                 .map(doctor -> {
                     List<DoctorSchedule> doctorSchedules = doctorScheduleRepository.findValidSchedulesForBooking(
-                            doctor, DateCommon.getStartOfDay(DateCommon.getToday()), ScheduleType.EXAMINATION
+                            doctor, LocalDate.now(DateCommon.ZONE), ScheduleType.EXAMINATION
                     );
                     double price = doctorSchedules.get(0).getMedicalService().getPrice();
                     long totalRating = ratingRepository.countByDoctorAndDeletedIsFalse(doctor);

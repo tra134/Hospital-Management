@@ -1,4 +1,97 @@
 package com.Hospital.api.services.impl;
 
-public class DischargeServicesImpl {
+import com.Hospital.api.constant.HospitalAdmissionState;
+import com.Hospital.api.constant.TransactionStatus;
+import com.Hospital.api.dto.request.nurse.UpdateDischargeDetailsRequest;
+import com.Hospital.api.entity.Discharge;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.HospitalAdmission;
+import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.repository.DischargeRepository;
+import com.Hospital.api.services.IDischargeServices;
+import com.Hospital.api.services.IDoctorServices;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+
+@Service
+public class DischargeServicesImpl implements IDischargeServices {
+    private final DischargeRepository dischargeRepository;
+    private final IDoctorServices doctorServices;
+
+    public DischargeServicesImpl(
+            DischargeRepository dischargeRepository,
+            IDoctorServices doctorServices) {
+        this.dischargeRepository = dischargeRepository;
+        this.doctorServices = doctorServices;
+    }
+
+    /**
+     * Returns the Discharge for this admission, creating one if it doesn't exist.
+     * NOTE: has a side effect — if the admission isn't yet DISCHARGED, this rolls
+     * dischargeDate forward to today and persists it. Not a pure read.
+     */
+    @Override
+    @Transactional
+    public Discharge getDischargeByHospitalAdmission(HospitalAdmission hospitalAdmission) {
+        Discharge discharge = hospitalAdmission.getDischarge();
+        if (discharge != null) {
+            if (hospitalAdmission.getState() != HospitalAdmissionState.DISCHARGED) {
+                discharge.setDischargeDate(LocalDate.now());
+                dischargeRepository.save(discharge);
+            }
+            return discharge;
+        }
+
+        discharge = new Discharge();
+        discharge.setDischargeDate(LocalDate.now());
+        discharge.setHospitalAdmission(hospitalAdmission);
+        dischargeRepository.save(discharge);
+
+        return discharge;
+    }
+
+    @Override
+    @Transactional
+    public Discharge updateDischargeDetails(
+            HospitalAdmission hospitalAdmission,
+            UpdateDischargeDetailsRequest request,
+            Nurse inpatientNurse
+    ) {
+        Discharge discharge = getDischargeByHospitalAdmission(hospitalAdmission);
+        discharge.setDischargeSummary(request.dischargeSummary());
+        discharge.setTreatments(request.treatments());
+        discharge.setNote(request.note());
+        discharge.setReExaminationDate(request.reExaminationDate());
+
+        // doctorId == null means "no change" here, not "clear the doctor".
+        if (request.doctorId() != null) {
+            Doctor doctor = doctorServices.getDoctorById(request.doctorId());
+            discharge.setDoctor(doctor);
+        }
+
+        discharge.setNurse(inpatientNurse);
+        dischargeRepository.save(discharge);
+
+        return discharge;
+    }
+
+    @Override
+    public boolean isPaidDischarge(HospitalAdmission hospitalAdmission) {
+        Discharge discharge = hospitalAdmission.getDischarge();
+        if (discharge == null) {
+            return false;
+        }
+        Transaction transaction = discharge.getTransaction();
+        return transaction != null
+                && transaction.getStatus() == TransactionStatus.SUCCESS
+                && hospitalAdmission.getPaidDischargeFee();
+    }
+
+    @Override
+    public void saveDischarge(Discharge discharge) {
+        dischargeRepository.save(discharge);
+    }
 }

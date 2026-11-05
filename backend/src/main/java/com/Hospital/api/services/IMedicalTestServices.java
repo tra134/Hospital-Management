@@ -1,5 +1,6 @@
 package com.Hospital.api.services;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.MedicalTestState;
 import com.Hospital.api.constant.RoomType;
 import com.Hospital.api.dto.request.PayMedicalTestRequest;
@@ -37,8 +38,8 @@ public interface IMedicalTestServices {
 
     List<MedicalTestResultResponse> patientGetMedicalTestResults(
             String patientCode,
-            Date fromDate,
-            Date toDate,
+            LocalDate fromDate,
+            LocalDate toDate,
             String sort,
             int serviceId
     );
@@ -77,6 +78,6 @@ public interface IMedicalTestServices {
 
     List<MedicalTest> getMedicalTestsByHospitalAdmissionAndDate(
             HospitalAdmission hospitalAdmission,
-            Date date
+            LocalDate date
     );
 }

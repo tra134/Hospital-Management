@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.*;
 
 @Slf4j
@@ -261,7 +262,8 @@ public class ChatServicesImpl implements IChatServices {
         Booking bookingToCheck = checkBookingRefundable(request.bookingCode(), conversationToCheck);
 
         Transaction refundTransaction = new Transaction();
-        refundTransaction.setAmount(bookingToCheck.getTimeSlot().getDoctorSchedule().getMedicalService().getPrice());
+        refundTransaction.setAmount(BigDecimal.valueOf(
+                bookingToCheck.getTimeSlot().getDoctorSchedule().getMedicalService().getPrice()));
         refundTransaction.setPaymentType(PaymentType.REFUND);
         refundTransaction.setAccount(userAccount);
         refundTransaction.setStatus(TransactionStatus.SUCCESS);
@@ -272,7 +274,7 @@ public class ChatServicesImpl implements IChatServices {
         bookingToCheck.setRefundedConversationId(conversationId);
         bookingRepository.save(bookingToCheck);
 
-        userAccount.setBalance(userAccount.getBalance().add(BigDecimal.valueOf(refundTransaction.getAmount())));
+        userAccount.setBalance(userAccount.getBalance().add(refundTransaction.getAmount()));
         accountServices.saveAccount(userAccount);
 
         sendRefundNotification(bookingToCheck, userAccount);
@@ -341,7 +343,7 @@ public class ChatServicesImpl implements IChatServices {
             throw new BadRequestException("Booking does not belong to this user", 10022);
         }
         // Can't refund if more than 7 days have passed since the appointment date
-        if (doctorSchedule.getDate().getTime() + 7L * 24 * 60 * 60 * 1000 < DateCommon.getToday().getTime()) {
+        if (doctorSchedule.getDate().plusDays(7).isBefore(LocalDate.now(DateCommon.ZONE))) {
             throw new BadRequestException("Can't refund booking after 7 days", 10023);
         }
 

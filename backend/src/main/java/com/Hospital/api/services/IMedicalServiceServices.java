@@ -5,8 +5,10 @@ import com.Hospital.api.dto.request.admin.CreateServicesRequest;
 import com.Hospital.api.dto.request.admin.UpdateServiceRequest;
 import com.Hospital.api.dto.response.MedicalServiceResponse;
 import com.Hospital.api.dto.response.admin.FilteredMedicalServicesResponse;
+import com.Hospital.api.entity.MedicalService;
 
 import java.util.List;
+
 
 public interface IMedicalServiceServices {
 
@@ -17,6 +19,8 @@ public interface IMedicalServiceServices {
     MedicalServiceResponse restoreService(int serviceId);
 
     MedicalServiceResponse getMedicalServiceById(int serviceId);
+
+    MedicalService findMedicalServiceById(int id);
 
     FilteredMedicalServicesResponse getPaginationFilteredServices(
             String search,

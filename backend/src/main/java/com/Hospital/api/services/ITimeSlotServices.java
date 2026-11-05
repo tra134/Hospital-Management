@@ -1,4 +1,8 @@
 package com.Hospital.api.services;
 
-public class ITimeSlotServices {
+import com.Hospital.api.entity.TimeSlot;
+
+
+public interface ITimeSlotServices {
+    TimeSlot findTimeSlotByTimeSlotId(String timeSlotId);
 }
