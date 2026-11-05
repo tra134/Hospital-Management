@@ -11,7 +11,7 @@ import com.Hospital.api.entity.Booking;
 import com.Hospital.api.modules.chat.entity.Conversation;
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.modules.chat.entity.Message;
 import com.Hospital.api.modules.notification.entity.Notification;

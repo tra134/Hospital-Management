@@ -2,14 +2,14 @@ package com.Hospital.api.modules.account.service.impl;
 
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.staff.entity.Staff;
 import com.Hospital.api.modules.account.entity.TemporaryUser;
 import com.Hospital.api.modules.account.repository.AccountRepository;
 import com.Hospital.api.modules.staff.repository.DoctorRepository;
-import com.Hospital.api.repository.DoctorScheduleRepository;
+import com.Hospital.api.modules.schedule.repository.DoctorScheduleRepository;
 import com.Hospital.api.modules.patient.repository.PatientProfileRepository;
 import com.Hospital.api.modules.staff.repository.StaffRepository;
 import com.Hospital.api.modules.account.repository.TemporaryUserRepository;

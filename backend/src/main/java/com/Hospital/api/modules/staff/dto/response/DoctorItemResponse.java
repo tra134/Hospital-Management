@@ -3,9 +3,9 @@ package com.Hospital.api.modules.staff.dto.response;
 import com.Hospital.api.modules.rating.dto.response.RatingItemResponse;
 import com.Hospital.api.modules.staff.constant.Degree;
 import com.Hospital.api.common.constant.Gender;
-import com.Hospital.api.dto.response.doctor.DoctorScheduleItemResponse;
+import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleItemResponse;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 
 import java.util.List;
 import java.util.Optional;

@@ -2,22 +2,22 @@ package com.Hospital.api.modules.staff.service;
 
 import com.Hospital.api.modules.staff.constant.NurseType;
 import com.Hospital.api.modules.organization.constant.RoomType;
-import com.Hospital.api.constant.ScheduleSession;
-import com.Hospital.api.constant.ScheduleType;
+import com.Hospital.api.modules.schedule.constant.ScheduleSession;
+import com.Hospital.api.modules.schedule.constant.ScheduleType;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.staff.entity.Nurse;
-import com.Hospital.api.entity.NurseSchedule;
+import com.Hospital.api.modules.schedule.entity.NurseSchedule;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.account.repository.AccountRepository;
 import com.Hospital.api.modules.staff.repository.NurseRepository;
-import com.Hospital.api.repository.NurseScheduleRepository;
+import com.Hospital.api.modules.schedule.repository.NurseScheduleRepository;
 import com.Hospital.api.modules.organization.repository.RoomRepository;
 import com.Hospital.api.modules.organization.dto.response.RoomResponse;
 import com.Hospital.api.modules.staff.dto.response.ActiveNurseResponse;
-import com.Hospital.api.dto.response.nurse.NurseScheduleItemResponse;
+import com.Hospital.api.modules.schedule.dto.response.NurseScheduleItemResponse;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.security.JwtTokenProvider;
@@ -575,7 +575,7 @@ class NurseServiceTest {
         when(roomRepository.findRoomByRoomIdAndDepartmentAndDeletedIsFalse(roomId, department))
                 .thenReturn(Optional.of(room));
 
-        var request = new com.Hospital.api.dto.request.headnurse.CreateInpatientNurseScheduleRequest(
+        var request = new com.Hospital.api.modules.schedule.dto.request.CreateInpatientNurseScheduleRequest(
                 UUID.randomUUID(), 101, null, null, null, null);
 
         assertThatThrownBy(() -> nurseServices.createInpatientRoomSchedules(

@@ -1,7 +1,7 @@
 package com.Hospital.api.repository;
 
 import com.Hospital.api.entity.Booking;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.constant.TransactionStatus;
 import org.springframework.data.domain.Page;

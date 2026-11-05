@@ -1,6 +1,6 @@
 package com.Hospital.api.dto.response.admin;
 
-import com.Hospital.api.dto.response.admin.DoctorScheduleRoomResponse;
+import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
 import com.Hospital.api.dto.response.admin.PrescriptionItemResponse;
 import com.Hospital.api.constant.MedicalExamState;
 import com.Hospital.api.modules.staff.entity.Doctor;

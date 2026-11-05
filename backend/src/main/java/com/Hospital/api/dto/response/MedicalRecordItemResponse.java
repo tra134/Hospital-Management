@@ -4,14 +4,14 @@ import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import java.time.LocalDate;
 import com.Hospital.api.modules.staff.constant.Degree;
 import com.Hospital.api.common.constant.Gender;
-import com.Hospital.api.constant.ScheduleSession;
+import com.Hospital.api.modules.schedule.constant.ScheduleSession;
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.organization.entity.Room;
-import com.Hospital.api.entity.TimeSlot;
+import com.Hospital.api.modules.schedule.entity.TimeSlot;
 import com.Hospital.api.modules.address.entity.Ward;
 
 import java.util.Optional;

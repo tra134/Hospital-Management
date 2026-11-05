@@ -2,7 +2,7 @@ package com.Hospital.api.dto.response.nurse;
 
 import com.Hospital.api.dto.response.nurse.QueueBookingItem;
 import com.Hospital.api.entity.Booking;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 
 import java.util.List;
 import java.util.Optional;

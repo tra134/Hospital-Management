@@ -1,8 +1,8 @@
 package com.Hospital.api.modules.staff.repository;
 
 import com.Hospital.api.modules.staff.constant.Degree;
-import com.Hospital.api.constant.ScheduleSession;
-import com.Hospital.api.constant.ScheduleType;
+import com.Hospital.api.modules.schedule.constant.ScheduleSession;
+import com.Hospital.api.modules.schedule.constant.ScheduleType;
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import org.springframework.data.domain.Page;

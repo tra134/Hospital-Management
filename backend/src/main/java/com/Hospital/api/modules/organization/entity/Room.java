@@ -1,11 +1,11 @@
 package com.Hospital.api.modules.organization.entity;
 
 import com.Hospital.api.modules.organization.entity.Department;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.entity.MedicalTest;
-import com.Hospital.api.entity.NurseSchedule;
+import com.Hospital.api.modules.schedule.entity.NurseSchedule;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import jakarta.persistence.*;

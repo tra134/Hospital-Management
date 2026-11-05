@@ -2,7 +2,7 @@ package com.Hospital.api.modules.staff.entity;
 
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Discharge;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;
 import com.Hospital.api.modules.rating.entity.Rating;

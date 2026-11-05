@@ -3,7 +3,7 @@ package com.Hospital.api.dto.response;
 import java.time.LocalDate;
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 
 import java.util.UUID;
 

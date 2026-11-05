@@ -2,16 +2,16 @@ package com.Hospital.api.modules.staff.service;
 
 import com.Hospital.api.modules.staff.constant.NurseType;
 import com.Hospital.api.modules.organization.constant.RoomType;
-import com.Hospital.api.constant.ScheduleSession;
-import com.Hospital.api.dto.request.headnurse.CreateExamNurseScheduleRequest;
-import com.Hospital.api.dto.request.headnurse.CreateInpatientNurseScheduleRequest;
+import com.Hospital.api.modules.schedule.constant.ScheduleSession;
+import com.Hospital.api.modules.schedule.dto.request.CreateExamNurseScheduleRequest;
+import com.Hospital.api.modules.schedule.dto.request.CreateInpatientNurseScheduleRequest;
 import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.modules.organization.dto.response.RoomResponse;
 import com.Hospital.api.modules.staff.dto.response.ActiveNurseResponse;
-import com.Hospital.api.dto.response.headnurse.DateHasInpatientScheduleResponse;
-import com.Hospital.api.dto.response.headnurse.ExaminationNurseScheduleResponse;
-import com.Hospital.api.dto.response.nurse.NurseDoctorScheduleItemResponse;
-import com.Hospital.api.dto.response.nurse.NurseScheduleItemResponse;
+import com.Hospital.api.modules.schedule.dto.response.DateHasInpatientScheduleResponse;
+import com.Hospital.api.modules.schedule.dto.response.ExaminationNurseScheduleResponse;
+import com.Hospital.api.modules.schedule.dto.response.NurseDoctorScheduleItemResponse;
+import com.Hospital.api.modules.schedule.dto.response.NurseScheduleItemResponse;
 import com.Hospital.api.modules.staff.entity.Nurse;
 
 import java.util.List;
