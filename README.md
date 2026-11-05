@@ -36,20 +36,24 @@ cd backend
 ## Project Structure
 
 ```
-├── backend/          # Spring Boot API
+├── backend/                  # Spring Boot API
 │   ├── src/main/java/com/Hospital/api/
-│   │   ├── config/       # Security, CORS, etc.
-│   │   ├── constant/     # Enums
-│   │   ├── controller/   # REST endpoints
-│   │   ├── dto/          # Request/Response DTOs
-│   │   ├── entity/       # JPA entities
-│   │   ├── repository/   # Data repositories
-│   │   ├── security/     # JWT, auth
-│   │   └── services/     # Business logic
+│   │   ├── common/           # shared constants, DTOs, exceptions, utils
+│   │   ├── security/         # JWT, filters, security config
+│   │   ├── integration/      # cloudinary, firebase, msgraph
+│   │   └── modules/<name>/   # one folder per business function
+│   │       ├── controller/
+│   │       ├── service/ (+ impl/)
+│   │       ├── repository/
+│   │       ├── entity/
+│   │       ├── constant/
+│   │       └── dto/ (request/, response/)
 │   └── src/main/resources/
-│       ├── application.yml
-│       └── db/migration/  # Flyway SQL migrations
-├── frontend/         # React app
-├── docs/             # ERD, plan
-└── k6/               # Load tests
+│       └── application.yml
+├── frontend/                 # React Native / Expo app
+├── tests/                    # api/ (shell), db/ (SQL), load/ (k6)
+└── docs/                     # architecture/, trial-and-error/
 ```
+
+Modules: account, address, booking, chat, examination, inpatient, notification,
+organization, patient, payment, pharmacy, rating, schedule, staff, statistics.
