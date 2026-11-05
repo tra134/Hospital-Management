@@ -1,6 +1,6 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Conversation;
+import com.Hospital.api.modules.chat.entity.Conversation;
 import com.Hospital.api.entity.Staff;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.DiscriminatorValue;

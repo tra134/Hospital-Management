@@ -1,8 +1,8 @@
-package com.Hospital.api.repository;
+package com.Hospital.api.modules.chat.repository;
 
-import com.Hospital.api.constant.ConversationState;
+import com.Hospital.api.modules.chat.constant.ConversationState;
 import com.Hospital.api.entity.Account;
-import com.Hospital.api.entity.Conversation;
+import com.Hospital.api.modules.chat.entity.Conversation;
 import com.Hospital.api.entity.SupportAgent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

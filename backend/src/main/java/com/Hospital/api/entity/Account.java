@@ -1,6 +1,6 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Conversation;
+import com.Hospital.api.modules.chat.entity.Conversation;
 import com.Hospital.api.entity.Device;
 import com.Hospital.api.modules.notification.entity.Notification;
 import com.Hospital.api.entity.PatientProfile;

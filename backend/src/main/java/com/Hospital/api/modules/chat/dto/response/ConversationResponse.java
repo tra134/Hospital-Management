@@ -1,7 +1,7 @@
-package com.Hospital.api.dto.response.chat;
+package com.Hospital.api.modules.chat.dto.response;
 
-import com.Hospital.api.entity.Conversation;
-import com.Hospital.api.entity.Message;
+import com.Hospital.api.modules.chat.entity.Conversation;
+import com.Hospital.api.modules.chat.entity.Message;
 import lombok.Builder;
 
 import java.util.Date;

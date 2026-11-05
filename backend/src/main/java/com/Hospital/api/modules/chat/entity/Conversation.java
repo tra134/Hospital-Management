@@ -1,7 +1,10 @@
-package com.Hospital.api.entity;
+package com.Hospital.api.modules.chat.entity;
 
-import com.Hospital.api.entity.Conversation;
+import com.Hospital.api.entity.Account;
+import com.Hospital.api.modules.chat.entity.Message;
+import com.Hospital.api.entity.SupportAgent;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.Hospital.api.modules.chat.constant.ConversationState;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -9,48 +12,55 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
-import org.hibernate.annotations.Nationalized;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "message")
+@Table(name = "conversation")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString(onlyExplicitlyIncluded = true)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-public class Message {
+public class Conversation {
 
     @Id
     @EqualsAndHashCode.Include
     @ToString.Include
-    private UUID messageId;
-
-    @Nationalized
-    private String message;
+    private UUID conversationId;
 
     @ToString.Include
-    private int sequenceNumber;
+    private ConversationState state;
 
-    private boolean isSupportAgent;
+    private int maxSequenceNumber;
 
     private Date createdAt;
     private Date lastModifiedAt;
 
 
-    // --- Relationship ---
+    // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonBackReference
-    private Conversation conversation;
+    private SupportAgent supportAgent;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonBackReference
+    private Account account;
+
+    @OneToMany(mappedBy = "conversation")
+    @JsonBackReference
+    private List<Message> messages = new ArrayList<>();
 
     @PrePersist
     private void onCreate() {
-        this.messageId = UUID.randomUUID();
+        this.conversationId = UUID.randomUUID();
         this.createdAt = new Date();
         this.lastModifiedAt = new Date();
+        this.maxSequenceNumber = 0;
     }
 
     @PreUpdate

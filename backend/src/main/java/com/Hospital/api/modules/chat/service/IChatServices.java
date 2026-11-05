@@ -1,11 +1,11 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.chat.service;
 
-import com.Hospital.api.constant.MessageDirection;
+import com.Hospital.api.modules.chat.constant.MessageDirection;
 import com.Hospital.api.dto.request.RefundDataRequest;
-import com.Hospital.api.dto.request.chat.SendMessageRequest;
+import com.Hospital.api.modules.chat.dto.request.SendMessageRequest;
 import com.Hospital.api.dto.response.CheckBookingRefundResponse;
-import com.Hospital.api.dto.response.chat.ConversationResponse;
-import com.Hospital.api.dto.response.chat.MessagesResponse;
+import com.Hospital.api.modules.chat.dto.response.ConversationResponse;
+import com.Hospital.api.modules.chat.dto.response.MessagesResponse;
 
 import java.util.List;
 import java.util.UUID;

@@ -1,7 +1,7 @@
-package com.Hospital.api.repository;
+package com.Hospital.api.modules.chat.repository;
 
-import com.Hospital.api.entity.Conversation;
-import com.Hospital.api.entity.Message;
+import com.Hospital.api.modules.chat.entity.Conversation;
+import com.Hospital.api.modules.chat.entity.Message;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

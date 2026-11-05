@@ -1,11 +1,11 @@
-package com.Hospital.api.controller;
+package com.Hospital.api.modules.chat.controller;
 
-import com.Hospital.api.constant.MessageDirection;
+import com.Hospital.api.modules.chat.constant.MessageDirection;
 import com.Hospital.api.dto.request.RefundDataRequest;
-import com.Hospital.api.dto.request.chat.AcceptConversationRequest;
-import com.Hospital.api.dto.request.chat.SendMessageRequest;
+import com.Hospital.api.modules.chat.dto.request.AcceptConversationRequest;
+import com.Hospital.api.modules.chat.dto.request.SendMessageRequest;
 import com.Hospital.api.common.dto.GeneralResponse;
-import com.Hospital.api.services.IChatServices;
+import com.Hospital.api.modules.chat.service.IChatServices;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;

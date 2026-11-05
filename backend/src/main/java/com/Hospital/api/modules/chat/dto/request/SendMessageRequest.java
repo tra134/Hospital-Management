@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.chat;
+package com.Hospital.api.modules.chat.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

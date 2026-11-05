@@ -1,4 +1,4 @@
-package com.Hospital.api.constant;
+package com.Hospital.api.modules.chat.constant;
 
 public enum ConversationState {
     WAITING_FOR_AGENT,
