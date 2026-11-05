@@ -115,3 +115,43 @@ designed. This is a good candidate for the "calmer day, dedicated task" list alo
 consolidation, rather than something to solve piecemeal under today's time pressure. When you're ready to tackle it,
 flag it and I'll design the one shared solution properly (including the Vietnamese-diacritics question I raised back
 then, which is still open) rather than writing three slightly-different one-off fixe
+
+#####
+
+// TODO: in-memory locks only protect a single JVM instance and this map never
+// evicts entries (slow memory leak). Consider a DB-level unique constraint on
+// (hospital_admission_id, hospitalization_date) + handling the conflict on insert,
+// or a pessimistic lock on the repository query, if this service is ever scaled
+// horizontally.
+
+Giả sử business rule là:
+
+Một HospitalAdmission chỉ được có một HospitalizationDetail cho một ngày.
+
+Thì database nên enforce:
+
+hospitalAdmissionId + hospitalizationDate
+↓
+UNIQUE
+
+Ví dụ conceptually:
+
+UNIQUE(hospital_admission_id, hospitalization_date)
+
+Khi đó dù có:
+
+Server A
+Server B
+Server C
+
+cùng insert:
+
+Admission A + 2026-10-02
+
+database vẫn đảm bảo chỉ có một record.
+
+Đây là điểm quan trọng:
+
+Application lock bảo vệ logic; database constraint bảo vệ data integrity.
+
+Tốt nhất thường là có cả hai nếu cần tối ưu contention, nhưng DB constraint mới là source of truth.
