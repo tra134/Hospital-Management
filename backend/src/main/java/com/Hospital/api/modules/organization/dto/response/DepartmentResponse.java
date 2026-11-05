@@ -1,8 +1,8 @@
 package com.Hospital.api.modules.organization.dto.response;
 
 import com.Hospital.api.modules.organization.entity.Department;
-import com.Hospital.api.entity.Doctor;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Nurse;
 
 import java.util.Optional;
 import java.util.UUID;

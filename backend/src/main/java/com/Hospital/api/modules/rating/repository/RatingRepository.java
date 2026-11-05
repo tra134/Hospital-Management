@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.rating.repository;
 
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.rating.entity.Rating;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

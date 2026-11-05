@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.response.doctor;
 
 import com.Hospital.api.constant.ScheduleType;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.DoctorSchedule;
 
 import java.util.Optional;

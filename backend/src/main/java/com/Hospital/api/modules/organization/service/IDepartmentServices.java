@@ -5,8 +5,8 @@ import com.Hospital.api.modules.organization.dto.request.UpdateDepartmentRequest
 import com.Hospital.api.modules.organization.dto.response.DepartmentResponse;
 import com.Hospital.api.modules.organization.dto.response.FilteredDepartmentsResponse;
 import com.Hospital.api.modules.organization.entity.Department;
-import com.Hospital.api.entity.Doctor;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Nurse;
 
 import java.util.List;
 import java.util.UUID;

@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.response.nurse;
 
-import com.Hospital.api.constant.Degree;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.constant.Degree;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.HospitalizationDetail;
 
 import java.math.BigDecimal;

@@ -1,7 +1,7 @@
 package com.Hospital.api.services;
 
 import com.Hospital.api.dto.request.nurse.CreateTreatmentMedicineRequest;
-import com.Hospital.api.dto.request.nurse.DoctorDetailsRequest;
+import com.Hospital.api.modules.staff.dto.request.DoctorDetailsRequest;
 import com.Hospital.api.dto.request.nurse.HospitalAdmissionInvoiceRequest;
 import com.Hospital.api.dto.request.nurse.UpdateDailyHospitalAdmissionDetailsRequest;
 import com.Hospital.api.dto.request.nurse.UpdateDischargeDetailsRequest;

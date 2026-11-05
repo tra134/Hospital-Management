@@ -2,7 +2,7 @@ package com.Hospital.api.entity;
 
 import com.Hospital.api.entity.Discharge;
 import com.Hospital.api.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.Pharmacist;
+import com.Hospital.api.modules.staff.entity.Pharmacist;
 import com.Hospital.api.entity.PrescriptionItem;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;

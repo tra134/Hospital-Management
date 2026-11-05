@@ -1,7 +1,7 @@
 package com.Hospital.api.modules.account.repository;
 
 import com.Hospital.api.modules.account.entity.Account;
-import com.Hospital.api.entity.Staff;
+import com.Hospital.api.modules.staff.entity.Staff;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

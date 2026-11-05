@@ -2,7 +2,7 @@ package com.Hospital.api.modules.chat.entity;
 
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.chat.entity.Message;
-import com.Hospital.api.entity.SupportAgent;
+import com.Hospital.api.modules.staff.entity.SupportAgent;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.modules.chat.constant.ConversationState;
 import jakarta.persistence.*;

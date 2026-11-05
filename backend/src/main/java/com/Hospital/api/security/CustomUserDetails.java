@@ -1,13 +1,13 @@
 package com.Hospital.api.security;
 
 import com.Hospital.api.modules.account.entity.Account;
-import com.Hospital.api.entity.Admin;
-import com.Hospital.api.entity.Doctor;
-import com.Hospital.api.entity.LaboratoryTechnician;
-import com.Hospital.api.entity.Nurse;
-import com.Hospital.api.entity.Pharmacist;
-import com.Hospital.api.entity.Staff;
-import com.Hospital.api.entity.SupportAgent;
+import com.Hospital.api.modules.staff.entity.Admin;
+import com.Hospital.api.modules.staff.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.LaboratoryTechnician;
+import com.Hospital.api.modules.staff.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Pharmacist;
+import com.Hospital.api.modules.staff.entity.Staff;
+import com.Hospital.api.modules.staff.entity.SupportAgent;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;

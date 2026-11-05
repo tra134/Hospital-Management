@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.request.doctor;
 
 import com.Hospital.api.modules.organization.entity.Department;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.DoctorSchedule;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 

@@ -1,10 +1,10 @@
 package com.Hospital.api.modules.organization.service.impl;
 
 import com.Hospital.api.modules.organization.entity.Department;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.entity.MedicalTest;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.organization.constant.ServiceType;
@@ -19,8 +19,8 @@ import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.organization.repository.MedicalServiceRepository;
 import com.Hospital.api.modules.organization.repository.RoomRepository;
 import com.Hospital.api.modules.organization.service.IDepartmentServices;
-import com.Hospital.api.services.IDoctorServices;
-import com.Hospital.api.services.INurseServices;
+import com.Hospital.api.modules.staff.service.IDoctorServices;
+import com.Hospital.api.modules.staff.service.INurseServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;

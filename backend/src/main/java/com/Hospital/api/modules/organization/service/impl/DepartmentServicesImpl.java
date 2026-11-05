@@ -1,14 +1,14 @@
 package com.Hospital.api.modules.organization.service.impl;
 
 import com.Hospital.api.modules.organization.entity.Department;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.organization.repository.DepartmentRepository;
-import com.Hospital.api.repository.DoctorRepository;
+import com.Hospital.api.modules.staff.repository.DoctorRepository;
 import com.Hospital.api.modules.organization.repository.MedicalServiceRepository;
-import com.Hospital.api.repository.NurseRepository;
+import com.Hospital.api.modules.staff.repository.NurseRepository;
 import com.Hospital.api.modules.organization.repository.RoomRepository;
 import com.Hospital.api.modules.organization.dto.request.CreateDepartmentRequest;
 import com.Hospital.api.modules.organization.dto.request.UpdateDepartmentRequest;

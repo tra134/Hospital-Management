@@ -2,18 +2,18 @@ package com.Hospital.api.services.impl;
 
 import com.Hospital.api.constant.Fee;
 import com.Hospital.api.constant.HospitalAdmissionState;
-import com.Hospital.api.constant.NurseType;
+import com.Hospital.api.modules.staff.constant.NurseType;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.dto.request.nurse.HospitalAdmissionDetailsRequest;
 import com.Hospital.api.dto.request.nurse.UpdateRoomHospitalAdmissionRequest;
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.repository.HospitalAdmissionRepository;
 import com.Hospital.api.services.IDischargeServices;
 import com.Hospital.api.services.IHospitalAdmissionServices;
-import com.Hospital.api.services.INurseServices;
+import com.Hospital.api.modules.staff.service.INurseServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
 import org.springframework.stereotype.Service;
 

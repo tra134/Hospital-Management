@@ -5,7 +5,7 @@ import com.Hospital.api.dto.request.BookingRequest;
 import com.Hospital.api.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.dto.request.nurse.HospitalAdmissionInvoiceRequest;
 import com.Hospital.api.dto.response.PaymentResponse;
-import com.Hospital.api.entity.Cashier;
+import com.Hospital.api.modules.staff.entity.Cashier;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.Transaction;
 

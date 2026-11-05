@@ -4,13 +4,13 @@ import com.Hospital.api.constant.HospitalAdmissionState;
 import com.Hospital.api.constant.TransactionStatus;
 import com.Hospital.api.dto.request.nurse.UpdateDischargeDetailsRequest;
 import com.Hospital.api.entity.Discharge;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.entity.Transaction;
 import com.Hospital.api.repository.DischargeRepository;
 import com.Hospital.api.services.IDischargeServices;
-import com.Hospital.api.services.IDoctorServices;
+import com.Hospital.api.modules.staff.service.IDoctorServices;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

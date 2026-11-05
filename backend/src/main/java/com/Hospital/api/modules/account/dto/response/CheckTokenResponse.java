@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.account.dto.response;
 
-import com.Hospital.api.constant.NurseType;
+import com.Hospital.api.modules.staff.constant.NurseType;
 import lombok.Builder;
 
 import java.math.BigDecimal;

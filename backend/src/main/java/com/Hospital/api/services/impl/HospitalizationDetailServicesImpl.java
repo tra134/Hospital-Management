@@ -1,13 +1,13 @@
 package com.Hospital.api.services.impl;
 
 import com.Hospital.api.dto.request.nurse.UpdateDailyHospitalAdmissionDetailsRequest;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.repository.HospitalizationDetailRepository;
-import com.Hospital.api.services.IDoctorServices;
+import com.Hospital.api.modules.staff.service.IDoctorServices;
 import com.Hospital.api.services.IHospitalizationDetailServices;
 import org.springframework.stereotype.Service;
 

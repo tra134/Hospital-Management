@@ -7,7 +7,7 @@ import com.Hospital.api.constant.MedicalExamState;
 import com.Hospital.api.dto.request.headdoctor.CreateDoctorScheduleRequest;
 import com.Hospital.api.dto.request.headdoctor.UpdateDoctorScheduleRequest;
 import com.Hospital.api.common.dto.PaginationResponse;
-import com.Hospital.api.dto.response.admin.ActiveDoctorResponse;
+import com.Hospital.api.modules.staff.dto.response.ActiveDoctorResponse;
 import com.Hospital.api.dto.response.admin.DoctorScheduleRoomResponse;
 import com.Hospital.api.dto.response.ScheduleRoomHeadDoctorResponse;
 import com.Hospital.api.dto.response.nurse.QueueBookingResponse;

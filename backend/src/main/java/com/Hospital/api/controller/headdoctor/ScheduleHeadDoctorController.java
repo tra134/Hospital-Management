@@ -3,7 +3,7 @@ package com.Hospital.api.controller.headdoctor;
 import com.Hospital.api.dto.request.headdoctor.CreateDoctorScheduleRequest;
 import com.Hospital.api.dto.request.headdoctor.UpdateDoctorScheduleRequest;
 import com.Hospital.api.common.dto.GeneralResponse;
-import com.Hospital.api.services.IDoctorServices;
+import com.Hospital.api.modules.staff.service.IDoctorServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
 import com.Hospital.api.services.IScheduleDoctorServices;
 import jakarta.validation.Valid;

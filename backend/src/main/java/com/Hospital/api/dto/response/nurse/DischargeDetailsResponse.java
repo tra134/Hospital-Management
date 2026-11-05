@@ -1,8 +1,8 @@
 package com.Hospital.api.dto.response.nurse;
 
-import com.Hospital.api.constant.Degree;
+import com.Hospital.api.modules.staff.constant.Degree;
 import com.Hospital.api.entity.Discharge;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 
 import java.time.LocalDate;
 import java.util.UUID;

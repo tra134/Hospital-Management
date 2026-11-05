@@ -1,7 +1,7 @@
 package com.Hospital.api.controller.nurse;
 
 import com.Hospital.api.common.dto.GeneralResponse;
-import com.Hospital.api.services.INurseServices;
+import com.Hospital.api.modules.staff.service.INurseServices;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;

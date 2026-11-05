@@ -8,7 +8,7 @@ import com.Hospital.api.dto.response.nurse.NurseScheduleItemResponse;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.GlobalExceptionHandler;
-import com.Hospital.api.services.INurseServices;
+import com.Hospital.api.modules.staff.service.INurseServices;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -146,7 +146,7 @@ class NurseScheduleControllerTest {
                 UUID.randomUUID(), LocalDate.now(), ScheduleSession.MORNING,
                 "Room A", "Cardiology",
                 UUID.randomUUID(), "Dr. Smith",
-                com.Hospital.api.constant.Degree.BS);
+                com.Hospital.api.modules.staff.constant.Degree.BS);
 
         when(nurseServices.getTodayExaminationSchedules(anyString()))
                 .thenReturn(List.of(scheduleResponse));
@@ -197,13 +197,13 @@ class NurseScheduleControllerTest {
                 UUID.randomUUID(), LocalDate.now(), ScheduleSession.MORNING,
                 "Room A", "Cardiology",
                 UUID.randomUUID(), "Dr. Smith",
-                com.Hospital.api.constant.Degree.BS);
+                com.Hospital.api.modules.staff.constant.Degree.BS);
 
         NurseDoctorScheduleItemResponse schedule2 = new NurseDoctorScheduleItemResponse(
                 UUID.randomUUID(), LocalDate.now(), ScheduleSession.AFTERNOON,
                 "Room B", "Cardiology",
                 UUID.randomUUID(), "Dr. Jones",
-                com.Hospital.api.constant.Degree.ThS);
+                com.Hospital.api.modules.staff.constant.Degree.ThS);
 
         when(nurseServices.getTodayExaminationSchedules(anyString()))
                 .thenReturn(List.of(schedule1, schedule2));

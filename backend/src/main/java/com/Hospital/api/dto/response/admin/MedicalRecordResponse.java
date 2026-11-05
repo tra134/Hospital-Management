@@ -3,7 +3,7 @@ package com.Hospital.api.dto.response.admin;
 import com.Hospital.api.dto.response.admin.DoctorScheduleRoomResponse;
 import com.Hospital.api.dto.response.admin.PrescriptionItemResponse;
 import com.Hospital.api.constant.MedicalExamState;
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.Prescription;
 import com.Hospital.api.entity.PrescriptionItem;

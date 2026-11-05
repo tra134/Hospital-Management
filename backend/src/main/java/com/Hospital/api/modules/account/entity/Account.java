@@ -4,7 +4,7 @@ import com.Hospital.api.modules.chat.entity.Conversation;
 import com.Hospital.api.modules.account.entity.Device;
 import com.Hospital.api.modules.notification.entity.Notification;
 import com.Hospital.api.entity.PatientProfile;
-import com.Hospital.api.entity.Staff;
+import com.Hospital.api.modules.staff.entity.Staff;
 import com.Hospital.api.entity.Transaction;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;

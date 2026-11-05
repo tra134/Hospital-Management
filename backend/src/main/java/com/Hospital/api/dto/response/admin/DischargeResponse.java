@@ -2,7 +2,7 @@ package com.Hospital.api.dto.response.admin;
 
 import com.Hospital.api.dto.response.nurse.DischargeDetailsResponse;
 import com.Hospital.api.entity.Discharge;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 
 import java.util.UUID;
 

@@ -4,7 +4,7 @@ import com.Hospital.api.constant.HospitalAdmissionState;
 import com.Hospital.api.dto.request.nurse.HospitalAdmissionDetailsRequest;
 import com.Hospital.api.dto.request.nurse.UpdateRoomHospitalAdmissionRequest;
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 
 import java.util.List;
 import java.util.UUID;

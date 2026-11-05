@@ -1,9 +1,9 @@
 package com.Hospital.api.modules.organization.entity;
 
-import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;

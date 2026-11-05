@@ -3,7 +3,7 @@ package com.Hospital.api.services;
 import com.Hospital.api.dto.request.nurse.UpdateDailyHospitalAdmissionDetailsRequest;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;
-import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.modules.staff.entity.Nurse;
 
 import java.time.LocalDate;
 
