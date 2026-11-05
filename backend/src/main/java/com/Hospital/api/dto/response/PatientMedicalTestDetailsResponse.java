@@ -1,5 +1,6 @@
 package com.Hospital.api.dto.response;
 
+import com.Hospital.api.dto.response.MedicalTestResponse;
 import com.Hospital.api.dto.response.admin.PatientProfileResponse;
 import com.Hospital.api.entity.MedicalTest;
 import com.Hospital.api.entity.PatientProfile;

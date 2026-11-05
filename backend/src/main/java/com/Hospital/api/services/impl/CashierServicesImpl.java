@@ -1,5 +1,6 @@
 package com.Hospital.api.services.impl;
 
+import com.Hospital.api.services.impl.InpatientServicesImpl;
 import com.Hospital.api.constant.Fee;
 import com.Hospital.api.constant.HospitalAdmissionState;
 import com.Hospital.api.constant.PaymentMethod;

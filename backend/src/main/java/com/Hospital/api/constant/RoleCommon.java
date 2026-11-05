@@ -1,5 +1,6 @@
 package com.Hospital.api.constant;
 
+import com.Hospital.api.constant.Role;
 import com.Hospital.api.entity.Admin;
 import com.Hospital.api.entity.Cashier;
 import com.Hospital.api.entity.Doctor;

@@ -1,5 +1,7 @@
 package com.Hospital.api.entity;
 
+import com.Hospital.api.entity.HospitalizationDetail;
+import com.Hospital.api.entity.Medicine;
 import com.Hospital.api.constant.MedicineUnit;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;

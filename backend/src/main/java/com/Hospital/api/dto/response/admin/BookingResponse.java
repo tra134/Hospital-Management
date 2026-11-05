@@ -1,5 +1,9 @@
 package com.Hospital.api.dto.response.admin;
 
+import com.Hospital.api.dto.response.admin.BookingInfoResponse;
+import com.Hospital.api.dto.response.admin.DoctorScheduleRoomResponse;
+import com.Hospital.api.dto.response.admin.MedicalRecordResponse;
+import com.Hospital.api.dto.response.admin.PatientProfileResponse;
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 

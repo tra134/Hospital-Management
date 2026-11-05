@@ -1,5 +1,6 @@
 package com.Hospital.api.entity;
 
+import com.Hospital.api.entity.Account;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.common.constant.Gender;
 import jakarta.persistence.*;

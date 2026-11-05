@@ -1,5 +1,10 @@
 package com.Hospital.api.entity;
 
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.HospitalAdmission;
+import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.entity.Room;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;

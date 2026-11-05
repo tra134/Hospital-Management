@@ -1,5 +1,7 @@
 package com.Hospital.api.entity;
 
+import com.Hospital.api.entity.Booking;
+import com.Hospital.api.entity.DoctorSchedule;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
