@@ -1,8 +1,8 @@
-package com.Hospital.api.controller.patient;
+package com.Hospital.api.modules.rating.controller;
 
-import com.Hospital.api.dto.request.admin.AddRatingRequest;
+import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
 import com.Hospital.api.common.dto.GeneralResponse;
-import com.Hospital.api.services.IRatingServices;
+import com.Hospital.api.modules.rating.service.IRatingServices;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

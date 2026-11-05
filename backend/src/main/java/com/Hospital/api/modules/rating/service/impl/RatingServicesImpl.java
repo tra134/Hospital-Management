@@ -1,17 +1,17 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.modules.rating.service.impl;
 
-import com.Hospital.api.dto.request.admin.AddRatingRequest;
-import com.Hospital.api.dto.response.RatingResponse;
+import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
+import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.Patient;
-import com.Hospital.api.entity.Rating;
+import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.repository.BookingRepository;
 import com.Hospital.api.repository.DoctorRepository;
-import com.Hospital.api.repository.RatingRepository;
+import com.Hospital.api.modules.rating.repository.RatingRepository;
 import com.Hospital.api.services.IPatientServices;
-import com.Hospital.api.services.IRatingServices;
+import com.Hospital.api.modules.rating.service.IRatingServices;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;

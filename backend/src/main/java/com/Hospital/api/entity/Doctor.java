@@ -5,7 +5,7 @@ import com.Hospital.api.entity.Discharge;
 import com.Hospital.api.entity.DoctorSchedule;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.HospitalizationDetail;
-import com.Hospital.api.entity.Rating;
+import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.entity.Staff;
 import com.Hospital.api.constant.Degree;
 import jakarta.persistence.*;

@@ -1,19 +1,19 @@
-package com.Hospital.api.unit;
+package com.Hospital.api.modules.rating.service;
 
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.DoctorSchedule;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.Patient;
-import com.Hospital.api.entity.Rating;
-import com.Hospital.api.dto.request.admin.AddRatingRequest;
-import com.Hospital.api.dto.response.RatingResponse;
+import com.Hospital.api.modules.rating.entity.Rating;
+import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
+import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.repository.BookingRepository;
 import com.Hospital.api.repository.DoctorRepository;
-import com.Hospital.api.repository.RatingRepository;
+import com.Hospital.api.modules.rating.repository.RatingRepository;
 import com.Hospital.api.services.IPatientServices;
-import com.Hospital.api.services.impl.RatingServicesImpl;
+import com.Hospital.api.modules.rating.service.impl.RatingServicesImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

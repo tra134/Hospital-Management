@@ -1,6 +1,6 @@
 package com.Hospital.api.dto.response;
 
-import com.Hospital.api.dto.response.RatingResponse;
+import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import java.time.LocalDate;
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.common.constant.Gender;

@@ -1,11 +1,11 @@
-package com.Hospital.api.unit;
+package com.Hospital.api.modules.rating.controller;
 
-import com.Hospital.api.controller.patient.RatingController;
-import com.Hospital.api.dto.request.admin.AddRatingRequest;
-import com.Hospital.api.dto.response.RatingResponse;
+import com.Hospital.api.modules.rating.controller.RatingController;
+import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
+import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.GlobalExceptionHandler;
-import com.Hospital.api.services.IRatingServices;
+import com.Hospital.api.modules.rating.service.IRatingServices;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

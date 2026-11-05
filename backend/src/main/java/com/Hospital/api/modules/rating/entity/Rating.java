@@ -1,4 +1,4 @@
-package com.Hospital.api.entity;
+package com.Hospital.api.modules.rating.entity;
 
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.entity.Doctor;

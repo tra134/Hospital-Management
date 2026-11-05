@@ -1,6 +1,6 @@
 package com.Hospital.api.dto.response.admin;
 
-import com.Hospital.api.dto.response.RatingItemResponse;
+import com.Hospital.api.modules.rating.dto.response.RatingItemResponse;
 
 import java.util.List;
 import java.util.Map;
