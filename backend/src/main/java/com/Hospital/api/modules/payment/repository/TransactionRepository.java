@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.payment.repository;
 
-import com.Hospital.api.modules.payment.constant.PaymentMethod;
 import com.Hospital.api.modules.payment.constant.PaymentType;
 import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.account.entity.Account;
@@ -12,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -20,14 +20,14 @@ import java.util.UUID;
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
 
     Page<Transaction> findByPaymentMethodInAndStatusInAndPaymentTypeInOrderByCreatedAtDesc(
-            List<PaymentMethod> paymentMethods,
+            List<String> paymentMethods,
             List<TransactionStatus> transactionStatus,
             List<PaymentType> paymentTypes,
             Pageable pageable
     );
 
     List<Transaction> findByPaymentMethodInAndStatusInAndPaymentTypeIn(
-            List<PaymentMethod> paymentMethods,
+            List<String> paymentMethods,
             List<TransactionStatus> transactionStatus,
             List<PaymentType> paymentTypes
     );
@@ -37,11 +37,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             "AND (t.paymentMethod IN :paymentMethods OR t.paymentMethod IS NULL) " +
             "ORDER BY t.createdAt DESC")
     Page<Transaction> findFilteredTransactionsHasCashMethod(
-            @Param("paymentMethods") List<PaymentMethod> paymentMethods,
+            @Param("paymentMethods") List<String> paymentMethods,
             @Param("transactionStatus") List<TransactionStatus> transactionStatus,
             Pageable pageable);
 
-    long countByPaymentMethod(PaymentMethod paymentMethod);
+    long countByPaymentMethod(String paymentMethod);
 
     List<Transaction> findByCreatedAtBetweenAndPaymentTypeInAndStatus(
             Instant startDate,
@@ -69,7 +69,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             "FROM Transaction t " +
             "WHERE t.createdAt BETWEEN :startDate AND :endDate " +
             "AND t.account = :account AND t.status = :status")
-    Double sumAmountByCreatedAtBetweenAndAccount(
+    BigDecimal sumAmountByCreatedAtBetweenAndAccount(
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate,
             @Param("account") Account account,

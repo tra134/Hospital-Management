@@ -1,0 +1,146 @@
+package com.Hospital.api.modules.payment.service;
+
+import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.modules.account.entity.Account;
+import com.Hospital.api.modules.account.service.IAccountServices;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
+import com.Hospital.api.modules.payment.constant.PaymentType;
+import com.Hospital.api.modules.payment.dto.request.OpenWalletRequest;
+import com.Hospital.api.modules.payment.dto.request.TopUpWalletRequest;
+import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
+import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.payment.repository.TransactionRepository;
+import com.Hospital.api.modules.payment.service.impl.WalletServicesImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.math.BigDecimal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class WalletServiceTest {
+
+    @Mock
+    private IAccountServices accountServices;
+    @Mock
+    private IPaymentServices paymentServices;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+    @Mock
+    private TransactionRepository transactionRepository;
+
+    @InjectMocks
+    private WalletServicesImpl service;
+
+    private Account account;
+
+    @BeforeEach
+    void setUp() {
+        account = new Account();
+        account.setWalletLocked(false);
+        account.setWalletPin("hash");
+        account.setWalletPinCount(0);
+        account.setBalance(BigDecimal.TEN);
+    }
+
+    @Test
+    @DisplayName("A wrong PIN is counted and the wallet locks on the third failure")
+    void wrongPin_locksAfterThree() {
+        when(passwordEncoder.matches("000000", "hash")).thenReturn(false);
+
+        assertThat(service.checkWalletCode(account, "000000")).isFalse();
+        assertThat(service.checkWalletCode(account, "000000")).isFalse();
+        assertThat(account.getWalletLocked()).isFalse();
+        assertThat(service.checkWalletCode(account, "000000")).isFalse();
+
+        assertThat(account.getWalletLocked()).isTrue();
+        assertThatThrownBy(() -> service.checkWalletCode(account, "123456")).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("A correct PIN resets the failure counter")
+    void correctPin_resetsCounter() {
+        account.setWalletPinCount(2);
+        when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
+
+        assertThat(service.checkWalletCode(account, "123456")).isTrue();
+
+        assertThat(account.getWalletPinCount()).isZero();
+    }
+
+    @Test
+    @DisplayName("Opening an already opened wallet is rejected")
+    void open_alreadyOpened() {
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+
+        assertThatThrownBy(() -> service.openWallet("t", new OpenWalletRequest("123456", "123456")))
+                .isInstanceOf(BadRequestException.class);
+        verify(accountServices, never()).saveAccount(any());
+    }
+
+    @Test
+    @DisplayName("Opening a locked wallet stores the hashed PIN, a zero balance and unlocks it")
+    void open_ok() {
+        account.setWalletLocked(true);
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(passwordEncoder.encode("123456")).thenReturn("encoded");
+
+        assertThat(service.openWallet("t", new OpenWalletRequest("123456", "123456"))).isTrue();
+
+        assertThat(account.getWalletPin()).isEqualTo("encoded");
+        assertThat(account.getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(account.getWalletLocked()).isFalse();
+        assertThat(account.getWalletCreatedAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Top-up with a wrong PIN creates no transaction")
+    void topUp_wrongPin() {
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(passwordEncoder.matches("000000", "hash")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.topUpWallet(
+                "t", new TopUpWalletRequest("000000", 50000.0, PaymentMethod.MOMO), "o"))
+                .isInstanceOf(BadRequestException.class);
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Top-up creates a TOP_UP transaction with the gateway fee")
+    void topUp_ok() {
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
+        PaymentResponse expected = PaymentResponse.momo("momo://pay");
+        when(paymentServices.createTopUpWalletPaymentUrl(any(Transaction.class), any(PaymentMethod.class)))
+                .thenReturn(expected);
+
+        PaymentResponse result = service.topUpWallet(
+                "t", new TopUpWalletRequest("123456", 50000.0, PaymentMethod.MOMO), "http://app");
+
+        assertThat(result).isSameAs(expected);
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionRepository).save(captor.capture());
+        assertThat(captor.getValue().getPaymentType()).isEqualTo(PaymentType.TOP_UP);
+        assertThat(captor.getValue().getAmount()).isEqualByComparingTo(new BigDecimal("50000"));
+        assertThat(captor.getValue().getFee()).isEqualByComparingTo(new BigDecimal("1500"));
+    }
+
+    @Test
+    @DisplayName("Statistics for an invalid month are rejected")
+    void statistic_invalidMonth() {
+        assertThatThrownBy(() -> service.getWalletStatistic("t", 13, 2026)).isInstanceOf(BadRequestException.class);
+    }
+}
