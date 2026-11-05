@@ -2,8 +2,8 @@ package com.Hospital.api.modules.staff.service.impl;
 
 import com.Hospital.api.modules.staff.dto.response.ActiveDoctorResponse;
 import com.Hospital.api.modules.staff.dto.response.FilteredActiveDoctorsResponse;
-import com.Hospital.api.dto.response.admin.PatientStatisticsResponse;
-import com.Hospital.api.dto.response.admin.RatingStatisticsResponse;
+import com.Hospital.api.modules.statistics.dto.response.PatientStatisticsResponse;
+import com.Hospital.api.modules.statistics.dto.response.RatingStatisticsResponse;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;

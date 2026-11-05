@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.response.admin;
+package com.Hospital.api.modules.statistics.dto.response;
 
 import com.Hospital.api.modules.rating.dto.response.RatingItemResponse;
 
