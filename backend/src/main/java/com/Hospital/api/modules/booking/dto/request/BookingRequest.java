@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.booking.dto.request;
 
-import com.Hospital.api.constant.PaymentMethod;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 

@@ -9,7 +9,7 @@ import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.organization.entity.Room;
-import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;

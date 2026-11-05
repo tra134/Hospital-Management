@@ -4,7 +4,7 @@ import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.modules.schedule.entity.TimeSlot;
-import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.modules.payment.entity.Transaction;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

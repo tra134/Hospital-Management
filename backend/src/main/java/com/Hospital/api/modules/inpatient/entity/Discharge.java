@@ -4,7 +4,7 @@ import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.pharmacy.entity.Prescription;
-import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.modules.payment.entity.Transaction;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;

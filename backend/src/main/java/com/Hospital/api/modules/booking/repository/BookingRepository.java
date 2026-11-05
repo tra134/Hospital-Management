@@ -3,7 +3,7 @@ package com.Hospital.api.modules.booking.repository;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
-import com.Hospital.api.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -5,7 +5,7 @@ import com.Hospital.api.modules.account.entity.Device;
 import com.Hospital.api.modules.notification.entity.Notification;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.staff.entity.Staff;
-import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.modules.payment.entity.Transaction;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;

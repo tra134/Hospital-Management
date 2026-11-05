@@ -1,4 +1,4 @@
-package com.Hospital.api.constant;
+package com.Hospital.api.modules.payment.constant;
 
 import java.math.BigDecimal;
 

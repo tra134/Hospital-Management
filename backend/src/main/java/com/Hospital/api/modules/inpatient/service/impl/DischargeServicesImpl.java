@@ -1,13 +1,13 @@
 package com.Hospital.api.modules.inpatient.service.impl;
 
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
-import com.Hospital.api.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.inpatient.dto.request.UpdateDischargeDetailsRequest;
 import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.staff.entity.Nurse;
-import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.inpatient.repository.DischargeRepository;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
 import com.Hospital.api.modules.staff.service.IDoctorServices;

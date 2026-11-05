@@ -1,10 +1,10 @@
-package com.Hospital.api.repository;
+package com.Hospital.api.modules.payment.repository;
 
-import com.Hospital.api.constant.PaymentMethod;
-import com.Hospital.api.constant.PaymentType;
-import com.Hospital.api.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
+import com.Hospital.api.modules.payment.constant.PaymentType;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.account.entity.Account;
-import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.modules.payment.entity.Transaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

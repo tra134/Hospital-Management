@@ -1,8 +1,8 @@
 package com.Hospital.api.modules.staff.service;
 
-import com.Hospital.api.dto.request.cashier.CashierPaymentRequest;
-import com.Hospital.api.dto.response.PaymentResponse;
-import com.Hospital.api.dto.response.cashier.BillDetailsResponse;
+import com.Hospital.api.modules.payment.dto.request.CashierPaymentRequest;
+import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
+import com.Hospital.api.modules.payment.dto.response.BillDetailsResponse;
 import com.Hospital.api.modules.staff.entity.Cashier;
 
 public interface ICashierServices {

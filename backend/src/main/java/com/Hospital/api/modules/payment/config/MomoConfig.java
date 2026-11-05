@@ -1,4 +1,4 @@
-package com.Hospital.api.config;
+package com.Hospital.api.modules.payment.config;
 
 import lombok.Getter;
 import lombok.Setter;

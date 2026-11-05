@@ -1,6 +1,6 @@
-package com.Hospital.api.dto.response.cashier;
+package com.Hospital.api.modules.payment.dto.response;
 
-import com.Hospital.api.constant.PaymentType;
+import com.Hospital.api.modules.payment.constant.PaymentType;
 import lombok.Builder;
 
 import java.math.BigDecimal;

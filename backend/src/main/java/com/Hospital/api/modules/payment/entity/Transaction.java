@@ -1,4 +1,4 @@
-package com.Hospital.api.entity;
+package com.Hospital.api.modules.payment.entity;
 
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.booking.entity.Booking;
@@ -7,8 +7,8 @@ import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.Hospital.api.constant.PaymentType;
-import com.Hospital.api.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.constant.PaymentType;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;

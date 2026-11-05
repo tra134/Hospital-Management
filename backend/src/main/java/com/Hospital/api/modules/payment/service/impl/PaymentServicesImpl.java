@@ -1,12 +1,12 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.modules.payment.service.impl;
 
 import com.Hospital.api.common.util.DateCommon;
-import com.Hospital.api.constant.Fee;
+import com.Hospital.api.modules.payment.constant.Fee;
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
-import com.Hospital.api.constant.PaymentMethod;
-import com.Hospital.api.constant.PaymentType;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
+import com.Hospital.api.modules.payment.constant.PaymentType;
 import com.Hospital.api.modules.organization.constant.RoomType;
-import com.Hospital.api.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Cashier;
@@ -15,25 +15,25 @@ import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.schedule.entity.TimeSlot;
-import com.Hospital.api.entity.Transaction;
+import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
 import com.Hospital.api.modules.schedule.repository.TimeSlotRepository;
-import com.Hospital.api.repository.TransactionRepository;
+import com.Hospital.api.modules.payment.repository.TransactionRepository;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
-import com.Hospital.api.services.IPaymentServices;
+import com.Hospital.api.modules.payment.service.IPaymentServices;
 import com.Hospital.api.modules.inpatient.service.ITreatmentMedicineServices;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import com.Hospital.api.config.MomoConfig;
-import com.Hospital.api.config.VNPayConfig;
+import com.Hospital.api.modules.payment.config.MomoConfig;
+import com.Hospital.api.modules.payment.config.VNPayConfig;
 import com.Hospital.api.modules.booking.dto.request.BookingRequest;
-import com.Hospital.api.dto.request.PayMedicalTestRequest;
+import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.inpatient.dto.request.HospitalAdmissionInvoiceRequest;
 import com.Hospital.api.modules.inpatient.dto.request.InvoiceDetailsRequest;
-import com.Hospital.api.dto.response.PaymentResponse;
+import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.inpatient.dto.response.HospitalAdmissionResponse;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.StatusCodeException;
@@ -52,7 +52,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-import static com.Hospital.api.constant.PaymentMethod.*;
+import static com.Hospital.api.modules.payment.constant.PaymentMethod.*;
 
 @Service
 public class PaymentServicesImpl implements IPaymentServices {

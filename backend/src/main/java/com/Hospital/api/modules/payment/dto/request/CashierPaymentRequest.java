@@ -1,6 +1,6 @@
-package com.Hospital.api.dto.request.cashier;
+package com.Hospital.api.modules.payment.dto.request;
 
-import com.Hospital.api.constant.PaymentMethod;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

@@ -28,7 +28,7 @@ import com.Hospital.api.modules.inpatient.service.IInpatientServices;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
 import com.Hospital.api.modules.examination.service.IMedicalTestServices;
 import com.Hospital.api.modules.staff.service.INurseServices;
-import com.Hospital.api.services.IPaymentServices;
+import com.Hospital.api.modules.payment.service.IPaymentServices;
 import com.Hospital.api.modules.pharmacy.service.IPrescriptionItemServices;
 import com.Hospital.api.modules.pharmacy.service.IPrescriptionServices;
 import com.Hospital.api.modules.inpatient.service.ITreatmentMedicineServices;

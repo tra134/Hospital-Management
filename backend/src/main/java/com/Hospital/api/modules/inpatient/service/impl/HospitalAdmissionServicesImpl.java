@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.inpatient.service.impl;
 
-import com.Hospital.api.constant.Fee;
+import com.Hospital.api.modules.payment.constant.Fee;
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.staff.constant.NurseType;
 import com.Hospital.api.modules.organization.constant.RoomType;
