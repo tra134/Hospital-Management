@@ -1,4 +1,27 @@
 package com.Hospital.api.dto.response.admin;
 
-public class DepartmentStatisticsResponse {
+import com.Hospital.api.entity.Department;
+import com.Hospital.api.entity.Doctor;
+
+import java.util.UUID;
+
+public record DepartmentStatisticsResponse(
+        int departmentId,
+        String departmentName,
+        UUID headDoctorId,
+        String headDoctorName,
+        long totalPatients
+) {
+    public static DepartmentStatisticsResponse from(Department department,
+                                                    long totalPatients) {
+        Doctor headDoctor = department.getHeadDoctor();
+
+        return new DepartmentStatisticsResponse(
+                department.getDepartmentId(),
+                department.getDepartmentName(),
+                headDoctor != null ? headDoctor.getStaffId() : null,
+                headDoctor != null ? headDoctor.getFullName() : null,
+                totalPatients
+        );
+    }
 }

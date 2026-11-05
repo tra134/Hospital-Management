@@ -1,11 +1,11 @@
 package com.Hospital.api.dto.response.admin;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.Gender;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.PatientProfile;
 import com.Hospital.api.entity.Ward;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,7 +19,7 @@ public record PatientProfileResponse(
         String address,
         Gender gender,
         String nation,
-        Date dateOfBirth,
+        LocalDate dateOfBirth,
         boolean deleted,
         List<MedicalRecordResponse> medicalRecords
 ) {

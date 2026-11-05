@@ -1,4 +1,28 @@
 package com.Hospital.api.dto.response.admin;
 
-public class BookingResponse {
+import com.Hospital.api.entity.Booking;
+import com.Hospital.api.entity.MedicalExaminationRecord;
+
+import java.util.List;
+
+public record BookingResponse(
+        BookingInfoResponse booking,
+        PatientProfileResponse patientProfile,
+        DoctorScheduleRoomResponse doctorSchedule,
+        MedicalRecordResponse medicalRecord
+) {
+    public static BookingResponse from(
+            Booking booking,
+            PatientProfileResponse patientProfile,
+            DoctorScheduleRoomResponse doctorSchedule
+    ) {
+        MedicalExaminationRecord record = booking.getMedicalExaminationRecord();
+
+        return new BookingResponse(
+                BookingInfoResponse.from(booking),
+                patientProfile,
+                doctorSchedule,
+                record != null ? MedicalRecordResponse.from(record, List.of()) : null
+        );
+    }
 }

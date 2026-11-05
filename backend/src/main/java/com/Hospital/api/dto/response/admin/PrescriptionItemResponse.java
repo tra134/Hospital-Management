@@ -21,7 +21,7 @@ public record PrescriptionItemResponse(
                 Optional.ofNullable(medicine).map(Medicine::getMedicineName).orElse(null),
                 prescriptionItem.getQuantity(),
                 prescriptionItem.getDosageInstruction(),
-                prescriptionItem.getTotalCost()
+                Optional.ofNullable(prescriptionItem.getTotalCost()).map(java.math.BigDecimal::doubleValue).orElse(0.0)
         );
     }
 }

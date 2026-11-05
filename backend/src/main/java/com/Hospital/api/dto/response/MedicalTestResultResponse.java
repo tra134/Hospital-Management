@@ -1,8 +1,8 @@
 package com.Hospital.api.dto.response;
 
+import java.time.LocalDate;
 import com.Hospital.api.entity.MedicalTest;
 
-import java.util.Date;
 import java.util.Optional;
 
 public record MedicalTestResultResponse(
@@ -11,7 +11,7 @@ public record MedicalTestResultResponse(
         String serviceName,
         String testResult,
         String resultFileUrl,
-        Date date,
+        LocalDate date,
         String note
 ) {
     public static MedicalTestResultResponse from(MedicalTest medicalTest) {

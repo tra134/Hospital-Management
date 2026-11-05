@@ -1,4 +1,11 @@
 package com.Hospital.api.dto.response;
 
-public class ScheduleRoomHeadDoctorResponse {
+import com.Hospital.api.dto.response.doctor.ScheduleRoomItemResponse;
+
+public record ScheduleRoomHeadDoctorResponse(
+        ScheduleRoomItemResponse morning,
+        ScheduleRoomItemResponse afternoon,
+        ScheduleRoomItemResponse evening,
+        ScheduleRoomItemResponse night
+) {
 }

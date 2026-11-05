@@ -2,7 +2,7 @@ package com.Hospital.api.dto.response;
 
 import lombok.Builder;
 
-import java.util.Date;
+import java.time.LocalDate;
 
 @Builder
 public record CheckBookingRefundResponse(
@@ -10,7 +10,7 @@ public record CheckBookingRefundResponse(
         String departmentName,
         String doctorName,
         String patientName,
-        Date bookingDate,
+        LocalDate bookingDate,
         double refundAmount,
         boolean isRefundable
 ) {

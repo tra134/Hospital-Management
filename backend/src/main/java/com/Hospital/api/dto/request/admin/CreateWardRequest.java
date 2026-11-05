@@ -1,4 +1,11 @@
 package com.Hospital.api.dto.request.admin;
 
-public class CreateWardRequest {
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record CreateWardRequest(
+        @NotBlank(message = "Ward name is required")
+        @Size(max = 30, message = "Province name must not exceed 30 characters")
+        String wardName
+) {
 }

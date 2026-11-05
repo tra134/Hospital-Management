@@ -1,16 +1,16 @@
 package com.Hospital.api.dto.response.nurse;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.entity.DoctorSchedule;
 
-import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 
 public record NurseDoctorScheduleItemResponse(
         UUID doctorScheduleId,
-        Date date,
+        LocalDate date,
         ScheduleSession scheduleSession,
         String roomName,
         String departmentName,

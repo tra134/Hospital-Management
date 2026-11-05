@@ -4,7 +4,7 @@ import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.constant.ScheduleType;
 import com.Hospital.api.entity.NurseSchedule;
 
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,7 +14,7 @@ public record NurseScheduleItemResponse(
         String nurseName,
         Integer roomId,
         String roomName,
-        Date date,
+        LocalDate date,
         int dayOfWeek,
         ScheduleSession scheduleSession,
         ScheduleType scheduleType

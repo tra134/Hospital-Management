@@ -1,5 +1,6 @@
 package com.Hospital.api.dto.response;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.constant.Gender;
 import com.Hospital.api.constant.ScheduleSession;
@@ -12,7 +13,6 @@ import com.Hospital.api.entity.Room;
 import com.Hospital.api.entity.TimeSlot;
 import com.Hospital.api.entity.Ward;
 
-import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,12 +28,12 @@ public record MedicalRecordItemResponse(
         Degree doctorDegree,
         String doctorName,
         String doctorAvatar,
-        Date date,
+        LocalDate date,
         ScheduleSession scheduleSession,
         double price,
         String patientName,
         Gender patientGender,
-        Date patientDateOfBirth,
+        LocalDate patientDateOfBirth,
         String patientProvince,
         String patientCode,
         int timeId,

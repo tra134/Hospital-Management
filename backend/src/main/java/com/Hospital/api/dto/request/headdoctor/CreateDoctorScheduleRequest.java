@@ -4,6 +4,7 @@ import com.Hospital.api.constant.ScheduleType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -25,9 +26,9 @@ public record CreateDoctorScheduleRequest(
         @NotNull(message = "Schedule type is required")
         ScheduleType scheduleType,
 
-        List<Date> morningDates,
-        List<Date> afternoonDates,
-        List<Date> eveningDates,
-        List<Date> nightDates
+        List<LocalDate> morningDates,
+        List<LocalDate> afternoonDates,
+        List<LocalDate> eveningDates,
+        List<LocalDate> nightDates
 ) {
 }

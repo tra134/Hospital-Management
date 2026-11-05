@@ -1,13 +1,37 @@
 package com.Hospital.api.dto.response.nurse;
 
-import lombok.Builder;
+import com.Hospital.api.entity.Booking;
+import com.Hospital.api.entity.DoctorSchedule;
 
-import java.util.UUID;
+import java.util.List;
+import java.util.Optional;
 
-@Builder
 public record QueueBookingResponse(
-        UUID doctorScheduleId,
-        int currentQueue,
-        int maxQueue
+        int currentQueueNumber,
+        long maxQueueNumber,
+        long leftQueueNumber,
+        String roomName,
+        String departmentName,
+        List<QueueBookingItem> queueBookingItems
 ) {
+    public static QueueBookingResponse from(
+            DoctorSchedule doctorSchedule,
+            long maxQueueNumber,
+            long leftQueueNumber,
+            List<Booking> bookings
+    ) {
+        return new QueueBookingResponse(
+                doctorSchedule.getQueueNumber(),
+                maxQueueNumber,
+                leftQueueNumber,
+                Optional.ofNullable(doctorSchedule.getRoom())
+                        .map(room -> room.getRoomName())
+                        .orElse(null),
+                Optional.ofNullable(doctorSchedule.getRoom())
+                        .map(room -> room.getDepartment())
+                        .map(department -> department.getDepartmentName())
+                        .orElse(null),
+                bookings.stream().map(QueueBookingItem::from).toList()
+        );
+    }
 }

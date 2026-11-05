@@ -1,9 +1,9 @@
 package com.Hospital.api.dto.response.doctor;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.entity.DoctorSchedule;
 
-import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,7 +11,7 @@ public record DoctorScheduleItemResponse(
         UUID doctorScheduleId,
         String roomName,
         String serviceName,
-        Date date,
+        LocalDate date,
         ScheduleSession scheduleSession
 ) {
     public static DoctorScheduleItemResponse from(DoctorSchedule doctorSchedule) {

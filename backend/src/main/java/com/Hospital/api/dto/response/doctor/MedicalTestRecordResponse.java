@@ -1,5 +1,6 @@
 package com.Hospital.api.dto.response.doctor;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.Gender;
 import com.Hospital.api.constant.MedicalTestState;
 import com.Hospital.api.entity.MedicalExaminationRecord;
@@ -7,7 +8,6 @@ import com.Hospital.api.entity.MedicalTest;
 import com.Hospital.api.entity.PatientProfile;
 import com.Hospital.api.entity.Ward;
 
-import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,7 +15,7 @@ public record MedicalTestRecordResponse(
         UUID medicalTestId,
         String patientName,
         Gender patientGender,
-        Date patientDateOfBirth,
+        LocalDate patientDateOfBirth,
         String patientCode,
         String patientAddress,
         String patientPhoneNumber,

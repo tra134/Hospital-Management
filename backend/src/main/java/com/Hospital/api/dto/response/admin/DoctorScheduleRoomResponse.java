@@ -1,5 +1,6 @@
 package com.Hospital.api.dto.response.admin;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.constant.Gender;
 import com.Hospital.api.constant.ScheduleSession;
@@ -9,7 +10,6 @@ import com.Hospital.api.entity.DoctorSchedule;
 import com.Hospital.api.entity.MedicalService;
 import com.Hospital.api.entity.Room;
 
-import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,7 +30,7 @@ public record DoctorScheduleRoomResponse(
         int queueNumber,
         long numberOfBookings,
         int slot,
-        Date date
+        LocalDate date
 ) {
     public static DoctorScheduleRoomResponse from(DoctorSchedule schedule,
                                                   long numberOfBookings) {

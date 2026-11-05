@@ -1,17 +1,17 @@
 package com.Hospital.api.dto.response;
 
+import java.time.LocalDate;
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.DoctorSchedule;
 
-import java.util.Date;
 import java.util.UUID;
 
 public record BookingItemResponse(
         UUID bookingID,
         String departmentName,
         String doctorName,
-        Date date,
+        LocalDate date,
         int queueNumber,
         boolean status,
         boolean cancelled

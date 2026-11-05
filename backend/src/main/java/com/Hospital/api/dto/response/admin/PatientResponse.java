@@ -3,6 +3,7 @@ package com.Hospital.api.dto.response.admin;
 import com.Hospital.api.constant.Gender;
 import com.Hospital.api.entity.Patient;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -15,7 +16,7 @@ public record PatientResponse(
         String identityNumber,
         String phoneNumber,
         Gender gender,
-        Date dateOfBirth,
+        LocalDate dateOfBirth,
         boolean deleted,
         List<PatientProfileResponse> patientProfiles
 ) {

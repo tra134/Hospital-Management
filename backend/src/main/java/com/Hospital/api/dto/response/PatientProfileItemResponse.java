@@ -1,16 +1,16 @@
 package com.Hospital.api.dto.response;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.Gender;
 import com.Hospital.api.entity.PatientProfile;
 
-import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 
 public record PatientProfileItemResponse(
         UUID patientProfileId,
         String fullName,
-        Date dateOfBirth,
+        LocalDate dateOfBirth,
         String phoneNumber,
         String identityNumber,
         Gender gender,
