@@ -1,7 +1,7 @@
 package com.Hospital.api.modules.account.service;
 
 import com.Hospital.api.modules.account.entity.Account;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.account.entity.TemporaryUser;
 
 public interface IOTPServices {

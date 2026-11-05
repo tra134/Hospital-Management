@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.nurse;
+package com.Hospital.api.modules.patient.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

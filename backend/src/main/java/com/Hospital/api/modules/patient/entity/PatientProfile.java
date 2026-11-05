@@ -1,4 +1,4 @@
-package com.Hospital.api.entity;
+package com.Hospital.api.modules.patient.entity;
 
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.entity.Booking;
@@ -6,7 +6,7 @@ import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.MedicineReminder;
 import com.Hospital.api.modules.address.entity.Nation;
-import com.Hospital.api.entity.Patient;
+import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.address.entity.Ward;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.common.constant.Gender;

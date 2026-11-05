@@ -1,13 +1,13 @@
-package com.Hospital.api.services.impl;
+package com.Hospital.api.modules.patient.service.impl;
 
-import com.Hospital.api.entity.Patient;
-import com.Hospital.api.entity.PatientProfile;
-import com.Hospital.api.dto.response.admin.FilteredPatientsResponse;
-import com.Hospital.api.dto.response.admin.PatientResponse;
+import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
+import com.Hospital.api.modules.patient.dto.response.FilteredPatientsResponse;
+import com.Hospital.api.modules.patient.dto.response.PatientResponse;
 import com.Hospital.api.common.exception.NotFoundException;
-import com.Hospital.api.repository.PatientProfileRepository;
-import com.Hospital.api.repository.PatientRepository;
-import com.Hospital.api.services.IPatientServices;
+import com.Hospital.api.modules.patient.repository.PatientProfileRepository;
+import com.Hospital.api.modules.patient.repository.PatientRepository;
+import com.Hospital.api.modules.patient.service.IPatientServices;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

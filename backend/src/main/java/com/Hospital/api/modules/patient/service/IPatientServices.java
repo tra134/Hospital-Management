@@ -1,10 +1,10 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.patient.service;
 
-import com.Hospital.api.dto.request.FindPatientCodeRequest;
-import com.Hospital.api.entity.Patient;
-import com.Hospital.api.dto.response.admin.FilteredPatientsResponse;
-import com.Hospital.api.dto.response.admin.PatientResponse;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.dto.request.FindPatientCodeRequest;
+import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.dto.response.FilteredPatientsResponse;
+import com.Hospital.api.modules.patient.dto.response.PatientResponse;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 
 import java.util.UUID;
 

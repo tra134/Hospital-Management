@@ -9,7 +9,7 @@ import com.Hospital.api.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.entity.DoctorSchedule;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.entity.TimeSlot;
 import com.Hospital.api.modules.address.entity.Ward;

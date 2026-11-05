@@ -7,7 +7,7 @@ import com.Hospital.api.entity.HospitalizationDetail;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.MedicalTest;
 import com.Hospital.api.modules.staff.entity.Nurse;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.entity.Transaction;
 import com.Hospital.api.constant.HospitalAdmissionState;

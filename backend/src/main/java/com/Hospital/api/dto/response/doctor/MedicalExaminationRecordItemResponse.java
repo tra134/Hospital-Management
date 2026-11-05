@@ -2,7 +2,7 @@ package com.Hospital.api.dto.response.doctor;
 
 import com.Hospital.api.constant.MedicalExamState;
 import com.Hospital.api.entity.MedicalExaminationRecord;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 
 import java.util.Optional;
 import java.util.UUID;

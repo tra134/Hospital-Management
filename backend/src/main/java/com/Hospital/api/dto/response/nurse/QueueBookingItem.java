@@ -1,7 +1,7 @@
 package com.Hospital.api.dto.response.nurse;
 
 import com.Hospital.api.entity.Booking;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 
 import java.util.Optional;
 import java.util.UUID;

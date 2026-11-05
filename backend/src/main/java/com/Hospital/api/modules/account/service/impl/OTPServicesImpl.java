@@ -1,10 +1,10 @@
 package com.Hospital.api.modules.account.service.impl;
 
 import com.Hospital.api.modules.account.entity.Account;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.account.entity.TemporaryUser;
 import com.Hospital.api.modules.account.repository.AccountRepository;
-import com.Hospital.api.repository.PatientProfileRepository;
+import com.Hospital.api.modules.patient.repository.PatientProfileRepository;
 import com.Hospital.api.modules.account.repository.TemporaryUserRepository;
 import com.Hospital.api.modules.account.service.IOTPServices;
 import org.springframework.stereotype.Service;

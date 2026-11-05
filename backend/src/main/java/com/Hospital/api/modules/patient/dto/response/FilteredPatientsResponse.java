@@ -1,6 +1,6 @@
-package com.Hospital.api.dto.response.admin;
+package com.Hospital.api.modules.patient.dto.response;
 
-import com.Hospital.api.dto.response.admin.PatientResponse;
+import com.Hospital.api.modules.patient.dto.response.PatientResponse;
 import java.util.List;
 
 public record FilteredPatientsResponse(

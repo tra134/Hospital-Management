@@ -5,7 +5,7 @@ import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.constant.MedicalTestState;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.MedicalTest;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.address.entity.Ward;
 
 import java.util.Optional;

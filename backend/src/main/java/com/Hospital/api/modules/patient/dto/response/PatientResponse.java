@@ -1,8 +1,8 @@
-package com.Hospital.api.dto.response.admin;
+package com.Hospital.api.modules.patient.dto.response;
 
-import com.Hospital.api.dto.response.admin.PatientProfileResponse;
+import com.Hospital.api.modules.patient.dto.response.PatientProfileResponse;
 import com.Hospital.api.common.constant.Gender;
-import com.Hospital.api.entity.Patient;
+import com.Hospital.api.modules.patient.entity.Patient;
 
 import java.time.LocalDate;
 import java.util.Date;

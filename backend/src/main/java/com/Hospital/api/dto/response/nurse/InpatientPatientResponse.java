@@ -3,8 +3,8 @@ package com.Hospital.api.dto.response.nurse;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.modules.address.entity.District;
 import com.Hospital.api.entity.HospitalAdmission;
-import com.Hospital.api.entity.Patient;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.address.entity.Province;
 import com.Hospital.api.modules.address.entity.Ward;
 

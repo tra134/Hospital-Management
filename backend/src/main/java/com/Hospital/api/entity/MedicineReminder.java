@@ -1,7 +1,7 @@
 package com.Hospital.api.entity;
 
 import com.Hospital.api.entity.MedicineReminderDetail;
-import com.Hospital.api.entity.PatientProfile;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.entity.PrescriptionItem;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;

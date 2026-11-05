@@ -2,7 +2,7 @@ package com.Hospital.api.modules.rating.entity;
 
 import com.Hospital.api.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
-import com.Hospital.api.entity.Patient;
+import com.Hospital.api.modules.patient.entity.Patient;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
