@@ -9,7 +9,6 @@ import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.booking.dto.response.NurseBookingItemResponse;
 import com.Hospital.api.modules.booking.entity.Booking;
 
-import java.text.ParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +21,7 @@ public interface IBookingServices {
 
     List<AccountBookingResponse> getBookings(String token);
 
-    PaginationResponse<MedicalRecordItemResponse> getBookingsByProfile(
+    PaginationResponse<AccountBookingResponse> getBookingsByProfile(
             String token,
             UUID patientProfileId,
             int page,
@@ -32,17 +31,13 @@ public interface IBookingServices {
     MedicalRecordItemResponse getBooking(String token,
                                          UUID bookingId);
 
-    // TODO: confirm where ParseException actually originates internally —
-    // no date-string parameter is visible here, so this checked exception
-    // is leaking an implementation detail. Likely candidate: manual
-    // SimpleDateFormat parsing somewhere in the implementation.
     NurseBookingItemResponse checkBooking(String bookingCode,
-                                          int roomId) throws ParseException;
+                                          int roomId);
 
     Booking bookingIsValid(String bookingCode,
-                           int roomId) throws ParseException;
+                           int roomId);
 
     Map<String, String> checkPatientCode(String identityNumber);
 
-    Booking counterNurseCreateBooking(NurseCreateBookingRequest request) throws ParseException;
+    Booking counterNurseCreateBooking(NurseCreateBookingRequest request);
 }

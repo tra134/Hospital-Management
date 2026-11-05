@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 
 @Repository
@@ -54,8 +56,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             "GROUP BY CAST(b.createdAt AS DATE) " +
             "ORDER BY CAST(b.createdAt AS DATE) ASC")
     List<Object[]> countBookingsByCreatedAtBetweenAndDeletedIsFalse(
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate);
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
 
     @Query("SELECT CAST(b.createdAt AS DATE), COUNT(b) " +
             "FROM Booking b " +
@@ -64,8 +66,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             "GROUP BY CAST(b.createdAt AS DATE) " +
             "ORDER BY CAST(b.createdAt AS DATE) ASC")
     List<Object[]> countBookingsByCreatedAtBetweenAndDepartmentAndDeletedIsFalse(
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate,
             @Param("departmentId") int departmentId);
 
     @Query("SELECT d, COALESCE(COUNT(b), 0) " +
@@ -87,15 +89,15 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             "AND b.cancelled = false " +
             "AND b.medicalExaminationRecord IS NULL "
     )
-    List<Booking> findExpiredBookings(@Param("date") Date date);
+    List<Booking> findExpiredBookings(@Param("date") LocalDate date);
 
     @Query("SELECT b FROM Booking b WHERE b.cancelled = false AND b.deleted = false AND b.refundedTransactionId IS NULL"
             + " AND b.transaction.createdAt BETWEEN :startDate AND :endDate"
             + " AND b.transaction.status = :transactionStatus"
             + " AND b.timeSlot.doctorSchedule.doctor.department.departmentId = :departmentId")
     List<Booking> findSuccessfulBookingsWithinDateRangeAndByDepartment(
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate,
             @Param("transactionStatus") TransactionStatus transactionStatus,
             @Param("departmentId") int departmentId);
 
