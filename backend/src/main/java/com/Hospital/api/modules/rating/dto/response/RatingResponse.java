@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.rating.dto.response;
 
-import com.Hospital.api.entity.Booking;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.rating.entity.Rating;
 
 import java.util.Date;

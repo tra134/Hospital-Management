@@ -1,6 +1,6 @@
-package com.Hospital.api.repository;
+package com.Hospital.api.modules.booking.repository;
 
-import com.Hospital.api.entity.Booking;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.constant.TransactionStatus;

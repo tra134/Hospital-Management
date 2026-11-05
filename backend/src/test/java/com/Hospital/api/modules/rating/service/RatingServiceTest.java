@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.rating.service;
 
-import com.Hospital.api.entity.Booking;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.entity.MedicalExaminationRecord;
@@ -9,7 +9,7 @@ import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
 import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import com.Hospital.api.common.exception.NotFoundException;
-import com.Hospital.api.repository.BookingRepository;
+import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.staff.repository.DoctorRepository;
 import com.Hospital.api.modules.rating.repository.RatingRepository;
 import com.Hospital.api.modules.patient.service.IPatientServices;

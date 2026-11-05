@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.nurse;
+package com.Hospital.api.modules.booking.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 

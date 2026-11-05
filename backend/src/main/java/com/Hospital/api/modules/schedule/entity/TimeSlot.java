@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.schedule.entity;
 
-import com.Hospital.api.entity.Booking;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;

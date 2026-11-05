@@ -1,4 +1,4 @@
-package com.Hospital.api.entity;
+package com.Hospital.api.modules.booking.entity;
 
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.patient.entity.PatientProfile;

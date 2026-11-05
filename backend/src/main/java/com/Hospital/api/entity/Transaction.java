@@ -1,7 +1,7 @@
 package com.Hospital.api.entity;
 
 import com.Hospital.api.modules.account.entity.Account;
-import com.Hospital.api.entity.Booking;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Cashier;
 import com.Hospital.api.entity.Discharge;
 import com.Hospital.api.entity.HospitalAdmission;

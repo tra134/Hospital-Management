@@ -1,7 +1,7 @@
-package com.Hospital.api.dto.response;
+package com.Hospital.api.modules.booking.dto.response;
 
 import java.time.LocalDate;
-import com.Hospital.api.entity.Booking;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 

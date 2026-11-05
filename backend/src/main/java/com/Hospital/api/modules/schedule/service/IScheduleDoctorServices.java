@@ -10,7 +10,7 @@ import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.modules.staff.dto.response.ActiveDoctorResponse;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
 import com.Hospital.api.modules.schedule.dto.response.ScheduleRoomHeadDoctorResponse;
-import com.Hospital.api.dto.response.nurse.QueueBookingResponse;
+import com.Hospital.api.modules.booking.dto.response.QueueBookingResponse;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 
 import java.time.LocalDate;

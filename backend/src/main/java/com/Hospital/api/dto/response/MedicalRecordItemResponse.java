@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import com.Hospital.api.modules.staff.constant.Degree;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.modules.schedule.constant.ScheduleSession;
-import com.Hospital.api.entity.Booking;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.organization.entity.MedicalService;

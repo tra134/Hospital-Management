@@ -1,7 +1,7 @@
 package com.Hospital.api.services;
 
 import com.Hospital.api.constant.PaymentMethod;
-import com.Hospital.api.dto.request.BookingRequest;
+import com.Hospital.api.modules.booking.dto.request.BookingRequest;
 import com.Hospital.api.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.dto.request.nurse.HospitalAdmissionInvoiceRequest;
 import com.Hospital.api.dto.response.PaymentResponse;

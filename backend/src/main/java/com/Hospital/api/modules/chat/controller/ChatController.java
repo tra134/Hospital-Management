@@ -1,7 +1,7 @@
 package com.Hospital.api.modules.chat.controller;
 
 import com.Hospital.api.modules.chat.constant.MessageDirection;
-import com.Hospital.api.dto.request.RefundDataRequest;
+import com.Hospital.api.modules.booking.dto.request.RefundDataRequest;
 import com.Hospital.api.modules.chat.dto.request.AcceptConversationRequest;
 import com.Hospital.api.modules.chat.dto.request.SendMessageRequest;
 import com.Hospital.api.common.dto.GeneralResponse;
