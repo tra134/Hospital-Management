@@ -1,7 +1,14 @@
 package com.Hospital.api.constant;
 
-import com.Hospital.api.entity.*;
-
+import com.Hospital.api.constant.Role;
+import com.Hospital.api.entity.Admin;
+import com.Hospital.api.entity.Cashier;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.LaboratoryTechnician;
+import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.entity.Pharmacist;
+import com.Hospital.api.entity.Staff;
+import com.Hospital.api.entity.SupportAgent;
 import java.util.List;
 import java.util.Optional;
 

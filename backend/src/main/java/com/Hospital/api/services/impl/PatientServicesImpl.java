@@ -1,8 +1,9 @@
 package com.Hospital.api.services.impl;
 
+import com.Hospital.api.entity.Patient;
+import com.Hospital.api.entity.PatientProfile;
 import com.Hospital.api.dto.response.admin.FilteredPatientsResponse;
 import com.Hospital.api.dto.response.admin.PatientResponse;
-import com.Hospital.api.entity.*;
 import com.Hospital.api.error.NotFoundException;
 import com.Hospital.api.repository.PatientProfileRepository;
 import com.Hospital.api.repository.PatientRepository;

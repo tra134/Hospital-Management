@@ -1,7 +1,13 @@
 package com.Hospital.api.repository;
 
+import com.Hospital.api.entity.Department;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.DoctorSchedule;
+import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.entity.Patient;
+import com.Hospital.api.entity.PatientProfile;
 import com.Hospital.api.constant.MedicalExamState;
-import com.Hospital.api.entity.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

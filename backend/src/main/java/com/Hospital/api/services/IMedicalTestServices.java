@@ -1,5 +1,13 @@
 package com.Hospital.api.services;
 
+import com.Hospital.api.dto.response.MedicalTestResultResponse;
+import com.Hospital.api.dto.response.PaginationResponse;
+import com.Hospital.api.dto.response.PatientMedicalTestDetailsResponse;
+import com.Hospital.api.dto.response.PaymentResponse;
+import com.Hospital.api.entity.HospitalAdmission;
+import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.entity.MedicalTest;
 import java.time.LocalDate;
 import com.Hospital.api.constant.MedicalTestState;
 import com.Hospital.api.constant.RoomType;
@@ -7,10 +15,8 @@ import com.Hospital.api.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.dto.request.doctor.CompleteMedicalTestRequest;
 import com.Hospital.api.dto.request.doctor.CreateMedicalTestRequest;
 import com.Hospital.api.dto.request.headdoctor.AcceptMedicalTestsRequest;
-import com.Hospital.api.dto.response.*;
 import com.Hospital.api.dto.response.doctor.LabRoomResponse;
 import com.Hospital.api.dto.response.doctor.MedicalTestRecordResponse;
-import com.Hospital.api.entity.*;
 import org.springframework.data.domain.Page;
 import org.springframework.web.multipart.MultipartFile;
 

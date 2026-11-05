@@ -1,12 +1,20 @@
 package com.Hospital.api.services.impl;
 
+import com.Hospital.api.entity.Department;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.entity.Room;
+import com.Hospital.api.repository.DepartmentRepository;
+import com.Hospital.api.repository.DoctorRepository;
+import com.Hospital.api.repository.MedicalServiceRepository;
+import com.Hospital.api.repository.NurseRepository;
+import com.Hospital.api.repository.RoomRepository;
 import com.Hospital.api.dto.request.admin.CreateDepartmentRequest;
 import com.Hospital.api.dto.request.admin.UpdateDepartmentRequest;
 import com.Hospital.api.dto.response.admin.DepartmentResponse;
 import com.Hospital.api.dto.response.admin.FilteredDepartmentsResponse;
-import com.Hospital.api.entity.*;
 import com.Hospital.api.error.NotFoundException;
-import com.Hospital.api.repository.*;
 import com.Hospital.api.services.IDepartmentServices;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;

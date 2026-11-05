@@ -1,5 +1,6 @@
 package com.Hospital.api.entity;
 
+import com.Hospital.api.entity.Nurse;
 import com.Hospital.api.entity.Room;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.ScheduleSession;

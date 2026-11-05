@@ -1,7 +1,15 @@
 package com.Hospital.api.dto.response.admin;
 
-import com.Hospital.api.entity.*;
-
+import com.Hospital.api.dto.response.admin.PatientProfileResponse;
+import com.Hospital.api.entity.Account;
+import com.Hospital.api.entity.Cashier;
+import com.Hospital.api.entity.Department;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.LaboratoryTechnician;
+import com.Hospital.api.entity.Nurse;
+import com.Hospital.api.entity.Pharmacist;
+import com.Hospital.api.entity.Staff;
+import com.Hospital.api.entity.SupportAgent;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

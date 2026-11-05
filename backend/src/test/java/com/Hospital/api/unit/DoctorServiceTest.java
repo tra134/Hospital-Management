@@ -1,12 +1,19 @@
 package com.Hospital.api.unit;
 
+import com.Hospital.api.entity.Account;
+import com.Hospital.api.entity.Department;
+import com.Hospital.api.entity.Doctor;
+import com.Hospital.api.entity.Rating;
+import com.Hospital.api.repository.AccountRepository;
+import com.Hospital.api.repository.DoctorRepository;
+import com.Hospital.api.repository.DoctorScheduleRepository;
+import com.Hospital.api.repository.MedicalExaminationRepository;
+import com.Hospital.api.repository.RatingRepository;
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.dto.response.admin.PatientStatisticsResponse;
 import com.Hospital.api.dto.response.admin.RatingStatisticsResponse;
 import com.Hospital.api.dto.response.doctor.HeadDoctorResponse;
-import com.Hospital.api.entity.*;
 import com.Hospital.api.error.NotFoundException;
-import com.Hospital.api.repository.*;
 import com.Hospital.api.security.JwtTokenProvider;
 import com.Hospital.api.services.IDepartmentServices;
 import com.Hospital.api.services.impl.DoctorServicesImpl;

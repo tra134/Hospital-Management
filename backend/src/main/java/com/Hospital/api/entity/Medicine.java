@@ -1,5 +1,7 @@
 package com.Hospital.api.entity;
 
+import com.Hospital.api.entity.PrescriptionItem;
+import com.Hospital.api.entity.TreatmentMedicine;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.MedicineUnit;
 import jakarta.persistence.*;

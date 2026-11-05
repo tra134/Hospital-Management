@@ -1,5 +1,11 @@
 package com.Hospital.api.entity;
 
+import com.Hospital.api.entity.HospitalAdmission;
+import com.Hospital.api.entity.LaboratoryTechnician;
+import com.Hospital.api.entity.MedicalExaminationRecord;
+import com.Hospital.api.entity.MedicalService;
+import com.Hospital.api.entity.Room;
+import com.Hospital.api.entity.Transaction;
 import com.Hospital.api.constant.MedicalTestState;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
