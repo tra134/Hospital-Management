@@ -1,5 +1,7 @@
 server:
   port: 8080
+  callback:
+    url: ${SERVER_CALLBACK_URL:http://localhost:8080}
 
 spring:
   mail:
