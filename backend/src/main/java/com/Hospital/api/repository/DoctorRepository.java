@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -51,7 +52,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
             @Param("fullName") String fullName,
             @Param("degree") Degree degree,
             @Param("departmentName") String departmentName,
-            @Param("today") Date today,
+            @Param("today") LocalDate today,
             @Param("examinationType") ScheduleType examinationType,
             Pageable pageable
     );
@@ -70,7 +71,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
             "ds.date = :date AND ds.scheduleSession = :scheduleSession)")
     List<Doctor> findActiveDoctorsForExamination(
             @Param("department") Department department,
-            @Param("date") Date date,
+            @Param("date") LocalDate date,
             @Param("scheduleSession") ScheduleSession scheduleSession
     );
 
@@ -80,7 +81,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
             "ds.date = :date AND ds.scheduleType = :scheduleType AND ds.scheduleSession = :scheduleSession)")
     List<Doctor> findActiveDoctorsForNonExamination(
             @Param("department") Department department,
-            @Param("date") Date date,
+            @Param("date") LocalDate date,
             @Param("scheduleType") ScheduleType scheduleType,
             @Param("scheduleSession") ScheduleSession scheduleSession
     );

@@ -1,5 +1,6 @@
 package com.Hospital.api.repository;
 
+import java.time.LocalDate;
 import com.Hospital.api.constant.ScheduleSession;
 import com.Hospital.api.constant.ScheduleType;
 import com.Hospital.api.entity.*;
@@ -51,7 +52,7 @@ public interface NurseScheduleRepository extends JpaRepository<NurseSchedule, UU
     )
     Optional<NurseSchedule> findInpatientAlreadyScheduled(
             @Param("room") Room room,
-            @Param("date") Date date,
+            @Param("date") LocalDate date,
             @Param("nurse") Nurse nurse,
             @Param("scheduleSession") ScheduleSession scheduleSession,
             @Param("scheduleType") ScheduleType scheduleType
@@ -85,8 +86,8 @@ public interface NurseScheduleRepository extends JpaRepository<NurseSchedule, UU
     )
     List<NurseSchedule> findInpatientScheduleByWeek(
             @Param("room") Room room,
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
             @Param("scheduleType") ScheduleType scheduleType,
             @Param("name") String name,
             @Param("scheduleSessions") List<ScheduleSession> scheduleSessions
@@ -116,7 +117,7 @@ public interface NurseScheduleRepository extends JpaRepository<NurseSchedule, UU
     )
     List<DoctorSchedule> findTodayExaminationSchedules(
             @Param("nurse") Nurse nurse,
-            @Param("date") Date date,
+            @Param("date") LocalDate date,
             @Param("scheduleType") ScheduleType scheduleType
     );
 
@@ -126,12 +127,12 @@ public interface NurseScheduleRepository extends JpaRepository<NurseSchedule, UU
             Collection<UUID> nurseScheduleId,
             Department department,
             ScheduleType scheduleType,
-            Date date
+            LocalDate date
     );
 
     List<NurseSchedule> findByNurseAndDateAndScheduleTypeAndDeletedIsFalse(
             Nurse nurse,
-            Date date,
+            LocalDate date,
             ScheduleType scheduleType
     );
 

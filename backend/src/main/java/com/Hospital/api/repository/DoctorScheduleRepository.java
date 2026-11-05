@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,25 +20,24 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
 
     Optional<DoctorSchedule> findByRoomAndDateAndScheduleSessionAndDeletedIsFalse(
             Room room,
-            Date date,
+            LocalDate date,
             ScheduleSession scheduleSession
     );
 
-    DoctorSchedule findByRoomAndScheduleSessionAndDateBetweenAndDeletedIsFalse(
+    DoctorSchedule findByRoomAndScheduleSessionAndDateAndDeletedIsFalse(
             Room room,
             ScheduleSession scheduleSession,
-            Date startDate,
-            Date endDate
+            LocalDate date
     );
 
     List<DoctorSchedule> findByRoomAndDateOrderByScheduleSession(
             Room room,
-            Date date
+            LocalDate date
     );
 
     Optional<DoctorSchedule> findByDoctorAndDateAndScheduleSessionAndDeletedIsFalse(
             Doctor doctor,
-            Date date,
+            LocalDate date,
             ScheduleSession scheduleSession
     );
 
@@ -55,7 +54,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
 
     List<DoctorSchedule> findByDoctorAndDateOrderByScheduleSession(
             Doctor doctor,
-            Date date
+            LocalDate date
     );
 
     List<DoctorSchedule> findByRoomAndScheduleSessionAndDeletedIsFalse(
@@ -71,22 +70,27 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
 
     List<DoctorSchedule> findByRoomAndDateAndDeletedIsFalse(
             Room room,
-            Date date
+            LocalDate date
     );
 
     List<DoctorSchedule> findByMedicalService_Department_DepartmentIdAndDateAndDeletedIsFalse(
             int departmentId,
-            Date date
+            LocalDate date
     );
 
-    List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalse(Doctor doctor, Date date);
+    List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalse(Doctor doctor,
+                                                              LocalDate date);
 
-    List<DoctorSchedule> findByDateBetween(Date startDate, Date endDate);
+    List<DoctorSchedule> findByDateBetween(LocalDate startDate,
+                                           LocalDate endDate);
 
-    List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalseOrderByScheduleSessionAsc(Doctor doctor, Date date);
+    List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalseOrderByScheduleSessionAsc(Doctor doctor,
+                                                                                       LocalDate date);
 
     List<DoctorSchedule> findByDoctorAndDateBetweenAndDeletedIsFalseOrderByDateAscScheduleSessionAsc(
-            Doctor doctor, Date startDate, Date endDate
+            Doctor doctor,
+            LocalDate startDate,
+            LocalDate endDate
     );
 
     @Query("SELECT ds FROM DoctorSchedule ds " +
@@ -94,16 +98,17 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             "AND ds.date > :today " +
             "AND ds.deleted = false " +
             "AND ds.scheduleType = :examinationType " +
-            "ORDER BY ds.date ASC , ds.scheduleSession ASC"
+            "ORDER BY ds.date ASC, ds.scheduleSession ASC"
     )
-
     List<DoctorSchedule> findValidSchedulesForBooking(
             @Param("doctor") Doctor doctor,
-            @Param("today") Date today,
-            @Param("examinationType") ScheduleType examinationType) ;
-
+            @Param("today") LocalDate today,
+            @Param("examinationType") ScheduleType examinationType);
 
     List<DoctorSchedule> findByDoctorAndDateBetweenAndDeletedIsFalseAndScheduleTypeOrderByDateAscScheduleSessionAsc(
-            Doctor doctor, Date startDate, Date endDate, ScheduleType scheduleType
+            Doctor doctor,
+            LocalDate startDate,
+            LocalDate endDate,
+            ScheduleType scheduleType
     );
 }
