@@ -3,7 +3,7 @@ package com.Hospital.api.dto.request.admin;
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.common.constant.Gender; // new enum, replaces Integer
 import com.Hospital.api.constant.NurseType;
-import com.Hospital.api.constant.Role;
+import com.Hospital.api.modules.account.constant.Role;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

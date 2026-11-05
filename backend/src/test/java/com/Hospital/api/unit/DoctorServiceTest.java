@@ -1,10 +1,10 @@
 package com.Hospital.api.unit;
 
-import com.Hospital.api.entity.Account;
+import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.modules.rating.entity.Rating;
-import com.Hospital.api.repository.AccountRepository;
+import com.Hospital.api.modules.account.repository.AccountRepository;
 import com.Hospital.api.repository.DoctorRepository;
 import com.Hospital.api.repository.DoctorScheduleRepository;
 import com.Hospital.api.repository.MedicalExaminationRepository;

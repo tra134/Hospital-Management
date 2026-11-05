@@ -1,6 +1,6 @@
 package com.Hospital.api.entity;
 
-import com.Hospital.api.entity.Account;
+import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.entity.MedicineReminder;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.constant.MedicineUnit;

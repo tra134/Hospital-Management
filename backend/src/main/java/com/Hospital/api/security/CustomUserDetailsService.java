@@ -1,8 +1,8 @@
 package com.Hospital.api.security;
 
 import com.Hospital.api.security.CustomUserDetails;
-import com.Hospital.api.entity.Account;
-import com.Hospital.api.repository.AccountRepository;
+import com.Hospital.api.modules.account.entity.Account;
+import com.Hospital.api.modules.account.repository.AccountRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;

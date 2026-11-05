@@ -3,7 +3,7 @@ package com.Hospital.api.repository;
 import com.Hospital.api.constant.PaymentMethod;
 import com.Hospital.api.constant.PaymentType;
 import com.Hospital.api.constant.TransactionStatus;
-import com.Hospital.api.entity.Account;
+import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.entity.Transaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

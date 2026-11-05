@@ -5,7 +5,7 @@ import com.Hospital.api.security.CustomUserDetailsService;
 import com.Hospital.api.security.JwtTokenProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.Hospital.api.common.exception.AccessDeniedException;
-import com.Hospital.api.services.IDeviceServices;
+import com.Hospital.api.modules.account.service.IDeviceServices;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

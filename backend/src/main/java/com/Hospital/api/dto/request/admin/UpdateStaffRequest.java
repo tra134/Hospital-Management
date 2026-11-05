@@ -3,7 +3,7 @@ package com.Hospital.api.dto.request.admin;
 import com.Hospital.api.constant.Degree;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.constant.NurseType;
-import com.Hospital.api.constant.Role;
+import com.Hospital.api.modules.account.constant.Role;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

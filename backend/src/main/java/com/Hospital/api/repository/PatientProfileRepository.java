@@ -1,7 +1,7 @@
 package com.Hospital.api.repository;
 
 import com.Hospital.api.common.constant.Gender;
-import com.Hospital.api.entity.Account;
+import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.entity.PatientProfile;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

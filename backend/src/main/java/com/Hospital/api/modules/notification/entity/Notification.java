@@ -1,6 +1,6 @@
 package com.Hospital.api.modules.notification.entity;
 
-import com.Hospital.api.entity.Account;
+import com.Hospital.api.modules.account.entity.Account;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.Hospital.api.modules.notification.constant.NotificationState;
 import jakarta.persistence.Entity;

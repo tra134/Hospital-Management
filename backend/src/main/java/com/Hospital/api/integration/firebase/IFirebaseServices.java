@@ -1,7 +1,7 @@
 package com.Hospital.api.integration.firebase;
 
 import com.google.firebase.messaging.FirebaseMessagingException;
-import com.Hospital.api.entity.Account;
+import com.Hospital.api.modules.account.entity.Account;
 
 import java.util.Map;
 
