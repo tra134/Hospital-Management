@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.entity.MedicalExaminationRecord;
 import com.Hospital.api.entity.PatientProfile;
-import com.Hospital.api.entity.Ward;
+import com.Hospital.api.modules.address.entity.Ward;
 
 import java.util.List;
 import java.util.Optional;

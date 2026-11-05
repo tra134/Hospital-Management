@@ -3,14 +3,14 @@ package com.Hospital.api.dto.response.nurse;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.entity.Department;
 import com.Hospital.api.entity.Discharge;
-import com.Hospital.api.entity.District;
+import com.Hospital.api.modules.address.entity.District;
 import com.Hospital.api.entity.Doctor;
 import com.Hospital.api.entity.HospitalAdmission;
 import com.Hospital.api.entity.Patient;
 import com.Hospital.api.entity.PatientProfile;
-import com.Hospital.api.entity.Province;
+import com.Hospital.api.modules.address.entity.Province;
 import com.Hospital.api.entity.Room;
-import com.Hospital.api.entity.Ward;
+import com.Hospital.api.modules.address.entity.Ward;
 
 import java.time.LocalDate;
 import java.util.UUID;

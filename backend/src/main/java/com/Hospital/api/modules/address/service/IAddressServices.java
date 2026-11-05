@@ -1,9 +1,9 @@
-package com.Hospital.api.services;
+package com.Hospital.api.modules.address.service;
 
-import com.Hospital.api.dto.request.admin.CreateProvinceRequest;
-import com.Hospital.api.entity.District;
-import com.Hospital.api.entity.Province;
-import com.Hospital.api.entity.Ward;
+import com.Hospital.api.modules.address.dto.request.CreateProvinceRequest;
+import com.Hospital.api.modules.address.entity.District;
+import com.Hospital.api.modules.address.entity.Province;
+import com.Hospital.api.modules.address.entity.Ward;
 
 import java.util.List;
 

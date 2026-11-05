@@ -12,7 +12,7 @@ import com.Hospital.api.entity.MedicalService;
 import com.Hospital.api.entity.PatientProfile;
 import com.Hospital.api.entity.Room;
 import com.Hospital.api.entity.TimeSlot;
-import com.Hospital.api.entity.Ward;
+import com.Hospital.api.modules.address.entity.Ward;
 
 import java.util.Optional;
 import java.util.UUID;

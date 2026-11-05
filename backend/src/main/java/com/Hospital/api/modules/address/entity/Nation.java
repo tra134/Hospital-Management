@@ -1,4 +1,4 @@
-package com.Hospital.api.entity;
+package com.Hospital.api.modules.address.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.Entity;

@@ -1,6 +1,6 @@
-package com.Hospital.api.entity;
+package com.Hospital.api.modules.address.entity;
 
-import com.Hospital.api.entity.District;
+import com.Hospital.api.modules.address.entity.District;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
@@ -12,11 +12,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
 
-import java.util.ArrayList;
-import java.util.List;
-
 @Entity
-@Table(name = "province")
+@Table(name = "ward")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -24,21 +21,21 @@ import java.util.List;
 @JsonIgnoreProperties(value = {"hibernateLazyInitializer", "handler"})
 @ToString(onlyExplicitlyIncluded = true)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-public class Province {
+public class Ward {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @EqualsAndHashCode.Include
     @ToString.Include
-    private int provinceId;
+    private int wardId;
 
     @Nationalized
     @ToString.Include
-    private String provinceName;
+    private String wardName;
 
     private boolean deleted = false;
 
-    @OneToMany(mappedBy = "province")
+    @ManyToOne(fetch = FetchType.LAZY)
     @JsonBackReference
-    private List<District> districts = new ArrayList<>();
+    private District district;
 }

@@ -1,4 +1,4 @@
-package com.Hospital.api.dto.request.admin;
+package com.Hospital.api.modules.address.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 
