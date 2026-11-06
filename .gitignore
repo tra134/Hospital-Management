@@ -100,3 +100,8 @@ frontend/coverage/
 
 ### Local dev notes ###
 havent_done.md
+
+### Markdown docs (temporarily ignored until project is finished) ###
+*.md
+!README.md
+!CLAUDE.md
