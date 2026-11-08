@@ -92,4 +92,9 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
 
     long countByDeletedIsFalseAndStateInAndDoctorSchedule_Doctor(List<MedicalExamState> medicalExamStates,
                                                                  Doctor doctor);
+
+    @Query("SELECT DISTINCT m.patient.patientId FROM MedicalExaminationRecord m " +
+            "WHERE m.deleted = false " +
+            "AND m.doctorSchedule.doctor.department.departmentId = :departmentId")
+    List<UUID> findDistinctPatientIdsByDepartment(@Param("departmentId") int departmentId);
 }

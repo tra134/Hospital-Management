@@ -10,10 +10,10 @@ public record DepartmentStatisticsResponse(
         String departmentName,
         UUID headDoctorId,
         String headDoctorName,
-        long totalPatients
+        long totalBookings
 ) {
     public static DepartmentStatisticsResponse from(Department department,
-                                                    long totalPatients) {
+                                                    long totalBookings) {
         Doctor headDoctor = department.getHeadDoctor();
 
         return new DepartmentStatisticsResponse(
@@ -21,7 +21,7 @@ public record DepartmentStatisticsResponse(
                 department.getDepartmentName(),
                 headDoctor != null ? headDoctor.getStaffId() : null,
                 headDoctor != null ? headDoctor.getFullName() : null,
-                totalPatients
+                totalBookings
         );
     }
 }

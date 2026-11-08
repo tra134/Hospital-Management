@@ -4,6 +4,8 @@ import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.organization.entity.Room;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -26,4 +28,8 @@ public interface HospitalAdmissionRepository extends JpaRepository<HospitalAdmis
     List<HospitalAdmission> findByRoomAndStateAndPatientProfile_FullNameContaining(Room room,
                                                                                    HospitalAdmissionState state,
                                                                                    String patientProfileFullName);
+
+    @Query("SELECT DISTINCT a.patientProfile.patient.patientId FROM HospitalAdmission a " +
+            "WHERE a.deleted = false AND a.department.departmentId = :departmentId")
+    List<UUID> findDistinctPatientIdsByDepartment(@Param("departmentId") int departmentId);
 }

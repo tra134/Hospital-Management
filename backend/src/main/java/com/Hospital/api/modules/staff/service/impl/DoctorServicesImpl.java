@@ -2,6 +2,7 @@ package com.Hospital.api.modules.staff.service.impl;
 
 import com.Hospital.api.modules.staff.dto.response.ActiveDoctorResponse;
 import com.Hospital.api.modules.staff.dto.response.FilteredActiveDoctorsResponse;
+import com.Hospital.api.common.dto.DataPoint;
 import com.Hospital.api.modules.statistics.dto.response.PatientStatisticsResponse;
 import com.Hospital.api.modules.statistics.dto.response.RatingStatisticsResponse;
 import com.Hospital.api.modules.account.entity.Account;
@@ -199,8 +200,8 @@ public class DoctorServicesImpl implements IDoctorServices {
 
         DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("dd/MM");
 
-        List<PatientStatisticsResponse.DataPoint> dataPoints = patients.stream()
-                .map(entry -> new PatientStatisticsResponse.DataPoint(
+        List<DataPoint> dataPoints = patients.stream()
+                .map(entry -> new DataPoint(
                         toLocalDate(entry[0]).format(dateFormat),
                         (Long) entry[1]
                 ))
