@@ -4,6 +4,11 @@
 # Backend: Spring Boot 4.1.0 - Hospital Management
 # Prerequisites: App running on localhost:8080, PostgreSQL on localhost:5432
 #
+# LOCAL ONLY: run this against a throwaway local database, never against Supabase
+# or any shared database. CI does not run it (see .github/workflows/ci.yml).
+# The cleanup fallback below uses PGPASSWORD=postgres, the generic default of the
+# local Docker/PostgreSQL setup; it is a local-development assumption, not a secret.
+#
 # NOTE: These tests run against a live database. Previous manual test runs
 # may have left accounts. The tests handle this by:
 #   - Using check-account-exist to detect existing accounts

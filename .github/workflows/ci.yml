@@ -29,7 +29,18 @@ jobs:
         run: ./mvnw test -q -Dsurefire.useFile=false
         working-directory: backend
 
+      # Integration tests are disabled in CI: they need a database and the only one
+      # configured is the real Supabase one. A separate CI database is a postponed
+      # improvement (see havent_done.md section 4b and work_on_improvement.md).
+      - name: API integration tests - SKIPPED (no CI database)
+        run: |
+          MSG="SKIPPED, NOT PASSED: tests/api/test_auth_api.sh (31 assertions) is disabled in CI because it needs a database and must not run against Supabase."
+          echo "::warning title=API tests skipped::$MSG"
+          echo "### API integration tests: SKIPPED" >> "$GITHUB_STEP_SUMMARY"
+          echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Start Spring Boot app
+        if: false
         env:
           SPRING_DATASOURCE_URL: ${{ secrets.SUPABASE_DB_URL }}
           SPRING_DATASOURCE_USERNAME: ${{ secrets.SUPABASE_DB_USERNAME }}
@@ -53,6 +64,7 @@ jobs:
         working-directory: backend
 
       - name: Run API tests
+        if: false
         run: bash tests/api/test_auth_api.sh
 
       - name: Upload test logs on failure
