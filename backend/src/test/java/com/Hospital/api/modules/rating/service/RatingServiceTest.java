@@ -8,7 +8,10 @@ import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
 import com.Hospital.api.modules.rating.dto.response.RatingResponse;
+import com.Hospital.api.common.exception.AccessDeniedException;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.staff.repository.DoctorRepository;
 import com.Hospital.api.modules.rating.repository.RatingRepository;
@@ -89,6 +92,55 @@ class RatingServiceTest {
         booking.setBookingId(bookingId);
         booking.setRated(false);
         booking.setMedicalExaminationRecord(medicalExaminationRecord);
+
+        PatientProfile patientProfile = new PatientProfile();
+        patientProfile.setPatient(patient);
+        booking.setPatientProfile(patientProfile);
+    }
+
+    @Test
+    @DisplayName("Add rating for an already rated booking should be rejected")
+    void addRating_alreadyRated_throwsBadRequest() {
+        AddRatingRequest request = new AddRatingRequest(5, "Again", "BN12345678", bookingId);
+        booking.setRated(true);
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> ratingServices.addRating(request))
+                .isInstanceOf(BadRequestException.class);
+
+        verify(doctorRepository, never()).save(any());
+        verify(ratingRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Add rating without a medical examination record should be 404, not NPE")
+    void addRating_noExaminationRecord_throwsNotFound() {
+        AddRatingRequest request = new AddRatingRequest(5, "Early", "BN12345678", bookingId);
+        booking.setMedicalExaminationRecord(null);
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> ratingServices.addRating(request))
+                .isInstanceOf(NotFoundException.class);
+
+        verify(doctorRepository, never()).save(any());
+        verify(ratingRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Add rating with a patient code that does not own the booking should be denied")
+    void addRating_patientDoesNotOwnBooking_throwsAccessDenied() {
+        AddRatingRequest request = new AddRatingRequest(5, "Not mine", "BN99999999", bookingId);
+        Patient other = new Patient();
+        other.setPatientId(UUID.randomUUID());
+        other.setPatientCode("BN99999999");
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+        when(patientServices.findPatientByPatientCode("BN99999999")).thenReturn(other);
+
+        assertThatThrownBy(() -> ratingServices.addRating(request))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(doctorRepository, never()).save(any());
+        verify(ratingRepository, never()).save(any());
     }
 
     @Test

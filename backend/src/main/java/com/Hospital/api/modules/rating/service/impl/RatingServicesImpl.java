@@ -6,6 +6,8 @@ import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.rating.entity.Rating;
+import com.Hospital.api.common.exception.AccessDeniedException;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.staff.repository.DoctorRepository;
@@ -13,6 +15,7 @@ import com.Hospital.api.modules.rating.repository.RatingRepository;
 import com.Hospital.api.modules.patient.service.IPatientServices;
 import com.Hospital.api.modules.rating.service.IRatingServices;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -37,11 +40,23 @@ public class RatingServicesImpl implements IRatingServices {
     }
 
     @Override
+    @Transactional
     public RatingResponse addRating(AddRatingRequest request) {
         Booking booking = bookingRepository.findById(request.bookingId())
                 .orElseThrow(() -> new NotFoundException("Phiếu đặt khám không tồn tại"));
+        if (booking.isRated()) {
+            throw new BadRequestException("Phiếu đặt khám đã được đánh giá");
+        }
+        if (booking.getMedicalExaminationRecord() == null) {
+            throw new NotFoundException("Bệnh nhân chưa khám bệnh");
+        }
         Doctor doctor = booking.getMedicalExaminationRecord().getDoctorSchedule().getDoctor();
         Patient patient = patientServices.findPatientByPatientCode(request.patientCode());
+        if (booking.getPatientProfile() == null
+                || booking.getPatientProfile().getPatient() == null
+                || !patient.getPatientId().equals(booking.getPatientProfile().getPatient().getPatientId())) {
+            throw new AccessDeniedException("Phiếu đặt khám không thuộc về bệnh nhân này");
+        }
 
         Rating rating = new Rating();
         rating.setDoctor(doctor);
