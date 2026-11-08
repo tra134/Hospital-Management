@@ -20,11 +20,13 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     List<Patient> findAll();
 
-    @Query(value = "SELECT * FROM patient WHERE FREETEXT(full_name, :fullName) " +
-            "OR phone_number = :phoneNumber " +
-            "OR identity_number = :identityNumber",
-            nativeQuery = true)
-    List<Patient> findFullTextSearchByFullNameOrPhoneNumberContainingOrIdentityNumberContaining(
+    // Case-insensitive substring match on the name; replaces the SQL Server-only FREETEXT search.
+    // TODO: accent-insensitive and ranked search is a postponed improvement (see havent_done.md).
+    @Query("SELECT p FROM Patient p " +
+            "WHERE LOWER(p.fullName) LIKE LOWER(CONCAT('%', :fullName, '%')) " +
+            "OR p.phoneNumber = :phoneNumber " +
+            "OR p.identityNumber = :identityNumber")
+    List<Patient> searchByFullNameOrPhoneNumberOrIdentityNumber(
             @Param("fullName") String fullName,
             @Param("phoneNumber") String phoneNumber,
             @Param("identityNumber") String identityNumber

@@ -41,7 +41,7 @@ public interface StaffRepository extends JpaRepository<Staff, UUID> {
             @Param("classes") List<Class<? extends Staff>> classes
     );
 
-    // TODO: rewrite for Postgres — FREETEXT is SQL Server-only and will fail on Supabase.
-    // Straightforward candidate for to_tsvector/to_tsquery, no ranking/join complexity here.
+    // NOTE: despite the name this is an exact match on fullName (Spring Data ignores "FullTextSearch"),
+    // so it works on Postgres. It has no callers yet.
     List<Staff> findFullTextSearchByFullNameAndDeletedIn(String fullName, List<Boolean> deleted);
 }

@@ -73,7 +73,7 @@ public class PatientServicesImpl implements IPatientServices {
                                                                   int limit) {
         List<Patient> patients = (search == null || search.isBlank())
                 ? patientRepository.findAll()
-                : patientRepository.findFullTextSearchByFullNameOrPhoneNumberContainingOrIdentityNumberContaining(
+                : patientRepository.searchByFullNameOrPhoneNumberOrIdentityNumber(
                 search, search, search);
 
         Pageable pageable = PageRequest.of(page, limit);
