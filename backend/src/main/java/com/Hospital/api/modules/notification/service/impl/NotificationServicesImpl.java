@@ -51,8 +51,8 @@ public class NotificationServicesImpl implements INotificationServices {
                                                                      int page,
                                                                      int limit) {
         Account account = accountServices.findAccountByToken(authorization);
-        Pageable pageable = PageRequest.of(page,
-                limit); // matches the convention used elsewhere — confirm intended indexing
+        // page is 1-based for this endpoint (controller default is 1); Spring pages are 0-based
+        Pageable pageable = PageRequest.of(Math.max(page - 1, 0), Math.max(limit, 1));
         Page<Notification> notifications = notificationRepository
                 .findByAccountAndDeletedIsFalseOrderByCreatedAtDesc(account, pageable);
 
