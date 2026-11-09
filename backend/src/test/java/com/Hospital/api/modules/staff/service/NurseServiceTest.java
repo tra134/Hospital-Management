@@ -233,19 +233,19 @@ class NurseServiceTest {
         unassignedNurse.setDepartment(null);
         unassignedNurse.setNurseType(NurseType.CLINICAL_NURSE);
 
-        when(nurseRepository.findByDepartmentIsNullAndNurseTypeIsNotNull())
+        when(nurseRepository.findByDepartmentIsNullAndNurseTypeIsNotNullAndDeletedIsFalse())
                 .thenReturn(List.of(unassignedNurse));
 
         List<ActiveNurseResponse> result = nurseServices.getNursesNotInDepartment();
 
         assertThat(result).hasSize(1);
-        verify(nurseRepository).findByDepartmentIsNullAndNurseTypeIsNotNull();
+        verify(nurseRepository).findByDepartmentIsNullAndNurseTypeIsNotNullAndDeletedIsFalse();
     }
 
     @Test
     @DisplayName("Get nurses not in department when none exist should return empty list")
     void getNursesNotInDepartment_empty() {
-        when(nurseRepository.findByDepartmentIsNullAndNurseTypeIsNotNull())
+        when(nurseRepository.findByDepartmentIsNullAndNurseTypeIsNotNullAndDeletedIsFalse())
                 .thenReturn(List.of());
 
         List<ActiveNurseResponse> result = nurseServices.getNursesNotInDepartment();
@@ -619,5 +619,31 @@ class NurseServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.items()).hasSize(1);
         assertThat(result.totalItems()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Negative page and zero limit are clamped to page 0, limit 1 for nurses")
+    void activeNurses_clampsPaging() {
+        nurse.setHeadOfDepartment(true);
+        when(jwtTokenProvider.getUserIdFromJwt("validtoken")).thenReturn(UUID.randomUUID().toString());
+        Account account = new Account();
+        account.setUserId(UUID.randomUUID());
+        account.setStaff(nurse);
+        when(accountRepository.findById(any(UUID.class))).thenReturn(Optional.of(account));
+        when(nurseRepository.findById(nurse.getStaffId())).thenReturn(Optional.of(nurse));
+        when(nurseRepository.findByFullNameContainingAndDepartmentAndNurseTypeAndDeletedIsFalse(
+                anyString(), eq(department), eq(NurseType.CLINICAL_NURSE), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        var result = nurseServices.getPaginationActiveNursesDepartment(
+                "Bearer validtoken", "", NurseType.CLINICAL_NURSE, -1, 0);
+
+        org.mockito.ArgumentCaptor<org.springframework.data.domain.Pageable> captor =
+                org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        verify(nurseRepository).findByFullNameContainingAndDepartmentAndNurseTypeAndDeletedIsFalse(
+                anyString(), eq(department), eq(NurseType.CLINICAL_NURSE), captor.capture());
+        assertThat(captor.getValue()).isEqualTo(PageRequest.of(0, 1));
+        assertThat(result.page()).isZero();
+        assertThat(result.limit()).isEqualTo(1);
     }
 }

@@ -324,7 +324,9 @@ public class AccountServicesImpl implements IAccountServices {
             List<Boolean> accountStatus
     ) {
         boolean hasPatientRole = accountRole == null || accountRole.isEmpty() || accountRole.contains(PATIENT);
-        Pageable pageable = PageRequest.of(page, limit);
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
+        Pageable pageable = PageRequest.of(safePage, safeLimit);
         Page<Account> accounts;
 
         if (hasPatientRole) {
@@ -352,8 +354,8 @@ public class AccountServicesImpl implements IAccountServices {
         return FilteredAccountsResponse.builder()
                 .accounts(response)
                 .total((int) accounts.getTotalElements())
-                .page(page)
-                .limit(limit)
+                .page(safePage)
+                .limit(safeLimit)
                 .build();
     }
 
@@ -391,6 +393,9 @@ public class AccountServicesImpl implements IAccountServices {
                         doctorScheduleRepository.save(schedule);
                     });
                 }
+            } else if (staff instanceof Nurse nurse && nurse.isHeadOfDepartment()) {
+                nurse.setHeadOfDepartment(false);
+                staffRepository.save(nurse);
             }
         }
 
@@ -457,6 +462,13 @@ public class AccountServicesImpl implements IAccountServices {
     @Override
     public boolean verifyForgetPassword(ForgetPasswordDataRequest request) {
         Account account = findAccount(request.phoneNumber());
+        if (account == null) {
+            throw new BadRequestException("OTP is not valid");
+        }
+
+        if (request.newPassword() == null || !request.newPassword().equals(request.confirmNewPassword())) {
+            throw new BadRequestException("Password not matched");
+        }
 
         String otp = request.otp();
         if (otp == null || otp.isBlank()) {
@@ -465,10 +477,6 @@ public class AccountServicesImpl implements IAccountServices {
 
         if (!otpServices.verifyOTP(account, otp)) {
             throw new BadRequestException("OTP is not valid");
-        }
-
-        if (!request.newPassword().equals(request.confirmNewPassword())) {
-            throw new BadRequestException("Password not matched");
         }
 
         account.setPassword(passwordEncoder.encode(request.newPassword()));

@@ -32,6 +32,8 @@ public interface NurseRepository extends JpaRepository<Nurse, UUID> {
 
     List<Nurse> findByDepartmentIsNullAndNurseTypeIsNotNull();
 
+    List<Nurse> findByDepartmentIsNullAndNurseTypeIsNotNullAndDeletedIsFalse();
+
     long countByDepartmentAndDeletedIsFalse(Department department);
 
     Optional<Nurse> findByDepartmentAndHeadOfDepartmentIsTrue(Department department);

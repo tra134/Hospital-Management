@@ -223,17 +223,19 @@ public class StaffServicesImpl implements IStaffServices {
             List<Role> staffRole,
             List<Boolean> staffStatus
     ) {
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
         Page<Staff> staffs = staffRepository.findStaffPage(
                 search,
                 staffStatus,
                 RoleCommon.getClassesByRoles(staffRole),
-                PageRequest.of(page, limit)
+                PageRequest.of(safePage, safeLimit)
         );
         return new FilteredStaffsResponse(
                 staffs.getContent().stream().map(StaffResponse::from).toList(),
                 (int) staffs.getTotalElements(),
-                page,
-                limit
+                safePage,
+                safeLimit
         );
     }
 

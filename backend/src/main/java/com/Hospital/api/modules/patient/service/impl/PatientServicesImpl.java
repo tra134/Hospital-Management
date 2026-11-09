@@ -76,7 +76,9 @@ public class PatientServicesImpl implements IPatientServices {
                 : patientRepository.searchByFullNameOrPhoneNumberOrIdentityNumber(
                 search, search, search);
 
-        Pageable pageable = PageRequest.of(page, limit);
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
+        Pageable pageable = PageRequest.of(safePage, safeLimit);
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), patients.size());
         List<Patient> pageContent = (start <= end && start < patients.size())
@@ -87,7 +89,7 @@ public class PatientServicesImpl implements IPatientServices {
                 .map(PatientResponse::from)
                 .toList();
 
-        return new FilteredPatientsResponse(response, patients.size(), page, limit);
+        return new FilteredPatientsResponse(response, patients.size(), safePage, safeLimit);
     }
 
     @Override

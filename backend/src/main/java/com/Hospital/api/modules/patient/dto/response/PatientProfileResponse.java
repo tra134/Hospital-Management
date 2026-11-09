@@ -53,7 +53,7 @@ public record PatientProfileResponse(
                 null,
                 null,
                 patientProfile.getDateOfBirth(),
-                false,
+                patientProfile.isDeleted(),
                 List.of()
         );
     }

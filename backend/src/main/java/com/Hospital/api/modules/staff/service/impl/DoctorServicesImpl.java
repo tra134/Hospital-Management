@@ -83,7 +83,7 @@ public class DoctorServicesImpl implements IDoctorServices {
 
     @Override
     public List<Doctor> getDoctorNotInDepartment() {
-        return doctorRepository.findByDepartmentIsNull();
+        return doctorRepository.findByDepartmentIsNullAndDeletedIsFalse();
     }
 
     @Override
@@ -122,7 +122,9 @@ public class DoctorServicesImpl implements IDoctorServices {
         }
 
         Department department = headDoctor.getDepartment();
-        Pageable pageable = PageRequest.of(page, limit);
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
+        Pageable pageable = PageRequest.of(safePage, safeLimit);
         Page<Doctor> doctorPage = doctorRepository
                 .findByFullNameContainingAndDeletedFalseAndDepartment(search, department, pageable);
 
@@ -132,9 +134,9 @@ public class DoctorServicesImpl implements IDoctorServices {
 
         return new FilteredActiveDoctorsResponse(
                 filteredDoctors,
-                doctorRepository.countByDeletedFalseAndDepartment(department),
-                page,
-                limit
+                doctorPage.getTotalElements(),
+                safePage,
+                safeLimit
         );
     }
 
@@ -146,7 +148,9 @@ public class DoctorServicesImpl implements IDoctorServices {
             int page,
             int limit
     ) {
-        Pageable pageable = PageRequest.of(page - 1, limit);
+        int safePage = Math.max(page - 1, 0);
+        int safeLimit = Math.max(limit, 1);
+        Pageable pageable = PageRequest.of(safePage, safeLimit);
         Department department = departmentId == null ? null : departmentServices.getDepartmentById(departmentId);
         String departmentName = department == null ? "" : department.getDepartmentName();
 
@@ -169,7 +173,7 @@ public class DoctorServicesImpl implements IDoctorServices {
                 .totalPages(doctors.getTotalPages())
                 .totalItems((int) doctors.getTotalElements())
                 .page(page)
-                .limit(limit)
+                .limit(safeLimit)
                 .items(results)
                 .build();
     }

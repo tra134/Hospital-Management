@@ -62,7 +62,7 @@ public class NurseServicesImpl implements INurseServices {
 
     @Override
     public List<ActiveNurseResponse> getNursesNotInDepartment() {
-        return nurseRepository.findByDepartmentIsNullAndNurseTypeIsNotNull().stream()
+        return nurseRepository.findByDepartmentIsNullAndNurseTypeIsNotNullAndDeletedIsFalse().stream()
                 .map(ActiveNurseResponse::from)
                 .toList();
     }
@@ -92,7 +92,9 @@ public class NurseServicesImpl implements INurseServices {
         Nurse headNurse = getNurseByToken(authorization);
         Department department = headNurse.getDepartment();
 
-        Pageable pageable = PageRequest.of(page, limit);
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
+        Pageable pageable = PageRequest.of(safePage, safeLimit);
         Page<Nurse> nursePage = nurseRepository
                 .findByFullNameContainingAndDepartmentAndNurseTypeAndDeletedIsFalse(search, department, nurseType,
                         pageable);
@@ -103,8 +105,8 @@ public class NurseServicesImpl implements INurseServices {
 
         return PaginationResponse.<ActiveNurseResponse>builder()
                 .items(responses)
-                .limit(limit)
-                .page(page)
+                .limit(safeLimit)
+                .page(safePage)
                 .totalItems((int) nursePage.getTotalElements())
                 .totalPages(nursePage.getTotalPages())
                 .build();

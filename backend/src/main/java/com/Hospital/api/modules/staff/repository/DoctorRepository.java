@@ -22,6 +22,8 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
 
     List<Doctor> findByDepartmentIsNull();
 
+    List<Doctor> findByDepartmentIsNullAndDeletedIsFalse();
+
     long countByDeletedFalse();
 
     Optional<Doctor> findByStaffIdAndDepartment(UUID staffId,
@@ -59,7 +61,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
     List<Doctor> findAllByHeadOfDepartmentIsTrue();
 
     // Consider replacing with a Pageable parameter (PageRequest.of(0, 5)) for portability.
-    @Query(value = "SELECT d FROM Doctor d WHERE d.department.departmentId = :departmentId ORDER BY d.rating DESC LIMIT 5")
+    @Query(value = "SELECT d FROM Doctor d WHERE d.department.departmentId = :departmentId AND d.deleted = false ORDER BY d.rating DESC LIMIT 5")
     List<Doctor> findTop5DoctorsByDepartment(@Param("departmentId") int departmentId);
 
     List<Doctor> findByDepartmentAndDeletedIsFalse(Department department);

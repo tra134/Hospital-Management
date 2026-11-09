@@ -289,13 +289,13 @@ class DoctorServiceTest {
         unassignedDoctor.setStaffId(UUID.randomUUID());
         unassignedDoctor.setDepartment(null);
 
-        when(doctorRepository.findByDepartmentIsNull())
+        when(doctorRepository.findByDepartmentIsNullAndDeletedIsFalse())
                 .thenReturn(List.of(unassignedDoctor));
 
         List<Doctor> result = doctorServices.getDoctorNotInDepartment();
 
         assertThat(result).hasSize(1);
-        verify(doctorRepository).findByDepartmentIsNull();
+        verify(doctorRepository).findByDepartmentIsNullAndDeletedIsFalse();
     }
 
     // ==================== getDoctorsByDepartment ====================
@@ -413,5 +413,51 @@ class DoctorServiceTest {
         assertThatThrownBy(() -> doctorServices.getReviews(unknownId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Doctor not found");
+    }
+
+    // ==================== head doctor list ====================
+
+    private void stubHeadDoctor() {
+        doctor.setHeadOfDepartment(true);
+        Account account = new Account();
+        account.setUserId(UUID.randomUUID());
+        account.setStaff(doctor);
+        when(jwtTokenProvider.getUserIdFromJwt("tok")).thenReturn(UUID.randomUUID().toString());
+        when(accountRepository.findById(any(UUID.class))).thenReturn(Optional.of(account));
+        when(doctorRepository.findById(staffId)).thenReturn(Optional.of(doctor));
+    }
+
+    @Test
+    @DisplayName("Head doctor list total comes from the searched page, not the department count")
+    void activeDoctors_totalUsesPage() {
+        stubHeadDoctor();
+        org.springframework.data.domain.Page<Doctor> page = new org.springframework.data.domain.PageImpl<>(
+                List.of(doctor), org.springframework.data.domain.PageRequest.of(0, 5), 1);
+        when(doctorRepository.findByFullNameContainingAndDeletedFalseAndDepartment(
+                eq("Smith"), eq(department), any())).thenReturn(page);
+
+        var result = doctorServices.getPaginationActiveDoctorsDepartment("Bearer tok", "Smith", 0, 5);
+
+        assertThat(result.total()).isEqualTo(1);
+        verify(doctorRepository, never()).countByDeletedFalseAndDepartment(any());
+    }
+
+    @Test
+    @DisplayName("Negative page and zero limit are clamped to page 0, limit 1")
+    void activeDoctors_clampsPaging() {
+        stubHeadDoctor();
+        when(doctorRepository.findByFullNameContainingAndDeletedFalseAndDepartment(
+                eq(""), eq(department), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        var result = doctorServices.getPaginationActiveDoctorsDepartment("Bearer tok", "", -1, 0);
+
+        org.mockito.ArgumentCaptor<org.springframework.data.domain.Pageable> captor =
+                org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        verify(doctorRepository).findByFullNameContainingAndDeletedFalseAndDepartment(
+                eq(""), eq(department), captor.capture());
+        assertThat(captor.getValue()).isEqualTo(org.springframework.data.domain.PageRequest.of(0, 1));
+        assertThat(result.page()).isZero();
+        assertThat(result.limit()).isEqualTo(1);
     }
 }

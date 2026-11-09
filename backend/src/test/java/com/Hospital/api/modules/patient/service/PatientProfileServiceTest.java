@@ -156,6 +156,7 @@ class PatientProfileServiceTest {
     @Test
     @DisplayName("Adding a profile with a wrong OTP is rejected and the account is untouched")
     void add_wrongOtp() {
+        profile.setAccount(null);
         when(accountServices.findAccountByToken("t")).thenReturn(account);
         when(patientProfileRepository.findById(profile.getPatientProfileId())).thenReturn(Optional.of(profile));
         when(otpServices.verifyOTP(profile, "123456")).thenReturn(false);
@@ -163,6 +164,20 @@ class PatientProfileServiceTest {
         assertThatThrownBy(() -> service.addPatientProfile(
                 "t", new AddPatientProfileRequest(profile.getPatientProfileId(), "123456")))
                 .isInstanceOf(BadRequestException.class);
+        assertThat(account.getNumberOfProfile()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Adding a profile the account already owns is rejected before the OTP check")
+    void add_alreadyOwned() {
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(patientProfileRepository.findById(profile.getPatientProfileId())).thenReturn(Optional.of(profile));
+
+        assertThatThrownBy(() -> service.addPatientProfile(
+                "t", new AddPatientProfileRequest(profile.getPatientProfileId(), "123456")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("already belongs");
+        verify(otpServices, never()).verifyOTP(any(PatientProfile.class), any());
         assertThat(account.getNumberOfProfile()).isEqualTo(1);
     }
 }

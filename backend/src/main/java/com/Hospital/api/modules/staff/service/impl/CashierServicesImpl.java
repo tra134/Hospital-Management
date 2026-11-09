@@ -134,12 +134,13 @@ public class CashierServicesImpl implements ICashierServices {
             throw new BadRequestException("Unrecognized payment code");
         }
 
+        String phone = patientProfile.getPhoneNumber();
         return BillDetailsResponse.builder()
                 .code(paymentCode)
                 .id(id)
                 .patientName(patientProfile.getFullName())
                 .patientDateOfBirth(patientProfile.getDateOfBirth())
-                .phoneNumber("********" + patientProfile.getPhoneNumber().substring(7))
+                .phoneNumber(phone == null || phone.length() < 8 ? phone : "********" + phone.substring(7))
                 .issuedDate(date)
                 .amount(amount)
                 .paymentType(paymentType)

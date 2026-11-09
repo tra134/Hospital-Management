@@ -30,6 +30,7 @@ import com.Hospital.api.modules.patient.service.IPatientServices;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -74,6 +75,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
     }
 
     @Override
+    @Transactional
     public PatientProfile createPatientProfile(String token, CreatePatientProfileRequest request) {
         Account account = accountServices.findAccountByToken(token);
         int numberOfProfile = account.getNumberOfProfile();
@@ -153,6 +155,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
     }
 
     @Override
+    @Transactional
     public boolean deletePatientProfile(String token, UUID patientProfileId) {
         PatientProfile patientProfile = getPatientProfileByTokenAndPatientProfileId(token, patientProfileId);
         patientProfile.setDeleted(true);
@@ -256,6 +259,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
     }
 
     @Override
+    @Transactional
     public PatientProfileItemResponse addPatientProfile(String authorization, AddPatientProfileRequest request) {
         Account account = accountServices.findAccountByToken(authorization);
         int numberOfProfile = account.getNumberOfProfile();
@@ -266,6 +270,11 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
         PatientProfile patientProfile = patientProfileRepository.findById(request.patientProfileId())
                 .filter(profile -> !profile.isDeleted())
                 .orElseThrow(() -> new BadRequestException("Patient Profile not found", 10006));
+
+        if (patientProfile.getAccount() != null
+                && patientProfile.getAccount().getUserId().equals(account.getUserId())) {
+            throw new BadRequestException("Patient profile already belongs to this account");
+        }
 
         if (!otpServices.verifyOTP(patientProfile, request.otp())) {
             throw new BadRequestException("OTP not valid", 10008);
