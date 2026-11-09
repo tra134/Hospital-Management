@@ -64,7 +64,8 @@ public class MedicalServiceServicesImpl implements IMedicalServiceServices {
 
     @Override
     public MedicalServiceResponse restoreService(int serviceId) {
-        MedicalService service = findEntityById(serviceId);
+        MedicalService service = medicalServiceRepository.findById(serviceId)
+                .orElseThrow(() -> new StatusCodeException("Medical service not found", 404));
         service.setDeleted(false);
         return MedicalServiceResponse.from(medicalServiceRepository.save(service));
     }

@@ -14,6 +14,7 @@ import com.Hospital.api.modules.organization.dto.request.CreateDepartmentRequest
 import com.Hospital.api.modules.organization.dto.request.UpdateDepartmentRequest;
 import com.Hospital.api.modules.organization.dto.response.DepartmentResponse;
 import com.Hospital.api.modules.organization.dto.response.FilteredDepartmentsResponse;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.organization.service.IDepartmentServices;
 import org.springframework.data.domain.PageRequest;
@@ -68,31 +69,35 @@ public class DepartmentServicesImpl implements IDepartmentServices {
         }
 
         if (request.headDoctorId() != null) {
-            Doctor currentHeadDoctor = getHeadDoctor(department);
-            if (currentHeadDoctor != null) {
-                currentHeadDoctor.setHeadOfDepartment(false);
-                doctorRepository.save(currentHeadDoctor);
-            }
-
             Doctor newHeadDoctor = doctorRepository.findById(request.headDoctorId())
                     .filter(doctor -> !doctor.isDeleted())
                     .orElseThrow(() -> new NotFoundException("Doctor not found"));
-            newHeadDoctor.setHeadOfDepartment(true);
-            doctorRepository.save(newHeadDoctor);
+            Doctor currentHeadDoctor = getHeadDoctor(department);
+            if (currentHeadDoctor == null
+                    || !currentHeadDoctor.getStaffId().equals(newHeadDoctor.getStaffId())) {
+                if (currentHeadDoctor != null) {
+                    currentHeadDoctor.setHeadOfDepartment(false);
+                    doctorRepository.save(currentHeadDoctor);
+                }
+                newHeadDoctor.setHeadOfDepartment(true);
+                doctorRepository.save(newHeadDoctor);
+            }
         }
 
         if (request.headNurseId() != null) {
-            Nurse currentHeadNurse = getHeadNurse(department);
-            if (currentHeadNurse != null) {
-                currentHeadNurse.setHeadOfDepartment(false);
-                nurseRepository.save(currentHeadNurse);
-            }
-
             Nurse newHeadNurse = nurseRepository.findById(request.headNurseId())
                     .filter(nurse -> !nurse.isDeleted())
                     .orElseThrow(() -> new NotFoundException("Nurse not found"));
-            newHeadNurse.setHeadOfDepartment(true);
-            nurseRepository.save(newHeadNurse);
+            Nurse currentHeadNurse = getHeadNurse(department);
+            if (currentHeadNurse == null
+                    || !currentHeadNurse.getStaffId().equals(newHeadNurse.getStaffId())) {
+                if (currentHeadNurse != null) {
+                    currentHeadNurse.setHeadOfDepartment(false);
+                    nurseRepository.save(currentHeadNurse);
+                }
+                newHeadNurse.setHeadOfDepartment(true);
+                nurseRepository.save(newHeadNurse);
+            }
         }
 
         return departmentRepository.save(department);
@@ -192,7 +197,7 @@ public class DepartmentServicesImpl implements IDepartmentServices {
         Pageable pageable = PageRequest.of(page, limit);
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), departments.size());
-        List<Department> pageContent = departments.subList(start, end);
+        List<Department> pageContent = start <= end ? departments.subList(start, end) : List.of();
 
         List<DepartmentResponse> response = new ArrayList<>();
         for (Department department : pageContent) {
@@ -249,14 +254,11 @@ public class DepartmentServicesImpl implements IDepartmentServices {
                                       UUID doctorId) {
         Department department = getDepartmentById(departmentId);
 
-        Optional<Doctor> optional = doctorRepository.findById(doctorId);
-        if (optional.isEmpty()) {
-            throw new NotFoundException("Doctor not found");
-        }
-
-        Doctor doctor = optional.get();
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .filter(d -> !d.isDeleted())
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
         if (doctor.getDepartment() != null) {
-            throw new IllegalStateException("Doctor already belongs to another department");
+            throw new BadRequestException("Doctor already belongs to another department");
         }
 
         doctor.setDepartment(department);
@@ -269,14 +271,11 @@ public class DepartmentServicesImpl implements IDepartmentServices {
                                     UUID nurseId) {
         Department department = getDepartmentById(departmentId);
 
-        Optional<Nurse> optional = nurseRepository.findById(nurseId);
-        if (optional.isEmpty()) {
-            throw new NotFoundException("Nurse not found");
-        }
-
-        Nurse nurse = optional.get();
+        Nurse nurse = nurseRepository.findById(nurseId)
+                .filter(n -> !n.isDeleted())
+                .orElseThrow(() -> new NotFoundException("Nurse not found"));
         if (nurse.getDepartment() != null) {
-            throw new IllegalStateException("Nurse already belongs to another department");
+            throw new BadRequestException("Nurse already belongs to another department");
         }
 
         nurse.setDepartment(department);

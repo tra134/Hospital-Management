@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Size;
 
 public record CreateWardRequest(
         @NotBlank(message = "Ward name is required")
-        @Size(max = 30, message = "Province name must not exceed 30 characters")
+        @Size(max = 30, message = "Ward name must not exceed 30 characters")
         String wardName
 ) {
 }
