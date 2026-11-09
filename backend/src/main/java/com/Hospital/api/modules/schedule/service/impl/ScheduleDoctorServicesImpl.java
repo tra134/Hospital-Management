@@ -64,6 +64,8 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
 
     // TODO: move to a Clock bean so tests can control "today" and the zone lives in one place.
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final Comparator<DoctorSchedule> TIME_TABLE_ORDER =
+            Comparator.comparing(DoctorSchedule::getDate).thenComparing(DoctorSchedule::getScheduleSession);
 
     private final IDoctorServices doctorServices;
     private final IMedicalServiceServices medicalServiceServices;
@@ -185,6 +187,8 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         Room room = roomServices.findRoomById(roomId);
 
         return doctorScheduleRepository.findByRoomAndDateOrderByScheduleSession(room, targetDate).stream()
+                .filter(s -> !s.isDeleted())
+                .sorted(Comparator.comparing(DoctorSchedule::getScheduleSession))
                 .map(schedule -> DoctorScheduleRoomResponse.from(schedule, calculateNumberOfBookings(schedule)))
                 .collect(Collectors.toList());
     }
@@ -196,6 +200,8 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         Doctor doctor = doctorServices.getDoctorById(staffId);
 
         return doctorScheduleRepository.findByDoctorAndDateOrderByScheduleSession(doctor, targetDate).stream()
+                .filter(s -> !s.isDeleted())
+                .sorted(Comparator.comparing(DoctorSchedule::getScheduleSession))
                 .map(schedule -> DoctorScheduleRoomResponse.from(schedule, calculateNumberOfBookings(schedule)))
                 .collect(Collectors.toList());
     }
@@ -271,6 +277,9 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
 
     @Override
     public List<DoctorScheduleRoomResponse> getDoctorSchedulesByDepartmentId(Integer departmentId) {
+        if (departmentId == null) {
+            throw new BadRequestException("departmentId is required");
+        }
         LocalDate today = LocalDate.now(ZONE);
 
         return doctorScheduleRepository
@@ -288,6 +297,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         return doctorScheduleRepository
                 .findByDoctorAndDateAndDeletedIsFalseOrderByScheduleSessionAsc(doctor, today)
                 .stream()
+                .sorted(Comparator.comparing(DoctorSchedule::getScheduleSession))
                 .map(DoctorScheduleItemResponse::from)
                 .toList();
     }
@@ -306,10 +316,10 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         Page<MedicalExaminationRecord> examinationRecords;
 
         if (state == MedicalExamState.WAITING) {
-            // Records created from the start of yesterday to the end of today.
+            // Schedules dated yesterday through today (BETWEEN is inclusive).
             LocalDate todayDate = LocalDate.now(DateCommon.ZONE);
-            Instant yesterday = todayDate.minusDays(1).atStartOfDay(DateCommon.ZONE).toInstant();
-            Instant today = todayDate.plusDays(1).atStartOfDay(DateCommon.ZONE).toInstant().minusMillis(1);
+            LocalDate yesterday = todayDate.minusDays(1);
+            LocalDate today = todayDate;
             examinationRecords = examinationRepository.findWaitingAndAnotherScheduleExamRecord(
                     doctorSchedule, doctorSchedule.getMedicalService(), patientName,
                     MedicalExamState.WAITING, MedicalExamState.PROCESSING, yesterday, today, pageable
@@ -359,6 +369,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         List<DoctorScheduleItemResponse> schedule = doctorScheduleRepository
                 .findByDoctorAndDateBetweenAndDeletedIsFalseOrderByDateAscScheduleSessionAsc(doctor, startDate, endDate)
                 .stream()
+                .sorted(TIME_TABLE_ORDER)
                 .map(DoctorScheduleItemResponse::from)
                 .toList();
 
@@ -366,6 +377,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
                 .findByDoctorAndDateBetweenAndDeletedIsFalseAndScheduleTypeOrderByDateAscScheduleSessionAsc(
                         doctor, startDate, endDate, ScheduleType.EXAMINATION)
                 .stream()
+                .sorted(TIME_TABLE_ORDER)
                 .map(DoctorScheduleItemResponse::from)
                 .toList();
 
@@ -373,6 +385,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
                 .findByDoctorAndDateBetweenAndDeletedIsFalseAndScheduleTypeOrderByDateAscScheduleSessionAsc(
                         doctor, startDate, endDate, ScheduleType.INPATIENT_EXAMINATION)
                 .stream()
+                .sorted(TIME_TABLE_ORDER)
                 .map(DoctorScheduleItemResponse::from)
                 .toList();
 

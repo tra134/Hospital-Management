@@ -161,6 +161,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         Comparator<MedicalTest> byDate = Comparator.comparing(MedicalTest::getDate);
         return patient.getMedicalExaminationRecords().stream()
                 .flatMap(record -> record.getMedicalTest().stream())
+                .filter(test -> !test.isDeleted())
                 .filter(test -> !test.getDate().isBefore(fromDate) && !test.getDate().isAfter(toDate))
                 .filter(test -> serviceId == -1 || test.getMedicalService().getServiceId() == serviceId)
                 .sorted("ASC".equals(sort) ? byDate : byDate.reversed())

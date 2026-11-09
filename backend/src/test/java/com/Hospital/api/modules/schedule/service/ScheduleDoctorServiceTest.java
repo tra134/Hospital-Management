@@ -1,0 +1,146 @@
+package com.Hospital.api.modules.schedule.service;
+
+import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.util.DateCommon;
+import com.Hospital.api.integration.firebase.IFirebaseServices;
+import com.Hospital.api.modules.account.repository.AccountRepository;
+import com.Hospital.api.modules.booking.repository.BookingRepository;
+import com.Hospital.api.modules.examination.constant.MedicalExamState;
+import com.Hospital.api.modules.examination.repository.MedicalExaminationRepository;
+import com.Hospital.api.modules.notification.repository.NotificationRepository;
+import com.Hospital.api.modules.organization.entity.MedicalService;
+import com.Hospital.api.modules.organization.entity.Room;
+import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
+import com.Hospital.api.modules.organization.service.IRoomServices;
+import com.Hospital.api.modules.schedule.constant.ScheduleSession;
+import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleItemResponse;
+import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.repository.DoctorScheduleRepository;
+import com.Hospital.api.modules.schedule.service.impl.ScheduleDoctorServicesImpl;
+import com.Hospital.api.modules.staff.entity.Doctor;
+import com.Hospital.api.modules.staff.repository.DoctorRepository;
+import com.Hospital.api.modules.staff.service.IDoctorServices;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ScheduleDoctorServiceTest {
+
+    @Mock
+    private IDoctorServices doctorServices;
+    @Mock
+    private IMedicalServiceServices medicalServiceServices;
+    @Mock
+    private IRoomServices roomServices;
+    @Mock
+    private DoctorScheduleRepository doctorScheduleRepository;
+    @Mock
+    private DoctorRepository doctorRepository;
+    @Mock
+    private MedicalExaminationRepository examinationRepository;
+    @Mock
+    private BookingRepository bookingRepository;
+    @Mock
+    private ITimeSlotServices timeSlotServices;
+    @Mock
+    private NotificationRepository notificationRepository;
+    @Mock
+    private AccountRepository accountRepository;
+    @Mock
+    private IFirebaseServices firebaseServices;
+
+    @InjectMocks
+    private ScheduleDoctorServicesImpl service;
+
+    private DoctorSchedule schedule(ScheduleSession session, boolean deleted) {
+        DoctorSchedule schedule = new DoctorSchedule();
+        schedule.setDoctorScheduleId(UUID.randomUUID());
+        schedule.setScheduleSession(session);
+        schedule.setDate(LocalDate.of(2026, 1, 10));
+        schedule.setDeleted(deleted);
+        return schedule;
+    }
+
+    @Test
+    @DisplayName("Waiting search passes yesterday and today as dates")
+    void waitingSearch_usesLocalDates() {
+        Doctor doctor = new Doctor();
+        doctor.setStaffId(UUID.randomUUID());
+        DoctorSchedule schedule = schedule(ScheduleSession.MORNING, false);
+        schedule.setDoctor(doctor);
+        schedule.setMedicalService(new MedicalService());
+        when(doctorServices.getDoctorByToken("t")).thenReturn(doctor);
+        when(doctorScheduleRepository.findById(schedule.getDoctorScheduleId())).thenReturn(java.util.Optional.of(schedule));
+        when(examinationRepository.findWaitingAndAnotherScheduleExamRecord(
+                any(), any(), any(), any(), any(), any(LocalDate.class), any(LocalDate.class), any(Pageable.class)))
+                .thenReturn(Page.empty());
+
+        service.searchMedicalExaminationRecord("t", schedule.getDoctorScheduleId(), "", MedicalExamState.WAITING, 0, 10);
+
+        ArgumentCaptor<LocalDate> start = ArgumentCaptor.forClass(LocalDate.class);
+        ArgumentCaptor<LocalDate> end = ArgumentCaptor.forClass(LocalDate.class);
+        verify(examinationRepository).findWaitingAndAnotherScheduleExamRecord(
+                any(), any(), any(), eq(MedicalExamState.WAITING), eq(MedicalExamState.PROCESSING),
+                start.capture(), end.capture(), any(Pageable.class));
+        LocalDate today = LocalDate.now(DateCommon.ZONE);
+        assertThat(end.getValue()).isEqualTo(today);
+        assertThat(start.getValue()).isEqualTo(today.minusDays(1));
+    }
+
+    @Test
+    @DisplayName("Today's schedules come out in session order")
+    void todaySchedules_sortedBySession() {
+        Doctor doctor = new Doctor();
+        when(doctorServices.getDoctorByToken("t")).thenReturn(doctor);
+        when(doctorScheduleRepository.findByDoctorAndDateAndDeletedIsFalseOrderByScheduleSessionAsc(any(), any()))
+                .thenReturn(List.of(schedule(ScheduleSession.AFTERNOON, false), schedule(ScheduleSession.MORNING, false)));
+
+        List<DoctorScheduleItemResponse> result = service.getTodayDoctorSchedules("t");
+
+        assertThat(result).extracting(DoctorScheduleItemResponse::scheduleSession)
+                .containsExactly(ScheduleSession.MORNING, ScheduleSession.AFTERNOON);
+    }
+
+    @Test
+    @DisplayName("Admin room list skips deleted schedules")
+    void adminRoomList_filtersDeleted() {
+        Room room = new Room();
+        when(roomServices.findRoomById(1)).thenReturn(room);
+        when(doctorScheduleRepository.findByRoomAndDateOrderByScheduleSession(any(), any()))
+                .thenReturn(List.of(schedule(ScheduleSession.AFTERNOON, true), schedule(ScheduleSession.AFTERNOON, false),
+                        schedule(ScheduleSession.MORNING, false)));
+
+        List<DoctorScheduleRoomResponse> result = service.getDoctorSchedulesByRoomAndDateAdmin(1, LocalDate.of(2026, 1, 10));
+
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(DoctorScheduleRoomResponse::scheduleSession)
+                .containsExactly(ScheduleSession.MORNING, ScheduleSession.AFTERNOON);
+    }
+
+    @Test
+    @DisplayName("A missing departmentId is rejected")
+    void departmentSchedules_nullDepartment() {
+        assertThatThrownBy(() -> service.getDoctorSchedulesByDepartmentId(null))
+                .isInstanceOf(BadRequestException.class);
+    }
+}

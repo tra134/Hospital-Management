@@ -3,12 +3,14 @@ package com.Hospital.api.modules.examination.service;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
 import com.Hospital.api.modules.examination.constant.MedicalTestState;
+import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
 import com.Hospital.api.modules.examination.service.impl.MedicalTestServicesImpl;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.organization.entity.Room;
+import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.organization.repository.RoomRepository;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
@@ -25,6 +27,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -178,5 +182,28 @@ class MedicalTestServiceTest {
 
         assertThatThrownBy(() -> service.deleteHospitalAdmissionMedicalTest(mine, test.getMedicalTestId()))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("Patient test results exclude deleted tests")
+    void patientResults_excludesDeleted() {
+        LocalDate day = LocalDate.of(2026, 1, 10);
+        MedicalTest kept = new MedicalTest();
+        kept.setDate(day);
+        kept.setTestResult("kept");
+        MedicalTest deleted = new MedicalTest();
+        deleted.setDate(day);
+        deleted.setTestResult("deleted");
+        deleted.setDeleted(true);
+        MedicalExaminationRecord record = new MedicalExaminationRecord();
+        record.setMedicalTest(List.of(kept, deleted));
+        Patient patient = new Patient();
+        patient.setMedicalExaminationRecords(List.of(record));
+        when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
+
+        var results = service.patientGetMedicalTestResults("P1", day, day, "ASC", -1);
+
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).testResult()).isEqualTo("kept");
     }
 }

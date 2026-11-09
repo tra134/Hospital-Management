@@ -45,8 +45,8 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
             @Param("patientName") String patientName,
             @Param("waitingState") MedicalExamState waitingState,
             @Param("processingState") MedicalExamState processingState,
-            @Param("startDate") Instant startDate,
-            @Param("endDate") Instant endDate,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
             Pageable pageable
     );
 
