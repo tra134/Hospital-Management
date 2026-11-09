@@ -129,6 +129,19 @@ class PaymentServiceTest {
     }
 
     @Test
+    @DisplayName("A transaction that is already successful is not applied again")
+    void alreadySuccess_notReapplied() {
+        transaction.setPaymentType(PaymentType.TOP_UP);
+        transaction.setStatus(TransactionStatus.SUCCESS);
+
+        assertThat(service.paymentWithCash(transaction)).isTrue();
+
+        assertThat(account.getBalance()).isEqualByComparingTo("100000");
+        verify(accountServices, never()).saveAccount(any());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("The VNPay link carries the amount in the smallest unit and a valid signature")
     void vnPayUrl() throws Exception {
         PaymentResponse response = service.vnPayCreatePaymentUrl(new BigDecimal("150000"), transaction.getTransactionId());

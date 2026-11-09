@@ -753,6 +753,9 @@ public class PaymentServicesImpl implements IPaymentServices {
             String paymentMethod,
             TransactionStatus status
     ) {
+        if (transaction.getStatus() == TransactionStatus.SUCCESS) {
+            return transaction;
+        }
         try {
             if (status == TransactionStatus.FAILED) {
                 transaction.setStatus(status);

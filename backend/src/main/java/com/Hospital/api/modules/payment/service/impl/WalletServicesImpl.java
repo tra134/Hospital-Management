@@ -90,7 +90,9 @@ public class WalletServicesImpl implements IWalletServices {
         }
 
         account.setWalletPin(passwordEncoder.encode(request.pinCode()));
-        account.setBalance(BigDecimal.ZERO);
+        if (account.getWalletCreatedAt() == null) {
+            account.setBalance(BigDecimal.ZERO);
+        }
         account.setWalletLocked(false);
         account.setWalletCreatedAt(Instant.now());
         accountServices.saveAccount(account);

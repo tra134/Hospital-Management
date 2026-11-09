@@ -107,6 +107,35 @@ class WalletServiceTest {
     }
 
     @Test
+    @DisplayName("Reopening a locked wallet that was opened before keeps its balance")
+    void open_keepsBalance() {
+        account.setWalletLocked(true);
+        account.setWalletCreatedAt(java.time.Instant.now());
+        account.setBalance(new BigDecimal("500000"));
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(passwordEncoder.encode("123456")).thenReturn("encoded");
+
+        assertThat(service.openWallet("t", new OpenWalletRequest("123456", "123456"))).isTrue();
+
+        assertThat(account.getBalance()).isEqualByComparingTo("500000");
+        assertThat(account.getWalletLocked()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Opening a never-opened wallet gives a zero balance")
+    void open_neverOpenedZero() {
+        account.setWalletLocked(true);
+        account.setWalletCreatedAt(null);
+        account.setBalance(new BigDecimal("500000"));
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(passwordEncoder.encode("123456")).thenReturn("encoded");
+
+        service.openWallet("t", new OpenWalletRequest("123456", "123456"));
+
+        assertThat(account.getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
     @DisplayName("Top-up with a wrong PIN creates no transaction")
     void topUp_wrongPin() {
         when(accountServices.findAccountByToken("t")).thenReturn(account);
