@@ -25,7 +25,7 @@ public class NotificationController {
             @RequestHeader("Authorization") String authorization,
             @PathVariable("notificationId") UUID notificationId
     ) {
-        notificationServices.updateNotificationState(authorization, notificationId, NotificationState.RECEIVED);
+        notificationServices.updateNotificationState(authorization, notificationId, NotificationState.SEEN);
         return ResponseEntity.ok(
                 GeneralResponse.builder()
                         .success(true)
