@@ -415,6 +415,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<MedicalRecordResponse> getMedicalRecordsByPatientProfile(UUID patientProfileId) {
         PatientProfile profile = patientProfileRepository.findById(patientProfileId)
                 .orElseThrow(() -> new NotFoundException("Patient Profile not found"));
