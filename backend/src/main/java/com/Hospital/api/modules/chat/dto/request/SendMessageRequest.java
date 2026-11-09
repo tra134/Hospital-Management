@@ -12,6 +12,6 @@ public record SendMessageRequest(
         String message,
 
         @NotNull(message = "Conversation ID is required")
-        UUID conversationID
+        UUID conversationId
 ) {
 }

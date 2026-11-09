@@ -43,7 +43,7 @@ public class ChatController {
     @GetMapping("/messages")
     public ResponseEntity<?> getMessages(
             @RequestHeader(name = "Authorization") String token,
-            @RequestParam(name = "conversationId") UUID conversationId,
+            @RequestParam(name = "conversationId", required = false) UUID conversationId,
             @RequestParam(name = "sequenceNumber", defaultValue = "-1") int sequenceNumber,
             @RequestParam(name = "direction", defaultValue = "NEXT") MessageDirection direction
     ) {

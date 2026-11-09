@@ -84,11 +84,11 @@ public class ChatServicesImpl implements IChatServices {
         Account account = accountServices.findAccountByToken(token);
 
         if (account.getStaff() != null) {
-            if (request.conversationID() == null) {
+            if (request.conversationId() == null) {
                 throw new BadRequestException("Conversation ID is required for staff", 10016);
             }
 
-            Conversation conversation = conversationRepository.findById(request.conversationID())
+            Conversation conversation = conversationRepository.findById(request.conversationId())
                     .orElseThrow(() -> new BadRequestException("Conversation not found", 10017));
 
             if (conversation.getSupportAgent() == null
@@ -258,7 +258,7 @@ public class ChatServicesImpl implements IChatServices {
         return CheckBookingRefundResponse.builder()
                 .bookingDate(doctorSchedule.getDate())
                 .bookingCode(bookingToCheck.getBookingCode())
-                .refundAmount(medicalService.getPrice())
+                .refundAmount(getPaidAmount(bookingToCheck).doubleValue())
                 .isRefundable(true)
                 .departmentName(department.getDepartmentName())
                 .patientName(bookingToCheck.getPatientProfile().getFullName())
@@ -282,8 +282,7 @@ public class ChatServicesImpl implements IChatServices {
         Booking bookingToCheck = checkBookingRefundable(request.bookingCode(), conversationToCheck);
 
         Transaction refundTransaction = new Transaction();
-        refundTransaction.setAmount(BigDecimal.valueOf(
-                bookingToCheck.getTimeSlot().getDoctorSchedule().getMedicalService().getPrice()));
+        refundTransaction.setAmount(getPaidAmount(bookingToCheck));
         refundTransaction.setPaymentType(PaymentType.REFUND);
         refundTransaction.setAccount(userAccount);
         refundTransaction.setStatus(TransactionStatus.SUCCESS);
@@ -300,6 +299,13 @@ public class ChatServicesImpl implements IChatServices {
         sendRefundNotification(bookingToCheck, userAccount);
 
         return true;
+    }
+
+    private BigDecimal getPaidAmount(Booking booking) {
+        if (booking.getServicePrice() != null) {
+            return booking.getServicePrice();
+        }
+        return BigDecimal.valueOf(booking.getTimeSlot().getDoctorSchedule().getMedicalService().getPrice());
     }
 
     private void sendRefundNotification(Booking bookingToCheck,
