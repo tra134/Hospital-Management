@@ -1,10 +1,31 @@
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080/api';
 
-interface ApiResponse<T> {
+export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
   statusCode: number;
+}
+
+export class ApiError extends Error {
+  status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+let currentToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setApiToken(token: string | null) {
+  currentToken = token;
+}
+
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  unauthorizedHandler = fn;
 }
 
 async function apiRequest<T>(
@@ -12,14 +33,32 @@ async function apiRequest<T>(
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
   const url = `${API_BASE}${endpoint}`;
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  });
-  return response.json() as Promise<ApiResponse<T>>;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  if (currentToken && !headers.Authorization) {
+    headers.Authorization = `Bearer ${currentToken}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, { ...options, headers });
+  } catch {
+    throw new ApiError('Không thể kết nối đến máy chủ. Vui lòng thử lại.');
+  }
+
+  let body: ApiResponse<T>;
+  try {
+    body = (await response.json()) as ApiResponse<T>;
+  } catch {
+    throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status);
+  }
+
+  if (response.status === 401 && headers.Authorization) {
+    unauthorizedHandler?.();
+  }
+  return body;
 }
 
 export const authApi = {
@@ -66,7 +105,7 @@ export const authApi = {
     ),
 
   checkInfo: (token: string) =>
-    apiRequest<{ role: string; fullName: string; nurseType?: string }>(
+    apiRequest<{ role: string; fullName: string; nurseType?: string | null }>(
       '/auth/check-info',
       { headers: { Authorization: `Bearer ${token}` } }
     ),

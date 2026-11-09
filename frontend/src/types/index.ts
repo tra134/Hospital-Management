@@ -1,3 +1,5 @@
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
 export interface User {
   userId: string;
   fullName: string;
@@ -23,3 +25,5 @@ export type RootStackParamList = {
   Dashboard: undefined;
   ForgotPassword: undefined;
 };
+
+export type RootNavigation = NativeStackNavigationProp<RootStackParamList>;

@@ -1,11 +1,13 @@
-import { authApi } from '../../frontend/src/services/api';
+import { authApi, setApiToken, setUnauthorizedHandler } from '../../src/services/api';
 
 // Mock fetch
 global.fetch = jest.fn();
 
 describe('Auth API', () => {
   beforeEach(() => {
-    (fetch as jest.Mock).mockClear();
+    (fetch as jest.Mock).mockReset();
+    setApiToken(null);
+    setUnauthorizedHandler(null);
   });
 
   describe('login', () => {
@@ -166,7 +168,7 @@ describe('Auth API', () => {
     it('should handle network errors', async () => {
       (fetch as jest.Mock).mockRejectedValue(new Error('Network error'));
 
-      await expect(authApi.login('test@example.com', 'password')).rejects.toThrow('Network error');
+      await expect(authApi.login('test@example.com', 'password')).rejects.toThrow('Không thể kết nối đến máy chủ. Vui lòng thử lại.');
     });
 
     it('should handle invalid JSON response', async () => {
@@ -174,7 +176,51 @@ describe('Auth API', () => {
         json: () => Promise.reject(new Error('Invalid JSON')),
       });
 
-      await expect(authApi.login('test@example.com', 'password')).rejects.toThrow('Invalid JSON');
+      await expect(authApi.login('test@example.com', 'password')).rejects.toThrow('Máy chủ trả về dữ liệu không hợp lệ.');
+    });
+
+    it('should attach the stored token as a Bearer header', async () => {
+      setApiToken('stored-token');
+      (fetch as jest.Mock).mockResolvedValue({ status: 200, json: () => Promise.resolve({ success: true }) });
+
+      await authApi.checkAccount('0912345678');
+
+      const init = (fetch as jest.Mock).mock.calls[0][1];
+      expect(init.headers.Authorization).toBe('Bearer stored-token');
+    });
+
+    it('should not send an Authorization header without a token', async () => {
+      (fetch as jest.Mock).mockResolvedValue({ status: 200, json: () => Promise.resolve({ success: true }) });
+
+      await authApi.checkAccount('0912345678');
+
+      const init = (fetch as jest.Mock).mock.calls[0][1];
+      expect(Object.keys(init.headers)).not.toContain('Authorization');
+    });
+
+    it('should call the unauthorized handler on 401 for an authenticated request', async () => {
+      const handler = jest.fn();
+      setUnauthorizedHandler(handler);
+      const body = { success: false, message: 'Unauthorized', data: null, statusCode: 401 };
+      (fetch as jest.Mock).mockResolvedValue({ status: 401, json: () => Promise.resolve(body) });
+
+      const result = await authApi.checkInfo('expired-token');
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(result).toEqual(body);
+    });
+
+    it('should not call the unauthorized handler on 401 without authentication', async () => {
+      const handler = jest.fn();
+      setUnauthorizedHandler(handler);
+      (fetch as jest.Mock).mockResolvedValue({
+        status: 401,
+        json: () => Promise.resolve({ success: false, message: 'Bad credentials', data: null, statusCode: 401 }),
+      });
+
+      await authApi.login('test@example.com', 'wrong');
+
+      expect(handler).not.toHaveBeenCalled();
     });
   });
 });

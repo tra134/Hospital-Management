@@ -7,46 +7,40 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  Alert,
-  Dimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, typography } from '../../theme';
+import { colors, spacing, typography } from '../../theme';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { authApi } from '../../services/api';
+import type { RootNavigation } from '../../types';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const isDesktop = SCREEN_WIDTH > 768;
-
-interface ForgotPasswordScreenProps {
-  onNavigate: (screen: string) => void;
-}
-
-export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
-  onNavigate,
-}) => {
-  const [phoneNumber, setPhoneNumber] = useState('');
+export const ForgotPasswordScreen: React.FC = () => {
+  const navigation = useNavigation<RootNavigation>();
+  const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSendOtp = async () => {
-    if (!phoneNumber.trim() || !/^0\d{9}$/.test(phoneNumber)) {
-      Alert.alert('Invalid', 'Enter a valid phone number');
+  const handleSend = async () => {
+    setError('');
+    if (!phone.trim()) {
+      setError('Vui lòng nhập số điện thoại');
       return;
     }
     setLoading(true);
     try {
-      const response = await authApi.forgetPassword(phoneNumber);
+      const response = await authApi.forgetPassword(phone.trim());
       if (response.success) {
         setSent(true);
-        Alert.alert('OTP Sent', 'Check your phone for the reset code');
       } else {
-        Alert.alert('Error', response.message);
+        setSent(false);
+        setError('Không thể gửi mã xác thực. Vui lòng kiểm tra lại số điện thoại.');
       }
-    } catch {
-      Alert.alert('Error', 'Unable to send OTP');
+    } catch (e) {
+      setSent(false);
+      setError(e instanceof Error ? e.message : 'Không thể gửi mã xác thực');
     } finally {
       setLoading(false);
     }
@@ -57,248 +51,47 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <LinearGradient
-          colors={colors.gradient.heroSubtle}
-          style={styles.background}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-        >
-          <View style={styles.content}>
-            {/* Back Button */}
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => onNavigate('Login')}
-            >
-              <Ionicons name="arrow-back" size={24} color={colors.text} />
-            </TouchableOpacity>
-
-            {/* Icon */}
-            <View style={styles.iconContainer}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="key-outline" size={40} color={colors.primary} />
-              </View>
-            </View>
-
-            {/* Title */}
-            <Text style={styles.title}>Forgot Password?</Text>
-            <Text style={styles.subtitle}>
-              Enter your phone number and we'll send you a verification code to
-              reset your password.
-            </Text>
-
-            {/* Form */}
-            <View style={styles.form}>
-              <Input
-                label="Phone Number"
-                placeholder="e.g., 0912345678"
-                leftIcon="call-outline"
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
-                keyboardType="phone-pad"
-                maxLength={10}
-              />
-
-              <Button
-                title={sent ? 'Resend OTP' : 'Send Reset Code'}
-                onPress={handleSendOtp}
-                loading={loading}
-                size="lg"
-                style={styles.submitButton}
-              />
-            </View>
-
-            {/* Success Message */}
-            {sent && (
-              <View style={styles.successBox}>
-                <Ionicons name="checkmark-circle" size={24} color={colors.success} />
-                <View style={styles.successContent}>
-                  <Text style={styles.successTitle}>OTP Sent!</Text>
-                  <Text style={styles.successText}>
-                    Use the debug endpoint to retrieve it (for testing).
-                  </Text>
-                </View>
-              </View>
-            )}
-
-            {/* Back to Login */}
-            <TouchableOpacity
-              style={styles.loginLink}
-              onPress={() => onNavigate('Login')}
-            >
-              <Ionicons name="arrow-back" size={16} color={colors.primary} />
-              <Text style={styles.loginText}>Back to Sign In</Text>
-            </TouchableOpacity>
-
-            {/* Help Section */}
-            <View style={styles.helpSection}>
-              <Text style={styles.helpTitle}>Need Help?</Text>
-              <Text style={styles.helpText}>
-                If you're having trouble resetting your password, contact our
-                support team for assistance.
-              </Text>
-              <TouchableOpacity style={styles.helpButton}>
-                <Ionicons name="call-outline" size={16} color={colors.primary} />
-                <Text style={styles.helpButtonText}>Contact Support</Text>
-              </TouchableOpacity>
-            </View>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.form}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Login')}
+            accessibilityLabel="Quay lại đăng nhập"
+            accessibilityRole="button"
+            style={styles.back}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Quên mật khẩu</Text>
+          <Input
+            label="Số điện thoại"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+          />
+          {sent ? (
+            <Text style={styles.info}>Đã gửi mã xác thực đến số điện thoại của bạn.</Text>
+          ) : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <View style={styles.action}>
+            <Button title={sent ? 'Gửi lại mã' : 'Gửi mã xác thực'} onPress={handleSend} loading={loading} />
           </View>
-        </LinearGradient>
+          <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+            <Text style={styles.link}>Quay lại đăng nhập</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  background: {
-    flex: 1,
-    minHeight: Dimensions.get('window').height,
-  },
-  content: {
-    flex: 1,
-    padding: spacing.xl,
-    justifyContent: 'center',
-    maxWidth: 480,
-    alignSelf: 'center',
-    width: '100%',
-  },
-
-  // Back Button
-  backBtn: {
-    position: 'absolute',
-    top: spacing.xl,
-    left: spacing.xl,
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.sm,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  // Icon
-  iconContainer: {
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  iconCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.primary,
-    borderStyle: 'dashed',
-  },
-
-  // Title
-  title: {
-    ...typography.h2,
-    color: colors.text,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  subtitle: {
-    ...typography.body,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-    lineHeight: 24,
-  },
-
-  // Form
-  form: {
-    gap: spacing.xs,
-    marginBottom: spacing.lg,
-  },
-  submitButton: {
-    width: '100%',
-    marginTop: spacing.sm,
-  },
-
-  // Success
-  successBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#E8F5E9',
-    padding: spacing.md,
-    borderRadius: borderRadius.md,
-    marginBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  successContent: {
-    flex: 1,
-  },
-  successTitle: {
-    ...typography.body,
-    color: colors.success,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
-  },
-  successText: {
-    ...typography.bodySmall,
-    color: colors.success,
-  },
-
-  // Login Link
-  loginLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.lg,
-    marginBottom: spacing.xl,
-  },
-  loginText: {
-    ...typography.body,
-    color: colors.primary,
-    fontWeight: '600',
-  },
-
-  // Help Section
-  helpSection: {
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
-    borderRadius: borderRadius.lg,
-    alignItems: 'center',
-  },
-  helpTitle: {
-    ...typography.h3,
-    color: colors.text,
-    marginBottom: spacing.xs,
-  },
-  helpText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: spacing.md,
-    lineHeight: 20,
-  },
-  helpButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  helpButtonText: {
-    ...typography.bodySmall,
-    color: colors.primary,
-    fontWeight: '600',
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
+  form: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+  back: { alignSelf: 'flex-start', marginBottom: spacing.md },
+  title: { ...typography.h2, color: colors.text, marginBottom: spacing.lg },
+  link: { ...typography.body, color: colors.primary, textAlign: 'center' },
+  info: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.md },
+  error: { ...typography.bodySmall, color: colors.error, marginTop: spacing.md },
+  action: { marginVertical: spacing.lg },
 });
