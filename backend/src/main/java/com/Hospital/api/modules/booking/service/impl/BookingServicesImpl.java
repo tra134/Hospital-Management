@@ -172,12 +172,14 @@ public class BookingServicesImpl implements IBookingServices {
     ) {
         PatientProfile patientProfile = patientProfileServices.getPatientProfileById(token, patientProfileId);
 
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
         Page<Booking> bookingPage = bookingRepository.findByPatientProfileAndDeletedIsFalseOrderByTimeSlot_DateDesc(
-                patientProfile, PageRequest.of(page, limit));
+                patientProfile, PageRequest.of(safePage, safeLimit));
 
         return PaginationResponse.<AccountBookingResponse>builder()
-                .limit(limit)
-                .page(page)
+                .limit(safeLimit)
+                .page(safePage)
                 .totalItems((int) bookingPage.getTotalElements())
                 .totalPages(bookingPage.getTotalPages())
                 .items(List.of(toAccountBooking(patientProfile, bookingPage.getContent())))
@@ -259,6 +261,10 @@ public class BookingServicesImpl implements IBookingServices {
 
         DoctorSchedule doctorSchedule = doctorScheduleServices
                 .getDoctorScheduleByIdForBooking(request.doctorScheduleId());
+        if (bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(
+                patientProfile, doctorSchedule).isPresent()) {
+            throw new BadRequestException("Doctor schedule already booked");
+        }
         TimeSlot selectedTimeSlot = doctorSchedule.getTimeSlots().stream()
                 .sorted(Comparator.comparingInt(TimeSlot::getTimeId))
                 .filter(timeSlot -> timeSlot.getCurrentSlot() < timeSlot.getMaxSlot()

@@ -4,7 +4,14 @@ import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import com.Hospital.api.modules.account.service.IAccountServices;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.modules.booking.dto.request.BookingRequest;
+import com.Hospital.api.modules.booking.dto.request.NurseCreateBookingRequest;
+import com.Hospital.api.modules.booking.dto.response.AccountBookingResponse;
+import com.Hospital.api.modules.patient.entity.Patient;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.booking.service.impl.BookingServicesImpl;
@@ -37,6 +44,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -182,6 +190,79 @@ class BookingServiceTest {
         assertThat(transaction.getPaymentType()).isEqualTo(PaymentType.BOOKING);
         assertThat(transaction.getOrigin()).isEqualTo("http://app");
         assertThat(transaction.getBookings()).hasSize(2).allMatch(Booking::isDeleted);
+    }
+
+    private PatientProfile nurseProfile() {
+        PatientProfile nurseProfile = new PatientProfile();
+        nurseProfile.setPatientProfileId(UUID.randomUUID());
+        nurseProfile.setPatient(new Patient());
+        when(patientProfileRepository.findById(nurseProfile.getPatientProfileId()))
+                .thenReturn(Optional.of(nurseProfile));
+        return nurseProfile;
+    }
+
+    @Test
+    @DisplayName("Nurse booking is rejected when the profile already has this schedule booked")
+    void nurseCreate_alreadyBooked_throwsAndSavesNothing() {
+        PatientProfile nurseProfile = nurseProfile();
+        DoctorSchedule schedule = schedule(1, 100000);
+        when(doctorScheduleServices.getDoctorScheduleByIdForBooking(schedule.getDoctorScheduleId()))
+                .thenReturn(schedule);
+        when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(nurseProfile, schedule))
+                .thenReturn(Optional.of(new Booking()));
+
+        NurseCreateBookingRequest request =
+                new NurseCreateBookingRequest(nurseProfile.getPatientProfileId(), schedule.getDoctorScheduleId());
+
+        assertThatThrownBy(() -> bookingServices.counterNurseCreateBooking(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Doctor schedule already booked");
+        verify(transactionRepository, never()).save(any());
+        verify(bookingRepository, never()).save(any(Booking.class));
+        verify(timeSlotRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Nurse booking takes the first free slot, assigns the queue number and consumes the slot")
+    void nurseCreate_success_consumesSlot() {
+        PatientProfile nurseProfile = nurseProfile();
+        DoctorSchedule schedule = schedule(1, 100000);
+        TimeSlot first = slot("1-x", schedule, 5, 5);
+        first.setTimeId(1);
+        TimeSlot second = slot("2-x", schedule, 2, 5);
+        second.setTimeId(2);
+        second.setStartNumber(10);
+        schedule.setTimeSlots(new ArrayList<>(List.of(second, first)));
+        when(doctorScheduleServices.getDoctorScheduleByIdForBooking(schedule.getDoctorScheduleId()))
+                .thenReturn(schedule);
+        when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(nurseProfile, schedule))
+                .thenReturn(Optional.empty());
+
+        Booking booking = bookingServices.counterNurseCreateBooking(
+                new NurseCreateBookingRequest(nurseProfile.getPatientProfileId(), schedule.getDoctorScheduleId()));
+
+        assertThat(booking.getTimeSlot()).isSameAs(second);
+        assertThat(booking.getQueueNumber()).isEqualTo(12);
+        assertThat(second.getCurrentSlot()).isEqualTo(3);
+        verify(timeSlotRepository).save(second);
+    }
+
+    @Test
+    @DisplayName("Bookings by profile clamp a negative page and a zero limit instead of failing")
+    void getBookingsByProfile_clampsPagingValues() {
+        when(patientProfileServices.getPatientProfileById("t", profile.getPatientProfileId())).thenReturn(profile);
+        when(bookingRepository.findByPatientProfileAndDeletedIsFalseOrderByTimeSlot_DateDesc(any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<Booking>(List.of()));
+
+        PaginationResponse<AccountBookingResponse> response =
+                bookingServices.getBookingsByProfile("t", profile.getPatientProfileId(), -3, 0);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(bookingRepository).findByPatientProfileAndDeletedIsFalseOrderByTimeSlot_DateDesc(any(), captor.capture());
+        assertThat(captor.getValue().getPageNumber()).isZero();
+        assertThat(captor.getValue().getPageSize()).isEqualTo(1);
+        assertThat(response.page()).isZero();
+        assertThat(response.limit()).isEqualTo(1);
     }
 
     @Test
