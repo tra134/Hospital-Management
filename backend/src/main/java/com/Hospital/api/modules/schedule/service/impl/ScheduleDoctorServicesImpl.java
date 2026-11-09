@@ -433,7 +433,8 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
                 .countByTimeSlot_DoctorScheduleAndDeletedIsFalseAndQueueNumberGreaterThan(doctorSchedule,
                         doctorSchedule.getQueueNumber());
 
-        return QueueBookingResponse.from(doctorSchedule, maxQueueNumber, leftQueueNumber, bookings.getContent());
+        return QueueBookingResponse.from(doctorSchedule, maxQueueNumber, leftQueueNumber,
+                bookings.getContent().stream().sorted(Comparator.comparingInt(Booking::getQueueNumber)).toList());
     }
 
     public long calculateNumberOfBookings(DoctorSchedule schedule) {
@@ -470,7 +471,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         doctorSchedule.setRoom(room);
         doctorSchedule.setMedicalService(medicalService);
         doctorSchedule.setSlot(request.slotPerTimeSlot() * 4);
-        // NOTE: DayOfWeek.getValue() is Mon=1..Sun=7, unlike java.util.Calendar's Sun=1.Sat=7.
+        // NOTE: DayOfWeek.getValue() is Mon=1..Sun=7, unlike the old Calendar convention (Sun=1..Sat=7).
         // Confirm nothing downstream reads dayOfWeek expecting the old Calendar convention.
         doctorSchedule.setDayOfWeek(date.getDayOfWeek().getValue());
         doctorSchedule.setDate(date);
@@ -538,10 +539,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         DoctorSchedule schedule = doctorScheduleRepository
                 .findByRoomAndScheduleSessionAndDateAndDeletedIsFalse(room, scheduleSession, date);
 
-        if (schedule == null) {
-            return null;
-        }
-        return ScheduleRoomItemResponse.from(schedule, calculateNumberOfBookings(schedule));
+        return ScheduleRoomItemResponse.from(schedule, schedule == null ? 0 : calculateNumberOfBookings(schedule));
     }
 
     @Override

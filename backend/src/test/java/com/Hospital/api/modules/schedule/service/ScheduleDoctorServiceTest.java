@@ -4,10 +4,13 @@ import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.util.DateCommon;
 import com.Hospital.api.integration.firebase.IFirebaseServices;
 import com.Hospital.api.modules.account.repository.AccountRepository;
+import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.examination.repository.MedicalExaminationRepository;
 import com.Hospital.api.modules.notification.repository.NotificationRepository;
+import com.Hospital.api.modules.booking.dto.response.QueueBookingResponse;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
@@ -15,6 +18,7 @@ import com.Hospital.api.modules.organization.service.IRoomServices;
 import com.Hospital.api.modules.schedule.constant.ScheduleSession;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleItemResponse;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
+import com.Hospital.api.modules.schedule.dto.response.ScheduleRoomHeadDoctorResponse;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.schedule.repository.DoctorScheduleRepository;
 import com.Hospital.api.modules.schedule.service.impl.ScheduleDoctorServicesImpl;
@@ -39,6 +43,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -142,5 +147,47 @@ class ScheduleDoctorServiceTest {
     void departmentSchedules_nullDepartment() {
         assertThatThrownBy(() -> service.getDoctorSchedulesByDepartmentId(null))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("Queue bookings come out in ascending queue order")
+    void queueNumber_bookingsAscending() {
+        DoctorSchedule schedule = schedule(ScheduleSession.MORNING, false);
+        schedule.setDate(LocalDate.now(DateCommon.ZONE));
+        Booking b7 = new Booking();
+        b7.setQueueNumber(7);
+        Booking b6 = new Booking();
+        b6.setQueueNumber(6);
+        when(doctorScheduleRepository.findById(schedule.getDoctorScheduleId())).thenReturn(java.util.Optional.of(schedule));
+        when(bookingRepository.findBookingsByTimeSlot_DoctorScheduleAndQueueNumberLessThanEqualAndDeletedIsFalseOrderByQueueNumberDesc(
+                any(), anyInt(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(b7, b6)));
+
+        QueueBookingResponse result = service.getQueueNumber(schedule.getDoctorScheduleId());
+
+        assertThat(result.queueBookingItems()).extracting(item -> item.queueNumber())
+                .containsExactly(6, 7);
+    }
+
+    @Test
+    @DisplayName("A session with no schedule gives an item with zero bookings")
+    void headDoctorSchedule_missingSessionGivesEmptyItem() {
+        Doctor doctor = new Doctor();
+        doctor.setStaffId(UUID.randomUUID());
+        Department department = new Department();
+        department.setDepartmentId(1);
+        department.setHeadDoctor(doctor);
+        doctor.setDepartment(department);
+        Room room = new Room();
+        room.setDepartment(department);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(doctor);
+        when(roomServices.findRoomById(1)).thenReturn(room);
+        when(doctorScheduleRepository.findByRoomAndScheduleSessionAndDateAndDeletedIsFalse(any(), any(), any()))
+                .thenReturn(null);
+
+        ScheduleRoomHeadDoctorResponse result = service.getScheduleHeadDoctor("t", 1, LocalDate.of(2026, 1, 10));
+
+        assertThat(result.morning()).isNotNull();
+        assertThat(result.morning().numberOfBookings()).isZero();
+        assertThat(result.night()).isNotNull();
     }
 }

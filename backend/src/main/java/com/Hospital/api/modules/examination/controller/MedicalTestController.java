@@ -56,7 +56,7 @@ public class MedicalTestController {
     public ResponseEntity<?> getMedicalTestsByRoomId(
             @PathVariable Integer roomId,
             @RequestParam(required = false, defaultValue = "") String search,
-            @RequestParam(required = false, defaultValue = "PENDING") MedicalTestState state,
+            @RequestParam(required = false, defaultValue = "WAITING") MedicalTestState state,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "5") int size
     ) {
