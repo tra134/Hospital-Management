@@ -143,4 +143,11 @@ class WalletServiceTest {
     void statistic_invalidMonth() {
         assertThatThrownBy(() -> service.getWalletStatistic("t", 13, 2026)).isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    @DisplayName("Statistics for an invalid year are rejected")
+    void statistic_invalidYear() {
+        assertThatThrownBy(() -> service.getWalletStatistic("t", 5, 10000)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.getWalletStatistic("t", 5, 1969)).isInstanceOf(BadRequestException.class);
+    }
 }

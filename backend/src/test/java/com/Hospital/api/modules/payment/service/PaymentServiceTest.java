@@ -4,14 +4,18 @@ import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
+import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
+import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
 import com.Hospital.api.modules.inpatient.service.ITreatmentMedicineServices;
 import com.Hospital.api.modules.payment.config.MomoConfig;
 import com.Hospital.api.modules.payment.config.VNPayConfig;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
 import com.Hospital.api.modules.payment.constant.PaymentType;
 import com.Hospital.api.modules.payment.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.payment.repository.TransactionRepository;
@@ -27,11 +31,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -151,5 +158,30 @@ class PaymentServiceTest {
         assertThat(response).isInstanceOf(PaymentResponse.DirectPayment.class);
         assertThat(((PaymentResponse.DirectPayment) response).success()).isTrue();
         assertThat(transaction.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
+    }
+
+    @Test
+    @DisplayName("Creating a transaction for an already paid medical test keeps its specific status code")
+    void medicalTestTransaction_alreadyPaid() {
+        Transaction paid = new Transaction();
+        paid.setStatus(TransactionStatus.SUCCESS);
+        MedicalTest medicalTest = new MedicalTest();
+        medicalTest.setTransaction(paid);
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1")).thenReturn(Optional.of(medicalTest));
+        PayMedicalTestRequest request = new PayMedicalTestRequest("MT1", PaymentMethod.WALLET, "111111", false);
+
+        assertThatThrownBy(() -> service.createMedicalTestTransaction(request, "origin", null))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(e -> assertThat(((BadRequestException) e).getStatusCode()).isEqualTo(10011));
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Invoicing a hospital admission without a room is rejected")
+    void invoices_noRoom() {
+        HospitalAdmission hospitalAdmission = new HospitalAdmission();
+
+        assertThatThrownBy(() -> service.getInvoicesOfHospitalAdmission(hospitalAdmission))
+                .isInstanceOf(BadRequestException.class);
     }
 }

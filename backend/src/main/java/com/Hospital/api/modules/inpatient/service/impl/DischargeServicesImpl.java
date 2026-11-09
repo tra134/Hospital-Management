@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.inpatient.service.impl;
 
+import com.Hospital.api.common.util.DateCommon;
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.inpatient.dto.request.UpdateDischargeDetailsRequest;
@@ -39,14 +40,14 @@ public class DischargeServicesImpl implements IDischargeServices {
         Discharge discharge = hospitalAdmission.getDischarge();
         if (discharge != null) {
             if (hospitalAdmission.getState() != HospitalAdmissionState.DISCHARGED) {
-                discharge.setDischargeDate(LocalDate.now());
+                discharge.setDischargeDate(LocalDate.now(DateCommon.ZONE));
                 dischargeRepository.save(discharge);
             }
             return discharge;
         }
 
         discharge = new Discharge();
-        discharge.setDischargeDate(LocalDate.now());
+        discharge.setDischargeDate(LocalDate.now(DateCommon.ZONE));
         discharge.setHospitalAdmission(hospitalAdmission);
         dischargeRepository.save(discharge);
 

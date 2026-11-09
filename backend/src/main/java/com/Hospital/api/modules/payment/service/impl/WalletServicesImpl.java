@@ -155,6 +155,9 @@ public class WalletServicesImpl implements IWalletServices {
         if (month < 1 || month > 12) {
             throw new BadRequestException("Invalid month");
         }
+        if (year < 1970 || year > 9999) {
+            throw new BadRequestException("Invalid year");
+        }
         Account account = accountServices.findAccountByToken(authorization);
         YearMonth yearMonth = YearMonth.of(year, month);
 

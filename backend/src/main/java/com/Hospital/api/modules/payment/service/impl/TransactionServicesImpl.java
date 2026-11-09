@@ -61,6 +61,8 @@ public class TransactionServicesImpl implements ITransactionServices {
             List<TransactionStatus> transactionStatus,
             List<PaymentType> paymentTypes
     ) {
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
         // A missing filter means "everything", not "nothing".
         List<String> methods = isEmpty(transactionPayment)
                 ? Arrays.stream(PaymentMethod.values()).map(Enum::name).toList() : transactionPayment;
@@ -70,13 +72,13 @@ public class TransactionServicesImpl implements ITransactionServices {
 
         Page<Transaction> transactionPage = transactionRepository
                 .findByPaymentMethodInAndStatusInAndPaymentTypeInOrderByCreatedAtDesc(
-                        methods, statuses, types, PageRequest.of(page, limit));
+                        methods, statuses, types, PageRequest.of(safePage, safeLimit));
 
         List<TransactionResponse> responses = transactionPage.getContent().stream()
                 .map(this::toResponse)
                 .toList();
 
-        return new FilteredTransactionsResponse(responses, transactionPage.getTotalElements(), page, limit);
+        return new FilteredTransactionsResponse(responses, transactionPage.getTotalElements(), safePage, safeLimit);
     }
 
     @Override

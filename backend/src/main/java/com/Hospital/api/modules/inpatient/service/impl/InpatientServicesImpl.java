@@ -163,19 +163,21 @@ public class InpatientServicesImpl implements IInpatientServices {
                         hospitalizationId
                 );
 
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(size, 1);
         Page<MedicalTest> medicalTests = medicalTestServices
                 .getMedicalTestsByHospitalAdmission(
                         hospitalAdmission,
                         serviceId,
-                        page,
-                        size
+                        safePage,
+                        safeLimit
                 );
 
         return PaginationResponse.<DoctorMedicalTestResponse>builder()
                 .totalItems((int) medicalTests.getTotalElements())
                 .totalPages(medicalTests.getTotalPages())
-                .page(page)
-                .limit(size)
+                .page(safePage)
+                .limit(safeLimit)
                 .items(medicalTests.getContent().stream()
                         .map(DoctorMedicalTestResponse::from)
                         .toList()
@@ -234,7 +236,7 @@ public class InpatientServicesImpl implements IInpatientServices {
             LocalDate date
     ) {
         if (date.isAfter(LocalDate.now(DateCommon.ZONE))) {
-            throw new BadRequestException("Date must be before today", 400);
+            throw new BadRequestException("Date cannot be in the future", 400);
         }
 
         Nurse nurse = nurseServices.getNurseByToken(inpatientNurseAuthorization);

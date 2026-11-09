@@ -511,6 +511,8 @@ public class PaymentServicesImpl implements IPaymentServices {
             medicalTestRepository.save(medicalTest);
 
             return transaction;
+        } catch (BadRequestException e) {
+            throw e;
         } catch (Exception e) {
             System.out.println(e.getMessage());
             throw new BadRequestException("Error when create transaction", 400);
@@ -559,6 +561,8 @@ public class PaymentServicesImpl implements IPaymentServices {
             discharge.setTransaction(transaction);
             dischargeServices.saveDischarge(discharge);
             return transaction;
+        } catch (BadRequestException e) {
+            throw e;
         } catch (Exception e) {
             System.out.println(e.getMessage());
             throw new BadRequestException("Error when create transaction", 400);
@@ -600,6 +604,8 @@ public class PaymentServicesImpl implements IPaymentServices {
             transactionRepository.save(transaction);
 
             return transaction;
+        } catch (BadRequestException e) {
+            throw e;
         } catch (Exception e) {
             System.out.println(e.getMessage());
             throw new BadRequestException("Error when create transaction", 400);
@@ -608,6 +614,9 @@ public class PaymentServicesImpl implements IPaymentServices {
 
     @Override
     public HospitalAdmissionInvoiceRequest getInvoicesOfHospitalAdmission(HospitalAdmission hospitalAdmission) {
+        if (hospitalAdmission.getRoom() == null || hospitalAdmission.getAdmissionDate() == null) {
+            throw new BadRequestException("Hospital admission has not been assigned a room");
+        }
         LocalDate today = LocalDate.now(DateCommon.ZONE);
 
         // Room Fee
