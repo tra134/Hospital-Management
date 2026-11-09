@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,16 +29,15 @@ public class JwtTokenProvider {
     }
 
     public Map<String, String> generateToken(CustomUserDetails userDetails) {
-        Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + jwtExpirationMs);
+        Instant now = Instant.now();
         String tokenId = UUID.randomUUID().toString();
 
         String token = Jwts.builder()
                 .subject(String.valueOf(userDetails.getAccount().getUserId()))
                 .claim("userId", userDetails.getAccount().getUserId())
                 .claim("tokenId", tokenId)
-                .issuedAt(now)
-                .expiration(expiryDate)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusMillis(jwtExpirationMs)))
                 .signWith(signingKey)
                 .compact();
 

@@ -34,7 +34,7 @@ public class CloudinaryServicesImpl implements ICloudinaryServices {
 
     @Override
     public String uploadFile(File file) {
-        if (file == null || file.exists()) {
+        if (file == null || !file.exists()) {
             throw new IllegalArgumentException("File must exist");
         }
         return uploadToCloudinary(file);

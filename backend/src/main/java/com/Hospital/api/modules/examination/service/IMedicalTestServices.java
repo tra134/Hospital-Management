@@ -15,11 +15,9 @@ import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.examination.dto.request.CompleteMedicalTestRequest;
 import com.Hospital.api.modules.examination.dto.request.CreateMedicalTestRequest;
-import com.Hospital.api.modules.examination.dto.request.AcceptMedicalTestsRequest;
 import com.Hospital.api.modules.organization.dto.response.LabRoomResponse;
 import com.Hospital.api.modules.examination.dto.response.MedicalTestRecordResponse;
 import org.springframework.data.domain.Page;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;

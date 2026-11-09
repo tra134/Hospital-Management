@@ -57,15 +57,17 @@ public class MedicineServicesImpl implements IMedicineServices {
             int page,
             int limit
     ) {
+        int safePage = Math.max(page, 0);
+        int safeLimit = Math.max(limit, 1);
         Page<Medicine> result = medicineRepository.findByMedicineNameContainingIgnoreCase(
                 search == null ? "" : search,
-                PageRequest.of(Math.max(page, 0), Math.max(limit, 1), Sort.by("medicineName"))
+                PageRequest.of(safePage, safeLimit, Sort.by("medicineName"))
         );
         return new FilteredMedicinesResponse(
                 result.getContent(),
                 result.getTotalElements(),
-                page,
-                limit
+                safePage,
+                safeLimit
         );
     }
 

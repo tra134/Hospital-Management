@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.text.ParseException;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -38,7 +37,7 @@ public class ScheduleHeadDoctorController {
     public ResponseEntity<?> createDoctorSchedule(
             @RequestHeader("Authorization") String authorizationHeader,
             @RequestBody @Valid CreateDoctorScheduleRequest request
-    ) throws ParseException {
+    ) {
         return ResponseEntity.ok(
                 GeneralResponse.builder()
                         .success(true)

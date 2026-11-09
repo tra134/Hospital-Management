@@ -3,7 +3,6 @@ package com.Hospital.api.modules.pharmacy.dto.request;
 import com.Hospital.api.modules.pharmacy.constant.MedicineUnit;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public record CreateMedicineRequest(

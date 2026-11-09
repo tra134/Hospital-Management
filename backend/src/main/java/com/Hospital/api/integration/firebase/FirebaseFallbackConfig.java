@@ -24,6 +24,7 @@ public class FirebaseFallbackConfig {
         try {
             if (FirebaseApp.getApps().isEmpty()) {
                 GoogleCredentials credentials = GoogleCredentials.create(
+                        // google-auth AccessToken constructor requires java.util.Date
                         new AccessToken("dummy-token", new Date())
                 );
                 FirebaseOptions options = FirebaseOptions.builder()
