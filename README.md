@@ -1,31 +1,198 @@
 # Hospital Management
 
-A hospital booking and management system: a Spring Boot REST API serving one React Native / Expo
-app. It is an improved rebuild of [TheDuckHospital](https://github.com/MinhTuMTN/TheDuckHospital),
-reorganized by business function and moved to PostgreSQL and `java.time`.
+A hospital booking and management system. Patients book a doctor and pay online. Hospital staff
+run the visit: check-in, examination, lab tests, prescriptions, inpatient care and payments.
+
+- **Who uses it:** patients, and hospital staff (doctors, nurses, cashiers, lab technicians, pharmacists, support agents, admins).
+- **What it is:** a Spring Boot REST API plus one React Native / Expo app for web, Android and iOS.
+- **How to run it:** start a disposable PostgreSQL in Docker, run the API, run the app. See [Getting started](#getting-started).
+
+![Hospital Management home page](docs/images/home-web.png)
+
+## The patient journey
+
+The whole system exists to move a patient through this pipeline.
+
+```mermaid
+flowchart LR
+    A["Sign up<br/>with phone OTP"] --> B["Choose doctor<br/>and time slots"]
+    B --> C["Pay<br/>VNPay, MoMo,<br/>wallet or cash"]
+    C --> D["Nurse<br/>checks in"]
+    D --> E["Doctor<br/>examines"]
+    E --> F{"Next step"}
+    F -->|"needs tests"| G["Lab tests"]
+    G --> E
+    F -->|"needs medicine"| H["Prescription and<br/>medicine reminders"]
+    F -->|"needs a bed"| I["Inpatient care<br/>and discharge"]
+    F -->|"finished"| J["Rate<br/>the doctor"]
+    H --> J
+    I --> J
+
+    classDef patient fill:#E8F4F8,stroke:#0077B6,color:#1B1B1B
+    classDef staff fill:#F4F1FA,stroke:#7A6BB0,color:#1B1B1B
+    class A,B,C,J patient
+    class D,E,G,H,I staff
+```
+
+Blue steps are done by the patient. Purple steps are done by hospital staff.
+
+## Contents
+
+1. [Status](#status)
+2. [Screens](#screens)
+3. [How the system fits together](#how-the-system-fits-together)
+4. [Who can do what](#who-can-do-what)
+5. [Backend modules](#backend-modules)
+6. [Key flows](#key-flows)
+7. [Data model](#data-model)
+8. [Life cycles](#life-cycles)
+9. [Frontend](#frontend)
+10. [Tech stack](#tech-stack)
+11. [Project structure](#project-structure)
+12. [Getting started](#getting-started)
+13. [Tests](#tests)
+14. [Known limitations](#known-limitations)
+15. [Contributing](#contributing)
 
 ## Status
 
 | Part | State |
 |---|---|
-| Backend API | Feature-complete against the original: 15 modules, 46 controllers, about 237 endpoints |
+| Backend API | Feature-complete for the planned scope: 15 modules, 46 controllers, about 237 endpoints |
 | Backend tests | 282 unit tests, plus a 31-assertion auth API script run against a local database |
 | External services | Not configured yet. Payments, push, SMS, email and file upload need real credentials |
-| Frontend | In progress. Most backend features do not have screens yet |
+| Frontend | In progress. Top bar, home, login, register, forgot password, a basic signed-in overview, navigation with web URLs and login persistence are built. Patient booking, patient account, admin and staff screens are planned and not built yet |
 | Docker | `Dockerfile` and `docker-compose.yml` are empty placeholders |
 
-## Tech stack
+## Screens
 
-| Layer | Technology |
+These are the frontend screens that exist today.
+
+| Home (web) | Login (web) |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.0, Spring Security (JWT), Spring Data JPA |
-| Database | PostgreSQL. Hibernate `ddl-auto: update` manages the schema; Flyway is disabled |
-| Frontend | React Native 0.86, Expo 57, TypeScript |
-| Tests | JUnit 5, Mockito, shell API tests, k6 load scripts, Jest |
-| Integrations | MoMo, VNPay, Firebase Cloud Messaging, Cloudinary, Microsoft Graph |
-| CI | GitHub Actions: build and unit tests |
+| ![Home page on the web](docs/images/home-web.png) | ![Login page on the web](docs/images/login-web.png) |
 
-## Modules
+| Signed-in overview (web) | Home (phone) |
+|---|---|
+| ![Signed-in overview on the web](docs/images/dashboard-web.png) | ![Home page on a phone](docs/images/home-phone.png) |
+
+Booking, payment, staff and admin features exist in the backend API only. They have no screens yet.
+
+## How the system fits together
+
+One app talks to one backend. The backend stores data in PostgreSQL and calls outside services
+for payments, push messages, files and email. Those outside services are wired in code but need
+real credentials before they work.
+
+```mermaid
+flowchart LR
+    App["Expo app<br/>web, Android, iOS"] -->|"REST + JWT"| API["Spring Boot API<br/>layered monolith"]
+    API --> DB[("PostgreSQL")]
+    API -->|"payment URL and callbacks"| Pay["MoMo and VNPay"]
+    API -->|"push messages and OTP"| FCM["Firebase Cloud Messaging"]
+    API -->|"file upload"| Cld["Cloudinary"]
+    API -->|"staff mailbox"| MS["Microsoft Graph"]
+    Pay -.->|"callback"| API
+```
+
+Every API request passes through the same pipeline.
+
+```mermaid
+flowchart LR
+    R["Request"] --> C["CORS<br/>check"]
+    C --> J["JWT filter<br/>signature and<br/>device still valid"]
+    J --> S["Role check<br/>PreAuthorize"]
+    S --> CT["Controller"]
+    CT --> SV["Service<br/>business rules"]
+    SV --> RP["Repository"]
+    RP --> DB[("PostgreSQL")]
+    SV --> O["JSON response<br/>success, message,<br/>data, statusCode"]
+
+    classDef step fill:#E8F4F8,stroke:#0077B6,color:#1B1B1B
+    class C,J,S,CT,SV,RP step
+```
+
+## Who can do what
+
+The backend has these roles: `PATIENT`, `DOCTOR`, `NURSE`, `PHARMACIST`, `CASHIER`,
+`LABORATORY_TECHNICIAN`, `SUPPORT_AGENT`, `ADMIN`. Head doctor and head nurse are doctors and
+nurses flagged as head of their department (`headOfDepartment`) and have extra schedule endpoints.
+
+The diagram shows what each role can do through the API. Only the patient account screens in the
+app are not built; everything below is backend capability.
+
+```mermaid
+flowchart LR
+    P([Patient])
+    D([Doctor])
+    HD([Head doctor])
+    N([Nurse])
+    HN([Head nurse])
+    C([Cashier])
+    L([Lab technician])
+    S([Support agent])
+    A([Admin])
+
+    P --> p1["Register, log in, manage profiles"]
+    P --> p2["Book a slot and pay"]
+    P --> p3["Wallet top-up"]
+    P --> p4["View records and test results"]
+    P --> p5["Rate a doctor"]
+    P --> p6["Medicine reminders"]
+    P --> p7["Chat with support"]
+
+    N --> n1["Check in a booking"]
+    N --> n2["Book at the counter"]
+    N --> n3["Inpatient care and admissions"]
+    HN --> n4["Manage nurse schedules"]
+    HN --> N
+
+    D --> d1["Accept and complete an examination"]
+    D --> d2["Order lab tests"]
+    D --> d3["Prescribe medicine"]
+    D --> d4["Admit a patient"]
+    HD --> d5["Manage doctor schedules"]
+    HD --> D
+
+    L --> l1["Accept and complete lab tests"]
+    C --> c1["Take cash payments"]
+    S --> s1["Answer support chats"]
+
+    A --> a1["Manage accounts and staff"]
+    A --> a2["Manage departments, rooms, services, medicines"]
+    A --> a3["View transactions and statistics"]
+```
+
+The `PHARMACIST` role and the `Pharmacist` entity exist, and prescriptions can point to one.
+There is no pharmacist-only group of endpoints yet.
+
+## Backend modules
+
+Code is grouped by business function. The diagram shows the main dependencies of a booking visit.
+The full graph has many more links, because modules call each other's services.
+
+```mermaid
+flowchart TB
+    account --> staff
+    account --> notification
+    patient --> account
+    booking --> patient
+    booking --> schedule
+    booking --> payment
+    booking --> account
+    schedule --> organization
+    schedule --> staff
+    payment --> booking
+    payment --> inpatient
+    payment --> account
+    examination --> booking
+    examination --> pharmacy
+    examination --> inpatient
+    inpatient --> pharmacy
+    rating --> booking
+    statistics --> payment
+    statistics --> booking
+```
 
 | Module | What it covers |
 |---|---|
@@ -45,8 +212,288 @@ reorganized by business function and moved to PostgreSQL and `java.time`.
 | `notification` | In-app notifications |
 | `statistics` | Admin dashboards and home page figures |
 
-Roles: `ADMIN`, `DOCTOR`, `NURSE`, `PHARMACIST`, `CASHIER`, `LABORATORY_TECHNICIAN`,
-`SUPPORT_AGENT`, `PATIENT`.
+## Key flows
+
+### Sign up
+
+A new phone number gets its code from `check-account-exist`. The code is held on a temporary user
+until registration succeeds.
+
+```mermaid
+flowchart LR
+    A["Enter phone number"] --> B["POST /api/auth/check-account-exist"]
+    B -->|"number is new"| C["Temporary user<br/>and OTP created"]
+    B -->|"already registered"| X["Ask the user<br/>to log in"]
+    C --> D["Enter OTP, name<br/>and password"]
+    D --> E["POST /api/auth/register"]
+    E --> F["JWT returned,<br/>user is signed in"]
+
+    classDef ok fill:#E8F4F8,stroke:#0077B6,color:#1B1B1B
+    classDef stop fill:#FFF3E0,stroke:#F39C12,color:#1B1B1B
+    class A,B,C,D,E,F ok
+    class X stop
+```
+
+### Login and token check
+
+The login endpoint returns a JWT. The server also stores the token id as a device row. On every
+later request, the filter checks the JWT signature and that the device row still exists, so
+logging a device out takes effect at once.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant App as Expo app
+    participant API as Spring Boot API
+    participant DB as PostgreSQL
+
+    U->>App: Phone or email and password
+    App->>API: POST /api/auth/login-password
+    API->>DB: Check credentials
+    API->>DB: Save device with token id
+    API-->>App: JWT
+    App->>App: Store token (SecureStore on phones, localStorage on web)
+
+    Note over App,API: Every later request
+    App->>API: Request with Authorization Bearer JWT
+    API->>API: Validate JWT
+    API->>DB: Device with this token id still valid?
+    API->>DB: Load user and roles
+    API-->>App: Response, or 401
+
+    Note over App,API: App start with a stored token
+    App->>API: GET /api/auth/check-info
+    API-->>App: Full name and role, or 401 and the token is cleared
+```
+
+### Booking and payment
+
+This is how booking works in the code today. A booking stays hidden until payment succeeds.
+The queue number is given, and the slot count goes up, only at that moment.
+
+```mermaid
+sequenceDiagram
+    actor P as Patient
+    participant API as Booking API
+    participant DB as PostgreSQL
+    participant Gw as MoMo or VNPay
+
+    P->>API: POST /api/booking (profile, up to 3 time slots, payment method)
+    API->>DB: Check slots: not full, not already booked, one per department
+    API->>DB: Save Transaction and hidden Bookings (deleted, queue -1)
+    API-->>P: Payment URL (or wallet result)
+    P->>Gw: Pay
+    Gw->>API: Callback (VNPay redirect or MoMo POST)
+    alt Payment succeeded
+        API->>DB: Transaction SUCCESS
+        API->>DB: Bookings visible, queue number set, slot count + 1
+    else Payment failed
+        API->>DB: Transaction FAILED
+    end
+```
+
+Payments with `WALLET` and `CASH` use the same transaction update. Capacity is checked before
+payment and used after it. See [Known limitations](#known-limitations).
+
+### Visit on the day
+
+A nurse checks the booking in at the counter. This creates the examination record. The doctor
+then takes the record, and may order lab tests, prescribe medicine or admit the patient.
+
+```mermaid
+sequenceDiagram
+    actor N as Nurse
+    actor D as Doctor
+    participant API as Spring Boot API
+    N->>API: Check in booking code
+    API-->>N: Examination record, state WAITING
+    D->>API: PUT /api/doctor/medical-records/{id}/accept/{scheduleId}
+    API-->>D: State PROCESSING
+    D->>API: Order lab tests, add medicines, or admit
+    D->>API: PUT /api/doctor/medical-records/{id}/complete
+    API-->>D: State DONE
+```
+
+## Data model
+
+These are the core entities and how they relate. Only key fields are shown.
+
+```mermaid
+erDiagram
+    ACCOUNT ||--o{ PATIENT_PROFILE : owns
+    ACCOUNT ||--o{ DEVICE : "logged in on"
+    ACCOUNT ||--o{ TRANSACTION : pays
+    ACCOUNT |o--o| STAFF : "is a"
+    PATIENT ||--o{ PATIENT_PROFILE : "has"
+    PATIENT_PROFILE ||--o{ BOOKING : makes
+    TIME_SLOT ||--o{ BOOKING : holds
+    DOCTOR_SCHEDULE ||--o{ TIME_SLOT : "split into"
+    DOCTOR ||--o{ DOCTOR_SCHEDULE : works
+    DEPARTMENT ||--o{ DOCTOR : employs
+    TRANSACTION ||--o{ BOOKING : "pays for"
+    BOOKING |o--o| MEDICAL_EXAMINATION_RECORD : "becomes"
+    DOCTOR_SCHEDULE ||--o{ MEDICAL_EXAMINATION_RECORD : "serves"
+    MEDICAL_EXAMINATION_RECORD ||--o{ MEDICAL_TEST : orders
+    MEDICAL_EXAMINATION_RECORD |o--o| PRESCRIPTION : "may have"
+    MEDICAL_EXAMINATION_RECORD |o--o| HOSPITAL_ADMISSION : "may lead to"
+    PATIENT_PROFILE ||--o{ HOSPITAL_ADMISSION : "admitted as"
+
+    ACCOUNT {
+        UUID userId
+        string phoneNumber
+        string email
+        BigDecimal balance
+    }
+    PATIENT_PROFILE {
+        UUID patientProfileId
+        string fullName
+        string identityNumber
+    }
+    BOOKING {
+        UUID bookingId
+        string bookingCode
+        int queueNumber
+        boolean cancelled
+        boolean deleted
+    }
+    TIME_SLOT {
+        string timeSlotId
+        int maxSlot
+        int currentSlot
+    }
+    TRANSACTION {
+        UUID transactionId
+        BigDecimal amount
+        TransactionStatus status
+        PaymentType paymentType
+    }
+    MEDICAL_EXAMINATION_RECORD {
+        UUID id
+        MedicalExamState state
+        string diagnosis
+    }
+    HOSPITAL_ADMISSION {
+        UUID id
+        HospitalAdmissionState state
+    }
+```
+
+`Doctor` and `Nurse` and the other staff types extend `Staff`.
+
+Enums used in the model:
+
+| Enum | Values |
+|---|---|
+| `PaymentMethod` | `VNPAY`, `MOMO`, `WALLET`, `CASH` |
+| `PaymentType` | `BOOKING`, `MEDICAL_TEST`, `TOP_UP`, `REFUND`, `ADVANCE_FEE`, `DISCHARGE` |
+| `TransactionStatus` | `PENDING`, `SUCCESS`, `FAILED` |
+| `NurseType` | `CLINICAL_NURSE`, `INPATIENT_NURSE` |
+
+## Life cycles
+
+### Booking
+
+A booking has no state enum. Its life is set by two flags.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Hidden: created, deleted true, queue -1
+    Hidden --> Active: payment SUCCESS, queue number given
+    Active --> Cancelled: expired, cancelled true
+    Cancelled --> [*]
+```
+
+The expiry job runs at midnight (Asia/Ho_Chi_Minh) and only when `app.scheduling.enabled` is `true`.
+
+### Medical examination
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING: nurse checks in the booking
+    WAITING --> PROCESSING: doctor accepts
+    PROCESSING --> DONE: doctor completes
+    DONE --> [*]
+```
+
+`MedicalTestState` has the same three values: `WAITING`, `PROCESSING`, `DONE`.
+
+### Hospital admission
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING_FOR_PAYMENT
+    WAITING_FOR_PAYMENT --> WAITING_FOR_TREATMENT: advance fee paid
+    WAITING_FOR_TREATMENT --> BEING_TREATED
+    BEING_TREATED --> DISCHARGED
+    DISCHARGED --> [*]
+```
+
+The step from `WAITING_FOR_PAYMENT` to `WAITING_FOR_TREATMENT` is the one visible in the payment
+code. The later steps follow the enum order.
+
+## Frontend
+
+One Expo codebase serves web, Android and iOS.
+
+Built now: top bar, home, login, register, forgot password, a basic signed-in overview,
+navigation with web URLs, and login persistence (the token is kept on the device and checked at
+app start). Patient booking, patient account, admin and staff screens are planned and not built yet.
+
+The frontend is being built in this order.
+
+```mermaid
+flowchart LR
+    F1["1. Foundation<br/>navigation, login"] --> F2["2. Patient booking"]
+    F2 --> F3["3. Patient account<br/>bills, history, chat"]
+    F3 --> F4["4. Admin"]
+    F4 --> F5["5. Staff<br/>doctor, nurse,<br/>cashier, support"]
+
+    classDef done fill:#E3F6EA,stroke:#2ECC71,color:#1B1B1B
+    classDef next fill:#F0F7FA,stroke:#8899AA,color:#1B1B1B
+    class F1 done
+    class F2,F3,F4,F5 next
+```
+
+Signed-out users see Home, Login, Register and Forgot password. Signed-in users land on the
+overview and can open Home. The route set switches when the login state changes.
+
+```mermaid
+flowchart LR
+    subgraph Out["Signed out"]
+        H1["Home  /"]
+        L["Login  /login"]
+        R["Register  /register"]
+        F["Forgot password  /forgot-password"]
+    end
+    subgraph In["Signed in"]
+        H2["Home  /"]
+        Dash["Overview  /dashboard"]
+    end
+    H1 -->|"Sign in"| L
+    L --> R
+    L --> F
+    R --> L
+    F --> L
+    L -->|"login success"| Dash
+    R -->|"sign-up success"| Dash
+    Dash -->|"Open home"| H2
+    H2 -->|"Open overview"| Dash
+    Dash -->|"Sign out"| Out
+```
+
+Deep links use the `hospitalmanagement://` prefix. The API address comes from
+`EXPO_PUBLIC_API_URL` and defaults to `http://localhost:8080/api`.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot 4.1.0, Spring Security (JWT), Spring Data JPA |
+| Database | PostgreSQL. Hibernate `ddl-auto: update` manages the schema; Flyway is disabled |
+| Frontend | React Native 0.86, Expo 57, TypeScript |
+| Tests | JUnit 5, Mockito, shell API tests, k6 load scripts, Jest |
+| Integrations | MoMo, VNPay, Firebase Cloud Messaging, Cloudinary, Microsoft Graph |
+| CI | GitHub Actions: build and unit tests |
 
 ## Project structure
 
@@ -145,6 +592,20 @@ bash tests/api/test_auth_api.sh
 
 CI builds the backend and runs the unit tests. The API script is skipped there because CI has no
 database.
+
+```mermaid
+flowchart LR
+    T["Push to main, master, develop<br/>or pull request to main, master"] --> C["Check out code"]
+    C --> J["Set up JDK 21"]
+    J --> B["./mvnw clean compile"]
+    B --> U["./mvnw test"]
+    U --> S["API tests<br/>skipped in CI"]
+
+    classDef run fill:#E8F4F8,stroke:#0077B6,color:#1B1B1B
+    classDef skip fill:#F0F7FA,stroke:#8899AA,color:#1B1B1B,stroke-dasharray:4 3
+    class C,J,B,U run
+    class S skip
+```
 
 ## Known limitations
 
