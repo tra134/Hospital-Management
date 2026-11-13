@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.chat.service;
 
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.integration.firebase.IFirebaseServices;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.service.IAccountServices;
@@ -40,6 +41,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -155,6 +159,14 @@ class ChatServiceTest {
 
         assertThat(response.refundAmount()).isEqualTo(150000d);
         assertThat(response.isRefundable()).isTrue();
+    }
+
+    @Test
+    @DisplayName("sendMessage rejects a missing message with 400, not a crash")
+    void sendMessage_nullMessage_badRequest() {
+        assertThatThrownBy(() -> chatServices.sendMessage("t", new SendMessageRequest(null, conversationId)))
+                .isInstanceOf(BadRequestException.class);
+        verify(messageRepository, never()).save(any());
     }
 
     @Test

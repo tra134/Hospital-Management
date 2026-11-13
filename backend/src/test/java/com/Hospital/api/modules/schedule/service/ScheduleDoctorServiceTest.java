@@ -17,6 +17,7 @@ import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
 import com.Hospital.api.modules.schedule.constant.ScheduleSession;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleItemResponse;
+import com.Hospital.api.modules.schedule.dto.request.UpdateDoctorScheduleRequest;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
 import com.Hospital.api.modules.schedule.dto.response.ScheduleRoomHeadDoctorResponse;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
@@ -189,5 +190,54 @@ class ScheduleDoctorServiceTest {
         assertThat(result.morning()).isNotNull();
         assertThat(result.morning().numberOfBookings()).isZero();
         assertThat(result.night()).isNotNull();
+    }
+
+    private Doctor headOf(Department department) {
+        Doctor head = new Doctor();
+        head.setStaffId(UUID.randomUUID());
+        head.setDepartment(department);
+        department.setHeadDoctor(head);
+        return head;
+    }
+
+    private Department department(int id) {
+        Department department = new Department();
+        department.setDepartmentId(id);
+        return department;
+    }
+
+    @Test
+    @DisplayName("A head doctor cannot delete another department's schedule")
+    void delete_otherDepartment_rejected() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(headOf(department(1)));
+        Room room = new Room();
+        room.setDepartment(department(2));
+        DoctorSchedule schedule = schedule(ScheduleSession.MORNING, false);
+        schedule.setRoom(room);
+        when(doctorScheduleRepository.findById(schedule.getDoctorScheduleId())).thenReturn(java.util.Optional.of(schedule));
+
+        assertThatThrownBy(() -> service.deleteDoctorSchedule("t", schedule.getDoctorScheduleId()))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(schedule.isDeleted()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A past schedule cannot be edited, whatever date the request sends")
+    void update_pastSchedule_rejected() {
+        Department department = department(1);
+        Doctor head = headOf(department);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(head);
+        when(doctorServices.getDoctorById(head.getStaffId())).thenReturn(head);
+        Room room = new Room();
+        room.setDepartment(department);
+        DoctorSchedule schedule = schedule(ScheduleSession.MORNING, false);
+        schedule.setDate(LocalDate.now(DateCommon.ZONE).minusDays(1));
+        schedule.setRoom(room);
+        when(doctorScheduleRepository.findById(schedule.getDoctorScheduleId())).thenReturn(java.util.Optional.of(schedule));
+        UpdateDoctorScheduleRequest request = new UpdateDoctorScheduleRequest(
+                head.getStaffId(), 5, LocalDate.now(DateCommon.ZONE).plusDays(7));
+
+        assertThatThrownBy(() -> service.updateDoctorSchedule("t", schedule.getDoctorScheduleId(), request))
+                .isInstanceOf(BadRequestException.class);
     }
 }

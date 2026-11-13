@@ -22,6 +22,7 @@ import com.Hospital.api.modules.payment.service.IWalletServices;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -54,7 +55,8 @@ public class WalletServicesImpl implements IWalletServices {
     }
 
     @Override
-    @Transactional
+    // A wrong PIN must not undo the attempt counter
+    @Transactional(noRollbackFor = BadRequestException.class)
     public PaymentResponse topUpWallet(String authorization, TopUpWalletRequest request, String origin) {
         Account account = accountServices.findAccountByToken(authorization);
 
@@ -63,6 +65,9 @@ public class WalletServicesImpl implements IWalletServices {
         }
         if (request.amount() == null || request.amount() <= 0) {
             throw new BadRequestException("Amount must be positive", 10115);
+        }
+        if (request.paymentMethod() != PaymentMethod.MOMO && request.paymentMethod() != PaymentMethod.VNPAY) {
+            throw new BadRequestException("Invalid payment method", 10032);
         }
 
         Transaction transaction = new Transaction();
@@ -105,6 +110,8 @@ public class WalletServicesImpl implements IWalletServices {
     }
 
     @Override
+    // Own transaction, so the attempt counter is kept even when the caller's payment rolls back
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean checkWalletCode(Account account, String code) {
         if (account.getWalletLocked()) {
             throw new BadRequestException("Wallet is locked", 10113);

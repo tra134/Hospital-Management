@@ -595,10 +595,11 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
     @Override
     public boolean deleteDoctorSchedule(String authorization,
                                         UUID doctorScheduleId) {
-        getHeadDoctor(authorization);
+        Department department = getHeadDoctor(authorization).getDepartment();
 
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
                 .orElseThrow(() -> new NotFoundException("Doctor schedule not found"));
+        checkScheduleInDepartment(doctorSchedule, department);
 
         if (calculateNumberOfBookings(doctorSchedule) > 0) {
             throw new BadRequestException("Cant delete schedule has booking");
@@ -737,13 +738,6 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
     public DoctorSchedule updateDoctorSchedule(String authorization,
                                                UUID doctorScheduleId,
                                                UpdateDoctorScheduleRequest request) {
-        LocalDate today = LocalDate.now(ZONE);
-        LocalDate requestDate = request.date();
-
-        if (!requestDate.isAfter(today)) {
-            throw new BadRequestException("Not today or the previous days");
-        }
-
         Doctor headDoctor = getHeadDoctor(authorization);
         Department department = headDoctor.getDepartment();
 
@@ -754,6 +748,12 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
 
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
                 .orElseThrow(() -> new NotFoundException("Doctor schedule not found"));
+        checkScheduleInDepartment(doctorSchedule, department);
+
+        // Check the stored date: the date in the request is not what gets changed
+        if (!doctorSchedule.getDate().isAfter(LocalDate.now(ZONE))) {
+            throw new BadRequestException("Not today or the previous days");
+        }
 
         Integer slotPerHour = request.slotPerHour();
         if (doctorSchedule.getScheduleType() == ScheduleType.EXAMINATION) {
@@ -771,5 +771,13 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         }
 
         return doctorScheduleRepository.save(doctorSchedule);
+    }
+
+    private void checkScheduleInDepartment(DoctorSchedule doctorSchedule, Department department) {
+        Room room = doctorSchedule.getRoom();
+        if (room == null || room.getDepartment() == null
+                || room.getDepartment().getDepartmentId() != department.getDepartmentId()) {
+            throw new BadRequestException("Schedule is not in your department");
+        }
     }
 }

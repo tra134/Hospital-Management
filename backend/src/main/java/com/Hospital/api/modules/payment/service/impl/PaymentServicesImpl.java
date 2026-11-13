@@ -24,6 +24,7 @@ import com.Hospital.api.modules.payment.repository.TransactionRepository;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
 import com.Hospital.api.modules.payment.service.IPaymentServices;
+import com.Hospital.api.modules.payment.service.IWalletServices;
 import com.Hospital.api.modules.inpatient.service.ITreatmentMedicineServices;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -39,8 +40,9 @@ import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -65,7 +67,8 @@ public class PaymentServicesImpl implements IPaymentServices {
     @Value("${app.mobile.scheme:hospital://app}")
     private String mobileScheme;
     private final MomoConfig momoConfig;
-    private final PasswordEncoder passwordEncoder;
+    // Lazy because WalletServicesImpl also depends on this service
+    private final IWalletServices walletServices;
     private final IAccountServices accountServices;
     private final TransactionRepository transactionRepository;
     private final BookingRepository bookingRepository;
@@ -77,7 +80,7 @@ public class PaymentServicesImpl implements IPaymentServices {
 
     public PaymentServicesImpl(
             MomoConfig momoConfig,
-            PasswordEncoder passwordEncoder,
+            @Lazy IWalletServices walletServices,
             IAccountServices accountServices,
             TransactionRepository transactionRepository,
             BookingRepository bookingRepository,
@@ -87,7 +90,7 @@ public class PaymentServicesImpl implements IPaymentServices {
             IDischargeServices dischargeServices,
             ITreatmentMedicineServices treatmentMedicineServices) {
         this.momoConfig = momoConfig;
-        this.passwordEncoder = passwordEncoder;
+        this.walletServices = walletServices;
         this.accountServices = accountServices;
         this.transactionRepository = transactionRepository;
         this.bookingRepository = bookingRepository;
@@ -299,6 +302,7 @@ public class PaymentServicesImpl implements IPaymentServices {
     }
 
     @Override
+    @Transactional
     public String checkVNPayBookingCallback(Map<String, String> vnpParams) {
         Map<String, String> results = new HashMap<>();
         List<String> keys = vnpParams.keySet().stream().toList();
@@ -314,11 +318,14 @@ public class PaymentServicesImpl implements IPaymentServices {
         String secureHash = VNPayConfig.hashAllFields(results);
         String vnp_SecureHash = vnpParams.get("vnp_SecureHash");
 
+        // A forged callback must not change any transaction
+        if (!secureHash.equals(vnp_SecureHash)) {
+            return frontendUrl + "/payment-failed";
+        }
+
         UUID transactionId = UUID.fromString(vnpParams.get("vnp_OrderInfo").split(":")[1]);
 
-        if (!secureHash.equals(vnp_SecureHash)
-                || !vnpParams.get("vnp_ResponseCode").equals("00")
-        ) {
+        if (!vnpParams.get("vnp_ResponseCode").equals("00")) {
             Transaction transaction = updateTransactionAndBooking(
                     transactionId,
                     null,
@@ -350,6 +357,7 @@ public class PaymentServicesImpl implements IPaymentServices {
     }
 
     @Override
+    @Transactional
     public boolean checkMomoBookingCallback(Map<String, String> params) throws IOException {
         String accessKey = momoConfig.getAccessKey();
         String amount = params.get("amount");
@@ -378,7 +386,12 @@ public class PaymentServicesImpl implements IPaymentServices {
             throw new StatusCodeException("Internal server error", 500);
         }
 
-        if (!signature.equals(signatureFromMomo) || !resultCode.equals("0")) {
+        // A forged callback must not change any transaction
+        if (!signature.equals(signatureFromMomo)) {
+            return false;
+        }
+
+        if (!resultCode.equals("0")) {
             updateTransactionAndBooking(
                     transactionId,
                     null,
@@ -432,24 +445,20 @@ public class PaymentServicesImpl implements IPaymentServices {
             throw new BadRequestException("Pin code is required", 10031);
 
         Account account = transaction.getAccount();
-        if (!passwordEncoder.matches(pinCode, account.getWalletPin()))
+        // Counts wrong attempts and locks the wallet after too many
+        if (!walletServices.checkWalletCode(account, pinCode))
             throw new BadRequestException("Invalid pin code", 10014);
-        if (account.getBalance().compareTo(transaction.getAmount()) < 0
-                || account.getWalletLocked()
-        )
+        if (account.getBalance().compareTo(transaction.getAmount()) < 0)
             throw new BadRequestException("Not enough balance", 10030);
 
         account.setBalance(account.getBalance().subtract(transaction.getAmount()));
 
-        Transaction transactionResult = updateTransactionAndBooking(
+        updateTransactionAndBooking(
                 transaction,
                 "WALLET",
                 "WALLET",
                 TransactionStatus.SUCCESS
         );
-        if (transactionResult == null) {
-            throw new StatusCodeException("Internal server error", 500);
-        }
         accountServices.saveAccount(account);
 
         return true;
@@ -457,16 +466,12 @@ public class PaymentServicesImpl implements IPaymentServices {
 
     @Override
     public boolean paymentWithCash(Transaction transaction) {
-        Transaction transactionResult = updateTransactionAndBooking(
+        updateTransactionAndBooking(
                 transaction,
                 "CASH",
                 "CASH",
                 TransactionStatus.SUCCESS
         );
-
-        if (transactionResult == null) {
-            throw new StatusCodeException("Internal server error", 500);
-        }
 
         return true;
     }
@@ -756,55 +761,51 @@ public class PaymentServicesImpl implements IPaymentServices {
         if (transaction.getStatus() == TransactionStatus.SUCCESS) {
             return transaction;
         }
-        try {
-            if (status == TransactionStatus.FAILED) {
-                transaction.setStatus(status);
-                transactionRepository.save(transaction);
-                return transaction;
-            }
-            String method = paymentMethod == null ? "CASH" : paymentMethod;
-            transaction.setStatus(TransactionStatus.SUCCESS);
-            transaction.setBankCode(method.equals("MOMO") ? "MOMO" : bankCode);
-            transaction.setPaymentMethod(method);
-            transaction.setMomoTransactionId(method.equals("MOMO") ? bankCode : null);
+        if (status == TransactionStatus.FAILED) {
+            transaction.setStatus(status);
             transactionRepository.save(transaction);
-
-            // Update Booking
-            if (transaction.getPaymentType() == PaymentType.BOOKING) {
-                List<Booking> bookings = transaction.getBookings();
-                for (Booking booking : bookings) {
-                    TimeSlot timeSlot = booking.getTimeSlot();
-
-                    booking.setQueueNumber(timeSlot.getStartNumber() + timeSlot.getCurrentSlot());
-                    booking.setDeleted(false);
-                    bookingRepository.save(booking);
-
-                    timeSlot.setCurrentSlot(timeSlot.getCurrentSlot() + 1);
-                    timeSlotRepository.save(timeSlot);
-                }
-            } else if (transaction.getPaymentType() == PaymentType.TOP_UP) {
-                Account account = transaction.getAccount();
-                account.setBalance(account.getBalance().add(transaction.getAmount()));
-                accountServices.saveAccount(account);
-            } else if (transaction.getPaymentType() == PaymentType.ADVANCE_FEE) {
-                HospitalAdmission hospitalAdmission = transaction.getHospitalAdmission();
-                hospitalAdmission.setState(HospitalAdmissionState.WAITING_FOR_TREATMENT);
-                hospitalAdmission.setPaidFee(hospitalAdmission.getPaidFee().add(transaction.getAmount()));
-                hospitalAdmissionRepository.save(hospitalAdmission);
-            } else if (transaction.getPaymentType() == PaymentType.DISCHARGE) {
-                Discharge discharge = transaction.getDischarge();
-                HospitalAdmission hospitalAdmission = discharge.getHospitalAdmission();
-                hospitalAdmission.setPaidDischargeFee(true);
-                hospitalAdmission.setDischargeFee(
-                        transaction.getAmount()
-                );
-                hospitalAdmissionRepository.save(hospitalAdmission);
-            }
-
             return transaction;
-        } catch (Exception e) {
-            return null;
         }
+        String method = paymentMethod == null ? "CASH" : paymentMethod;
+        transaction.setStatus(TransactionStatus.SUCCESS);
+        transaction.setBankCode(method.equals("MOMO") ? "MOMO" : bankCode);
+        transaction.setPaymentMethod(method);
+        transaction.setMomoTransactionId(method.equals("MOMO") ? bankCode : null);
+        transactionRepository.save(transaction);
+
+        // Update Booking
+        if (transaction.getPaymentType() == PaymentType.BOOKING) {
+            List<Booking> bookings = transaction.getBookings();
+            for (Booking booking : bookings) {
+                TimeSlot timeSlot = booking.getTimeSlot();
+
+                booking.setQueueNumber(timeSlot.getStartNumber() + timeSlot.getCurrentSlot());
+                booking.setDeleted(false);
+                bookingRepository.save(booking);
+
+                timeSlot.setCurrentSlot(timeSlot.getCurrentSlot() + 1);
+                timeSlotRepository.save(timeSlot);
+            }
+        } else if (transaction.getPaymentType() == PaymentType.TOP_UP) {
+            Account account = transaction.getAccount();
+            account.setBalance(account.getBalance().add(transaction.getAmount()));
+            accountServices.saveAccount(account);
+        } else if (transaction.getPaymentType() == PaymentType.ADVANCE_FEE) {
+            HospitalAdmission hospitalAdmission = transaction.getHospitalAdmission();
+            hospitalAdmission.setState(HospitalAdmissionState.WAITING_FOR_TREATMENT);
+            hospitalAdmission.setPaidFee(hospitalAdmission.getPaidFee().add(transaction.getAmount()));
+            hospitalAdmissionRepository.save(hospitalAdmission);
+        } else if (transaction.getPaymentType() == PaymentType.DISCHARGE) {
+            Discharge discharge = transaction.getDischarge();
+            HospitalAdmission hospitalAdmission = discharge.getHospitalAdmission();
+            hospitalAdmission.setPaidDischargeFee(true);
+            hospitalAdmission.setDischargeFee(
+                    transaction.getAmount()
+            );
+            hospitalAdmissionRepository.save(hospitalAdmission);
+        }
+
+        return transaction;
     }
 
     private Transaction updateTransactionAndBooking(

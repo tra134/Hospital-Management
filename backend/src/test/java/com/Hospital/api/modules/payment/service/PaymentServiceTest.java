@@ -6,6 +6,7 @@ import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
+import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
@@ -27,10 +28,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,7 +48,7 @@ class PaymentServiceTest {
     @Mock
     private MomoConfig momoConfig;
     @Mock
-    private PasswordEncoder passwordEncoder;
+    private IWalletServices walletServices;
     @Mock
     private IAccountServices accountServices;
     @Mock
@@ -71,7 +72,7 @@ class PaymentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PaymentServicesImpl(momoConfig, passwordEncoder, accountServices, transactionRepository,
+        service = new PaymentServicesImpl(momoConfig, walletServices, accountServices, transactionRepository,
                 bookingRepository, timeSlotRepository, medicalTestRepository, hospitalAdmissionRepository,
                 dischargeServices, treatmentMedicineServices);
         ReflectionTestUtils.setField(service, "callbackUrl", "http://localhost:8080");
@@ -98,7 +99,7 @@ class PaymentServiceTest {
     @Test
     @DisplayName("Paying by wallet with a wrong PIN is rejected")
     void wallet_wrongPin() {
-        when(passwordEncoder.matches("111111", "hash")).thenReturn(false);
+        when(walletServices.checkWalletCode(account, "111111")).thenReturn(false);
 
         assertThatThrownBy(() -> service.paymentWithWallet(transaction, "111111"))
                 .isInstanceOf(BadRequestException.class);
@@ -109,7 +110,7 @@ class PaymentServiceTest {
     @DisplayName("Paying by wallet with too little balance is rejected")
     void wallet_notEnoughBalance() {
         account.setBalance(new BigDecimal("1000"));
-        when(passwordEncoder.matches("111111", "hash")).thenReturn(true);
+        when(walletServices.checkWalletCode(account, "111111")).thenReturn(true);
 
         assertThatThrownBy(() -> service.paymentWithWallet(transaction, "111111"))
                 .isInstanceOf(BadRequestException.class);
@@ -119,7 +120,7 @@ class PaymentServiceTest {
     @Test
     @DisplayName("A successful wallet payment deducts the amount and marks the transaction paid")
     void wallet_success() {
-        when(passwordEncoder.matches("111111", "hash")).thenReturn(true);
+        when(walletServices.checkWalletCode(account, "111111")).thenReturn(true);
 
         assertThat(service.paymentWithWallet(transaction, "111111")).isTrue();
 
@@ -152,6 +153,35 @@ class PaymentServiceTest {
     }
 
     @Test
+    @DisplayName("A VNPay callback with a wrong signature changes no transaction")
+    void vnPayCallback_badSignature() {
+        Map<String, String> params = Map.of(
+                "vnp_OrderInfo", "booking:" + transaction.getTransactionId(),
+                "vnp_ResponseCode", "24",
+                "vnp_SecureHash", "forged"
+        );
+
+        assertThat(service.checkVNPayBookingCallback(params)).isEqualTo("http://localhost:8081/payment-failed");
+        verify(transactionRepository, never()).findById(any());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A MoMo callback with a wrong signature changes no transaction")
+    void momoCallback_badSignature() throws Exception {
+        when(momoConfig.hashSignature(any())).thenReturn("real-signature");
+        Map<String, String> params = Map.of(
+                "orderId", "booking:" + transaction.getTransactionId(),
+                "resultCode", "1006",
+                "signature", "forged"
+        );
+
+        assertThat(service.checkMomoBookingCallback(params)).isFalse();
+        verify(transactionRepository, never()).findById(any());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("HMAC-SHA512 matches the known test vector")
     void hmacSha512() {
         // RFC 4231 test case 2
@@ -165,12 +195,17 @@ class PaymentServiceTest {
     void discharge_noAmount() {
         transaction.setAmount(BigDecimal.ZERO);
         transaction.setPaymentType(PaymentType.DISCHARGE);
+        HospitalAdmission hospitalAdmission = new HospitalAdmission();
+        Discharge discharge = new Discharge();
+        discharge.setHospitalAdmission(hospitalAdmission);
+        transaction.setDischarge(discharge);
 
         PaymentResponse response = service.createDischargePaymentUrl(transaction, null);
 
         assertThat(response).isInstanceOf(PaymentResponse.DirectPayment.class);
         assertThat(((PaymentResponse.DirectPayment) response).success()).isTrue();
         assertThat(transaction.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
+        assertThat(hospitalAdmission.getPaidDischargeFee()).isTrue();
     }
 
     @Test

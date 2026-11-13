@@ -418,6 +418,9 @@ public class ChatServicesImpl implements IChatServices {
         if (conversation.getState() == ConversationState.CLOSED) {
             throw new BadRequestException("Conversation is closed", 10019);
         }
+        if (request.message() == null || request.message().isBlank()) {
+            throw new BadRequestException("Message is required");
+        }
 
         Message message = new Message();
         message.setConversation(conversation);

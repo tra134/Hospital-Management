@@ -230,6 +230,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     @Override
+    @Transactional
     public MedicalTest createMedicalTest(
             CreateMedicalTestRequest request,
             MedicalExaminationRecord examinationRecord,

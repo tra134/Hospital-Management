@@ -16,6 +16,7 @@ import com.Hospital.api.modules.inpatient.service.IHospitalAdmissionServices;
 import com.Hospital.api.modules.staff.service.INurseServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -46,6 +47,7 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
     }
 
     @Override
+    @Transactional
     public boolean updateRoomHospitalAdmission(
             String authorization,
             UpdateRoomHospitalAdmissionRequest request
@@ -176,6 +178,7 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
     }
 
     @Override
+    @Transactional
     public boolean confirmDischarge(String inpatientNurseAuthorization,
                                     UUID hospitalizationId) {
         HospitalAdmission hospitalAdmission = checkNursePermissionForHospitalAdmission(
@@ -196,8 +199,10 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
         hospitalAdmissionRepository.save(hospitalAdmission);
 
         Room room = hospitalAdmission.getRoom();
-        room.setBeingUsed(room.getBeingUsed() - 1);
-        roomServices.saveRoom(room);
+        if (room != null && room.getBeingUsed() != null && room.getBeingUsed() > 0) {
+            room.setBeingUsed(room.getBeingUsed() - 1);
+            roomServices.saveRoom(room);
+        }
 
         return true;
     }

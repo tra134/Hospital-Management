@@ -166,6 +166,8 @@ class RatingServiceTest {
         verify(doctorRepository).save(doctor);
         verify(ratingRepository).save(any(Rating.class));
         assertThat(booking.isRated()).isTrue();
+        assertThat(response.rating()).isEqualTo(5);
+        assertThat(response.review()).isEqualTo("Great doctor");
     }
 
     @Test

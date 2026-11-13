@@ -91,8 +91,6 @@ public class Booking {
         this.bookingCode = generateBookingCode(this.bookingId);
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
-        this.cancelled = false;
-        this.deleted = false;
     }
 
     @PreUpdate

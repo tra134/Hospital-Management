@@ -283,6 +283,13 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
         account.setNumberOfProfile(numberOfProfile + 1);
         accountServices.saveAccount(account);
 
+        // The previous owner loses this profile, so free its slot
+        Account previousAccount = patientProfile.getAccount();
+        if (previousAccount != null && previousAccount.getNumberOfProfile() > 0) {
+            previousAccount.setNumberOfProfile(previousAccount.getNumberOfProfile() - 1);
+            accountServices.saveAccount(previousAccount);
+        }
+
         patientProfile.setAccount(account);
         patientProfileRepository.save(patientProfile);
 

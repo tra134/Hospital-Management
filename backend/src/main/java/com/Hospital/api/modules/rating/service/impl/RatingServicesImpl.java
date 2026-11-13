@@ -70,6 +70,7 @@ public class RatingServicesImpl implements IRatingServices {
         booking.setRated(true);
         bookingRepository.save(booking);
         ratingRepository.save(rating);
+        booking.setRating(rating);
 
         return RatingResponse.from(booking);
     }

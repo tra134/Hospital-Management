@@ -180,4 +180,21 @@ class PatientProfileServiceTest {
         verify(otpServices, never()).verifyOTP(any(PatientProfile.class), any());
         assertThat(account.getNumberOfProfile()).isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("Moving a profile to another account frees the previous owner's slot")
+    void add_fromOtherAccount_freesOldSlot() {
+        Account newOwner = new Account();
+        newOwner.setUserId(UUID.randomUUID());
+        newOwner.setNumberOfProfile(0);
+        when(accountServices.findAccountByToken("t")).thenReturn(newOwner);
+        when(patientProfileRepository.findById(profile.getPatientProfileId())).thenReturn(Optional.of(profile));
+        when(otpServices.verifyOTP(profile, "123456")).thenReturn(true);
+
+        service.addPatientProfile("t", new AddPatientProfileRequest(profile.getPatientProfileId(), "123456"));
+
+        assertThat(newOwner.getNumberOfProfile()).isEqualTo(1);
+        assertThat(account.getNumberOfProfile()).isZero();
+        assertThat(profile.getAccount()).isSameAs(newOwner);
+    }
 }

@@ -71,6 +71,31 @@ class WalletServiceTest {
     }
 
     @Test
+    @DisplayName("A wrong PIN on an unlocked wallet increments the counter and saves the account")
+    void wrongPin_incrementsCounter() {
+        when(passwordEncoder.matches("000000", "hash")).thenReturn(false);
+
+        assertThat(service.checkWalletCode(account, "000000")).isFalse();
+
+        assertThat(account.getWalletPinCount()).isEqualTo(1);
+        assertThat(account.getWalletLocked()).isFalse();
+        verify(accountServices).saveAccount(account);
+    }
+
+    @Test
+    @DisplayName("Top-up with an invalid payment method creates no transaction")
+    void topUp_invalidPaymentMethod() {
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.topUpWallet(
+                "t", new TopUpWalletRequest("123456", 50000.0, PaymentMethod.WALLET), "o"))
+                .isInstanceOf(BadRequestException.class);
+        verify(transactionRepository, never()).save(any());
+        verify(paymentServices, never()).createTopUpWalletPaymentUrl(any(), any());
+    }
+
+    @Test
     @DisplayName("A correct PIN resets the failure counter")
     void correctPin_resetsCounter() {
         account.setWalletPinCount(2);
