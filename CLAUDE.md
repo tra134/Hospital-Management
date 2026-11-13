@@ -37,7 +37,9 @@ name Claude or any other AI.
 ## 3. Git
 
 - Commit or push only after the owner approves that specific commit or push.
-- Never force-push, rewrite history, reset, rebase, delete branches, or discard changes.
+- Never force-push, rewrite history, reset, rebase, or discard changes.
+- Delete a branch only when it is merged into `main` and `./mvnw test` passes on `main`, and only
+  after the owner approves that specific deletion. Use `git branch -d`, never `-D`.
 - Stage files by name. Never use `git add .` or `git add -A`.
 - Use `git mv` for moves so that file history is kept.
 - Keep commits small, one concern each. Never mix moves with logic changes.
@@ -48,6 +50,8 @@ name Claude or any other AI.
 
 - Make small improvements only, as defined in `plan.md` section A3. This applies to all code,
   whether uncommitted or already committed.
+- Keep code simple, as defined in `plan.md` section A3.1: no speculative code, no needless
+  wrappers, reuse existing helpers.
 - Do not implement important improvements. Record them in `work_on_improvement.md`, after approval,
   and continue.
 - Do not refactor nearby code, add features or dependencies, or change endpoints, JSON contracts or
