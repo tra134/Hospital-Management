@@ -1,6 +1,6 @@
 const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080/api';
 
-export interface ApiResponse<T> {
+interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
@@ -68,12 +68,6 @@ export const authApi = {
       body: JSON.stringify({ emailOrPhoneNumber, passwordOrOTP }),
     }),
 
-  loginWithOtp: (emailOrPhoneNumber: string, passwordOrOTP: string) =>
-    apiRequest<string>('/auth/login-otp', {
-      method: 'POST',
-      body: JSON.stringify({ emailOrPhoneNumber, passwordOrOTP }),
-    }),
-
   register: (phoneNumber: string, fullName: string, password: string, otp: string) =>
     apiRequest<string>('/auth/register', {
       method: 'POST',
@@ -86,23 +80,11 @@ export const authApi = {
       body: JSON.stringify({ emailOrPhoneNumber }),
     }),
 
-  sendOtp: (emailOrPhoneNumber: string) =>
-    apiRequest<boolean>('/auth/send-otp', {
-      method: 'POST',
-      body: JSON.stringify({ emailOrPhoneNumber }),
-    }),
-
   forgetPassword: (phoneNumber: string) =>
     apiRequest<boolean>('/auth/forget-password', {
       method: 'POST',
       body: JSON.stringify({ phoneNumber }),
     }),
-
-  checkToken: (token: string) =>
-    apiRequest<{ valid: boolean; role: string; fullName: string; phoneNumber: string }>(
-      '/auth/check-token',
-      { headers: { Authorization: `Bearer ${token}` } }
-    ),
 
   checkInfo: (token: string) =>
     apiRequest<{ role: string; fullName: string; nurseType?: string | null }>(
@@ -114,17 +96,5 @@ export const authApi = {
     apiRequest<boolean>('/auth/logout', {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` },
-    }),
-
-  changePassword: (
-    token: string,
-    oldPassword: string,
-    newPassword: string,
-    confirmNewPassword: string
-  ) =>
-    apiRequest<boolean>('/auth/change-password', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ oldPassword, newPassword, confirmNewPassword }),
     }),
 };

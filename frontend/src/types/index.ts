@@ -11,13 +11,6 @@ export interface User {
   balance?: number;
 }
 
-export interface AuthState {
-  user: User | null;
-  token: string | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-}
-
 export type RootStackParamList = {
   Home: undefined;
   Login: undefined;
