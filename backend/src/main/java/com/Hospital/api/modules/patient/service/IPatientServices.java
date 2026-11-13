@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.patient.service;
 
-import com.Hospital.api.modules.patient.dto.request.FindPatientCodeRequest;
 import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.patient.dto.response.FilteredPatientsResponse;
 import com.Hospital.api.modules.patient.dto.response.PatientResponse;

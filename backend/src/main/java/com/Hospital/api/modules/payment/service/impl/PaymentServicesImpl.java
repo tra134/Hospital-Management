@@ -165,8 +165,7 @@ public class PaymentServicesImpl implements IPaymentServices {
         return PaymentResponse.vnpay(VNPayConfig.vnp_PayUrl + "?" + queryUrl);
     }
 
-    @Override
-    public PaymentResponse momoCreatePaymentUrl(BigDecimal amountInput,
+    private PaymentResponse momoCreatePaymentUrl(BigDecimal amountInput,
                                                 UUID transactionId,
                                                 boolean mobile) throws IOException {
         String notifyUrl = callbackUrl + "/booking/callback/momo";

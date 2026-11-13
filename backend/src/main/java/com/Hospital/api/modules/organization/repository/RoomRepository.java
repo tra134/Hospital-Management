@@ -35,8 +35,6 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
     Optional<Room> findRoomByRoomIdAndDepartmentAndDeletedIsFalse(int roomId,
                                                                   Department department);
 
-    Page<Room> findPaginationByOrderByDeleted(Pageable pageable);
-
     Page<Room> findByDepartmentAndRoomTypeInAndDeletedIsFalseOrderByRoomName(
             Department department,
             List<RoomType> roomTypes,

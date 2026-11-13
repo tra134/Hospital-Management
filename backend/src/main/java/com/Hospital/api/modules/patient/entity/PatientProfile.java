@@ -18,7 +18,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Nationalized;
-import org.springframework.cglib.core.Local;
 
 import java.time.Instant;
 import java.time.LocalDate;

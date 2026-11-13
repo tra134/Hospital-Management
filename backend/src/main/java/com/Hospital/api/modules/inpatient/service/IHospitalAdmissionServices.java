@@ -26,8 +26,6 @@ public interface IHospitalAdmissionServices {
             String patientName
     );
 
-    HospitalAdmission findHospitalAdmissionById(UUID hospitalAdmissionId);
-
     HospitalAdmission checkNursePermissionForHospitalAdmission(
             String nurseAuthorization,
             UUID hospitalAdmissionId
@@ -37,8 +35,6 @@ public interface IHospitalAdmissionServices {
             Nurse nurse,
             UUID hospitalAdmissionId
     );
-
-    void saveHospitalAdmission(HospitalAdmission hospitalAdmission);
 
     boolean confirmDischarge(
             String inpatientNurseAuthorization,

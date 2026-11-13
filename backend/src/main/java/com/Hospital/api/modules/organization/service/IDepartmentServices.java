@@ -35,8 +35,6 @@ public interface IDepartmentServices {
             int limit
     );
 
-    List<Department> getAllDepartmentsDeleted();
-
     DepartmentResponse getDepartmentResponseById(int departmentId);
 
     Department getDepartmentById(int departmentId);

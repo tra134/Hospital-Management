@@ -51,10 +51,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import static com.Hospital.api.common.util.DateCommon.ZONE;
 
 import static com.Hospital.api.modules.schedule.constant.ScheduleSession.*;
 
@@ -63,7 +63,6 @@ import static com.Hospital.api.modules.schedule.constant.ScheduleSession.*;
 public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
 
     // TODO: move to a Clock bean so tests can control "today" and the zone lives in one place.
-    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Comparator<DoctorSchedule> TIME_TABLE_ORDER =
             Comparator.comparing(DoctorSchedule::getDate).thenComparing(DoctorSchedule::getScheduleSession);
 
@@ -392,8 +391,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         return new DoctorScheduleListsResponse(schedule, examinationSchedule, inpatientExaminationSchedule);
     }
 
-    @Override
-    public DoctorSchedule getDoctorScheduleById(UUID doctorScheduleId) {
+    private DoctorSchedule getDoctorScheduleById(UUID doctorScheduleId) {
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
                 .orElseThrow(() -> new BadRequestException("Doctor schedule not found"));
 

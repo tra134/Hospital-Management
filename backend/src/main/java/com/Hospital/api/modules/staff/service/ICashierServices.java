@@ -11,6 +11,4 @@ public interface ICashierServices {
     PaymentResponse createPayment(String token,
                                   CashierPaymentRequest request,
                                   String origin);
-
-    Cashier findCashierByToken(String token);
 }

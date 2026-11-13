@@ -210,11 +210,6 @@ public class DepartmentServicesImpl implements IDepartmentServices {
     }
 
     @Override
-    public List<Department> getAllDepartmentsDeleted() {
-        return departmentRepository.findAllByOrderByDepartmentNameDesc();
-    }
-
-    @Override
     public List<Department> getAllActiveDepartments() {
         return departmentRepository.findAllByDeletedIsFalseOrderByDepartmentNameAsc();
     }

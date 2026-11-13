@@ -33,7 +33,6 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,12 +46,12 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import static com.Hospital.api.common.util.DateCommon.ZONE;
 
 @Service
 public class StatisticsServicesImpl implements IStatisticsServices {
 
     // TODO: move to a Clock bean so tests can control "today" and the zone lives in one place.
-    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter LABEL_FORMAT = DateTimeFormatter.ofPattern("dd/MM");
 
     private final DepartmentRepository departmentRepository;

@@ -26,21 +26,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             Pageable pageable
     );
 
-    List<Transaction> findByPaymentMethodInAndStatusInAndPaymentTypeIn(
-            List<String> paymentMethods,
-            List<TransactionStatus> transactionStatus,
-            List<PaymentType> paymentTypes
-    );
-
-    @Query("SELECT t FROM Transaction t " +
-            "WHERE t.status IN :transactionStatus " +
-            "AND (t.paymentMethod IN :paymentMethods OR t.paymentMethod IS NULL) " +
-            "ORDER BY t.createdAt DESC")
-    Page<Transaction> findFilteredTransactionsHasCashMethod(
-            @Param("paymentMethods") List<String> paymentMethods,
-            @Param("transactionStatus") List<TransactionStatus> transactionStatus,
-            Pageable pageable);
-
     long countByPaymentMethod(String paymentMethod);
 
     List<Transaction> findByCreatedAtBetweenAndPaymentTypeInAndStatus(

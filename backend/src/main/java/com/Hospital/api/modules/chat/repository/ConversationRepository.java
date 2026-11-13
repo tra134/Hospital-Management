@@ -17,9 +17,6 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     Optional<Conversation> findByAccountAndState(Account account,
                                                  ConversationState state);
 
-    boolean existsByAccountAndState(Account account,
-                                    ConversationState state);
-
     List<Conversation> findBySupportAgentAndState(SupportAgent supportAgent,
                                                   ConversationState state);
 

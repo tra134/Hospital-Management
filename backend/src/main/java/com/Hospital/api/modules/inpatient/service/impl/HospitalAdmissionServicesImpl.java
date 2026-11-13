@@ -19,11 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
+import static com.Hospital.api.common.util.DateCommon.ZONE;
 
 @Service
 public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices {
@@ -31,8 +30,6 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
     private final INurseServices nurseServices;
     private final IDischargeServices dischargeServices;
     private final HospitalAdmissionRepository hospitalAdmissionRepository;
-
-    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     public HospitalAdmissionServicesImpl(
             IRoomServices roomServices,
@@ -136,8 +133,7 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
                 );
     }
 
-    @Override
-    public HospitalAdmission findHospitalAdmissionById(UUID hospitalAdmissionId) {
+    private HospitalAdmission findHospitalAdmissionById(UUID hospitalAdmissionId) {
         Optional<HospitalAdmission> hospitalAdmission = hospitalAdmissionRepository
                 .findByHospitalAdmissionIdAndDeletedIsFalse(hospitalAdmissionId);
         if (hospitalAdmission.isEmpty()) {
@@ -170,11 +166,6 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
             throw new BadRequestException("Hospital admission is discharged", 10063);
 
         return hospitalAdmission;
-    }
-
-    @Override
-    public void saveHospitalAdmission(HospitalAdmission hospitalAdmission) {
-        hospitalAdmissionRepository.save(hospitalAdmission);
     }
 
     @Override

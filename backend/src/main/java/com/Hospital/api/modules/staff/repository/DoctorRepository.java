@@ -20,8 +20,6 @@ import java.util.UUID;
 @Repository
 public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
 
-    List<Doctor> findByDepartmentIsNull();
-
     List<Doctor> findByDepartmentIsNullAndDeletedIsFalse();
 
     long countByDeletedFalse();
@@ -93,16 +91,4 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
     List<Doctor> findDoctorsByDepartmentAndDeletedIsFalse(Department department);
 
     Optional<Doctor> findByDepartmentAndHeadOfDepartmentIsTrue(Department department);
-
-    @Query(value = "SELECT d FROM Doctor d " +
-            "WHERE d.deleted IN :deleted " +
-            "AND d.department.departmentId IN :departmentIds " +
-            "AND d.fullName LIKE %:fullName%"
-    )
-    Page<Doctor> findDoctor(
-            @Param("fullName") String fullName,
-            @Param("deleted") List<Boolean> deleted,
-            @Param("departmentIds") List<Integer> departmentIds,
-            Pageable pageable
-    );
 }

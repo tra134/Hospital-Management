@@ -25,10 +25,6 @@ public interface HospitalAdmissionRepository extends JpaRepository<HospitalAdmis
 
     Optional<HospitalAdmission> findByHospitalAdmissionIdAndDeletedIsFalse(UUID hospitalAdmissionId);
 
-    List<HospitalAdmission> findByRoomAndStateAndPatientProfile_FullNameContaining(Room room,
-                                                                                   HospitalAdmissionState state,
-                                                                                   String patientProfileFullName);
-
     @Query("SELECT DISTINCT a.patientProfile.patient.patientId FROM HospitalAdmission a " +
             "WHERE a.deleted = false AND a.department.departmentId = :departmentId")
     List<UUID> findDistinctPatientIdsByDepartment(@Param("departmentId") int departmentId);

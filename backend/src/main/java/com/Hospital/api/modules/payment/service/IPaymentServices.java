@@ -19,10 +19,6 @@ public interface IPaymentServices {
     PaymentResponse vnPayCreatePaymentUrl(BigDecimal amount,
                                           UUID transactionId) throws UnsupportedEncodingException;
 
-    PaymentResponse momoCreatePaymentUrl(BigDecimal amount,
-                                         UUID transactionId,
-                                         boolean mobile) throws IOException;
-
     PaymentResponse createBookingPaymentUrl(Transaction transaction,
                                             BookingRequest request);
 

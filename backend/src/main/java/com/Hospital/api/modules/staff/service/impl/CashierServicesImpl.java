@@ -29,12 +29,11 @@ import com.Hospital.api.modules.payment.service.IPaymentServices;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
+import static com.Hospital.api.common.util.DateCommon.ZONE;
 
 @Service
 public class CashierServicesImpl implements ICashierServices {
@@ -43,8 +42,6 @@ public class CashierServicesImpl implements ICashierServices {
     private final IPaymentServices paymentServices;
     private final IAccountServices accountServices;
     private final InpatientServicesImpl inpatientServices;
-
-    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     public CashierServicesImpl(
             MedicalTestRepository medicalTestRepository,
@@ -215,8 +212,7 @@ public class CashierServicesImpl implements ICashierServices {
         }
     }
 
-    @Override
-    public Cashier findCashierByToken(String token) {
+    private Cashier findCashierByToken(String token) {
         Account account = accountServices.findAccountByToken(token);
         if (account.getStaff() == null)
             throw new NotFoundException("Cashier not found");

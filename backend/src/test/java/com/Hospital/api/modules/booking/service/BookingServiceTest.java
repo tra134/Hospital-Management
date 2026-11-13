@@ -9,7 +9,6 @@ import com.Hospital.api.modules.booking.dto.request.BookingRequest;
 import com.Hospital.api.modules.booking.dto.request.NurseCreateBookingRequest;
 import com.Hospital.api.modules.booking.dto.response.AccountBookingResponse;
 import com.Hospital.api.modules.patient.entity.Patient;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import com.Hospital.api.modules.booking.entity.Booking;

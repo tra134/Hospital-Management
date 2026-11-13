@@ -68,21 +68,10 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             ScheduleType scheduleType
     );
 
-    List<DoctorSchedule> findByRoomAndDateAndDeletedIsFalse(
-            Room room,
-            LocalDate date
-    );
-
     List<DoctorSchedule> findByMedicalService_Department_DepartmentIdAndDateAndDeletedIsFalse(
             int departmentId,
             LocalDate date
     );
-
-    List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalse(Doctor doctor,
-                                                              LocalDate date);
-
-    List<DoctorSchedule> findByDateBetween(LocalDate startDate,
-                                           LocalDate endDate);
 
     List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalseOrderByScheduleSessionAsc(Doctor doctor,
                                                                                        LocalDate date);

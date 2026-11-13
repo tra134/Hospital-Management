@@ -12,13 +12,13 @@ import com.Hospital.api.modules.inpatient.service.IHospitalizationDetailServices
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import static com.Hospital.api.common.util.DateCommon.ZONE;
 
 @Service
 public class HospitalizationDetailServicesImpl implements IHospitalizationDetailServices {
@@ -28,7 +28,6 @@ public class HospitalizationDetailServicesImpl implements IHospitalizationDetail
     // (hospital_admission_id, hospitalization_date) + handling the conflict on insert,
     // or a pessimistic lock on the repository query, if this service is ever scaled
     // horizontally.
-    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final HospitalizationDetailRepository hospitalizationDetailRepository;
     private final IDoctorServices doctorServices;

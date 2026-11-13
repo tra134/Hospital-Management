@@ -12,7 +12,6 @@ import com.Hospital.api.modules.inpatient.dto.response.InpatientPatientResponse;
 import com.Hospital.api.modules.inpatient.dto.response.TreatmentMedicineResponse;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.inpatient.entity.HospitalizationDetail;
-import com.Hospital.api.modules.inpatient.entity.TreatmentMedicine;
 import com.Hospital.api.modules.pharmacy.dto.request.AddMedicineRequest;
 import com.Hospital.api.modules.examination.dto.request.CreateMedicalTestRequest;
 import com.Hospital.api.common.dto.PaginationResponse;

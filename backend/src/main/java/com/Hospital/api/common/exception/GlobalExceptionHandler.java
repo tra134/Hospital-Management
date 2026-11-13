@@ -1,7 +1,6 @@
 package com.Hospital.api.common.exception;
 
 import com.Hospital.api.common.dto.GeneralResponse;
-import com.fasterxml.jackson.databind.JsonMappingException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

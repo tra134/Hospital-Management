@@ -1,6 +1,5 @@
 package com.Hospital.api.modules.staff.service.impl;
 
-import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
 import com.Hospital.api.modules.account.constant.Role;
@@ -111,8 +110,7 @@ public class StaffServicesImpl implements IStaffServices {
         );
     }
 
-    @Override
-    public void updateAvatar(UUID staffId, MultipartFile avatar) {
+    private void updateAvatar(UUID staffId, MultipartFile avatar) {
         if (avatar == null || avatar.isEmpty()) {
             return;
         }

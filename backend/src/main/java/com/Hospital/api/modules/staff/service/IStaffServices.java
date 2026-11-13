@@ -16,8 +16,6 @@ public interface IStaffServices {
     /** Creates the staff member and a login account; returns the generated credentials. */
     Map<String, Object> createStaff(CreateStaffRequest request);
 
-    void updateAvatar(UUID staffId, MultipartFile avatar);
-
     Staff updateStaff(UUID staffId, UpdateStaffRequest request);
 
     List<StaffResponse> getAllStaffs();

@@ -4,7 +4,6 @@ import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.organization.dto.request.CreateRoomRequest;
 import com.Hospital.api.modules.organization.dto.response.FilteredRoomsResponse;
 import com.Hospital.api.modules.organization.dto.response.RoomResponse;
-import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.GlobalExceptionHandler;
 import com.Hospital.api.modules.organization.service.IRoomServices;

@@ -3,8 +3,6 @@ package com.Hospital.api.modules.organization.repository;
 import com.Hospital.api.modules.organization.constant.ServiceType;
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.organization.entity.MedicalService;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,8 +12,6 @@ import java.util.List;
 
 @Repository
 public interface MedicalServiceRepository extends JpaRepository<MedicalService, Integer> {
-
-    Page<MedicalService> findPaginationByOrderByDeleted(Pageable pageable);
 
     List<MedicalService> getByServiceTypeAndDeletedIsFalse(ServiceType serviceType);
 
