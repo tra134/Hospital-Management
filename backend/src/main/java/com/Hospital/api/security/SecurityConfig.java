@@ -32,7 +32,9 @@ public class SecurityConfig {
             "/api/auth/send-otp",
             "/api/auth/forget-password",
             "/api/auth/forget-password/verify-change-password",
-            "/api/auth/otp-test"
+            "/api/auth/otp-test",
+            "/api/booking/callback/vnPay",
+            "/api/booking/callback/momo"
     };
     @Autowired
     private CustomUserDetailsService userDetailService;
