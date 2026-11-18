@@ -52,6 +52,17 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    @ExceptionHandler(StatusCodeException.class)
+    public ResponseEntity<GeneralResponse> handleStatusCode(StatusCodeException ex) {
+        log.warn("Status {}: {}", ex.getStatusCode(), ex.getMessage());
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .statusCode(ex.getStatusCode())
+                        .build());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<GeneralResponse> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
