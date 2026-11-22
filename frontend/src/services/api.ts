@@ -1,5 +1,6 @@
 import type {
   AssistantAnswer,
+  AssistantImage,
   AssistantMessage,
   AccountBooking,
   Department,
@@ -218,10 +219,22 @@ export const recordApi = {
     apiRequest<MedicalRecordDetail>(`/medical-records/${medicalRecordId}`),
 };
 
+/** Splits `data:<mime>;base64,<data>` into the shape expected by /assistant/ask. */
+export function splitDataUrl(dataUrl: string): AssistantImage | null {
+  const match = /^data:([^;,]+);base64,([\s\S]+)$/.exec(dataUrl);
+  return match ? { mimeType: match[1], data: match[2] } : null;
+}
+
 export const assistantApi = {
-  ask: (question: string, history: AssistantMessage[], medicalExaminationId?: string) =>
+  ask: (
+    question: string,
+    history: AssistantMessage[],
+    medicalExaminationId?: string,
+    image?: AssistantImage
+  ) =>
     apiRequest<AssistantAnswer>('/assistant/ask', {
       method: 'POST',
-      body: JSON.stringify({ question, history, medicalExaminationId }),
+      // JSON.stringify drops undefined keys, so `image` is omitted when absent.
+      body: JSON.stringify({ question, history, medicalExaminationId, image }),
     }),
 };

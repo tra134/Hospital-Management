@@ -5,6 +5,8 @@ import { render, fireEvent, screen, waitFor } from '@testing-library/react-nativ
 import { AssistantChatBox } from '../src/components/assistant/AssistantChatBox';
 import { assistantApi } from '../src/services/api';
 
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+
 jest.mock('../src/services/api', () => ({
   ...jest.requireActual('../src/services/api'),
   assistantApi: { ask: jest.fn() },

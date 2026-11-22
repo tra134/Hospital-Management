@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
 import { colors } from '../theme';
 import type { RootStackParamList } from '../types';
 import { linking } from './linking';
 import { Header } from '../components/layout/Header';
+import { AssistantBubble } from '../components/assistant/AssistantBubble';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { AssistantScreen } from '../screens/assistant/AssistantScreen';
@@ -42,6 +43,9 @@ const renderHeader = () => <Header />;
 
 export function RootNavigator() {
   const { isAuthenticated, isLoading } = useAuth();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const [routeName, setRouteName] = useState<string>();
+  const syncRouteName = () => setRouteName(navigationRef.getCurrentRoute()?.name);
 
   if (isLoading) {
     return (
@@ -60,39 +64,45 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer
+      ref={navigationRef}
+      onReady={syncRouteName}
+      onStateChange={syncRouteName}
       linking={linking}
       theme={theme}
       documentTitle={{ formatter: () => 'Hospital Management' }}
     >
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {isAuthenticated ? (
-          <>
-            <Stack.Screen name="Dashboard" component={DashboardScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="Assistant" component={AssistantScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="Account" component={AccountScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="PatientProfiles" component={PatientProfilesScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="PatientProfileForm" component={PatientProfileFormScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="AddProfile" component={AddProfileScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="MedicalRecords" component={MedicalRecordsScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="MedicalRecordDetail" component={MedicalRecordDetailScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="DepartmentList" component={DepartmentListScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="DoctorList" component={DoctorListScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="DoctorSchedule" component={DoctorScheduleScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="Payment" component={PaymentScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="PaymentResult" component={PaymentResultScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="BookingList" component={BookingListScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: true, header: renderHeader }} />
-          </>
-        ) : (
-          <>
-            <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: true, header: renderHeader }} />
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
-            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-          </>
-        )}
-      </Stack.Navigator>
+      <View style={{ flex: 1 }}>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          {isAuthenticated ? (
+            <>
+              <Stack.Screen name="Dashboard" component={DashboardScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="Assistant" component={AssistantScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="Account" component={AccountScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="PatientProfiles" component={PatientProfilesScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="PatientProfileForm" component={PatientProfileFormScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="AddProfile" component={AddProfileScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="MedicalRecords" component={MedicalRecordsScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="MedicalRecordDetail" component={MedicalRecordDetailScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="DepartmentList" component={DepartmentListScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="DoctorList" component={DoctorListScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="DoctorSchedule" component={DoctorScheduleScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="Payment" component={PaymentScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="PaymentResult" component={PaymentResultScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="BookingList" component={BookingListScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: true, header: renderHeader }} />
+            </>
+          ) : (
+            <>
+              <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="Login" component={LoginScreen} />
+              <Stack.Screen name="Register" component={RegisterScreen} />
+              <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+            </>
+          )}
+        </Stack.Navigator>
+        {isAuthenticated ? <AssistantBubble hidden={routeName === 'Assistant'} /> : null}
+      </View>
     </NavigationContainer>
   );
 }
