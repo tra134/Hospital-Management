@@ -47,6 +47,19 @@ export const DashboardScreen: React.FC = () => {
             <Text style={styles.note}>
               Các tính năng dành cho vai trò này sẽ được bổ sung trong các bản cập nhật tiếp theo.
             </Text>
+            {user.role === 'User' ? (
+              <>
+                <View style={styles.action}>
+                  <Button title="Đặt lịch khám" onPress={() => navigation.navigate('DepartmentList')} />
+                </View>
+                <View style={styles.action}>
+                  <Button title="Lịch hẹn của tôi" onPress={() => navigation.navigate('BookingList')} />
+                </View>
+                <View style={styles.action}>
+                  <Button title="Tài khoản" onPress={() => navigation.navigate('Account')} />
+                </View>
+              </>
+            ) : null}
             <View style={styles.action}>
               <Button title="Hỏi trợ lý" onPress={() => navigation.navigate('Assistant')} />
             </View>
