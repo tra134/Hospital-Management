@@ -5,38 +5,75 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { ApiError, authApi } from '../../services/api';
+import {
+  CHANGE_PASSWORD_RULE,
+  validateConfirmPassword,
+  validatePassword,
+  validateRequired,
+} from '../../utils/validation';
+
+type Field = 'oldPassword' | 'newPassword' | 'confirmPassword';
+type Values = Record<Field, string>;
+
+const validateAll = (v: Values): Partial<Record<Field, string>> => {
+  const result: Partial<Record<Field, string>> = {};
+  const oldError = validateRequired(v.oldPassword, 'Vui lòng nhập mật khẩu hiện tại');
+  const newError = validatePassword(v.newPassword, CHANGE_PASSWORD_RULE, 'Mật khẩu mới');
+  const confirmError = validateConfirmPassword(v.newPassword, v.confirmPassword);
+  if (oldError) result.oldPassword = oldError;
+  if (newError) result.newPassword = newError;
+  if (confirmError) result.confirmPassword = confirmError;
+  return result;
+};
 
 export const ChangePasswordScreen: React.FC = () => {
-  const [oldPassword, setOldPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [values, setValues] = useState<Values>({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Re-validates only touched fields, so untouched fields stay clean until blur/typing/submit.
+  const refresh = (next: Values, nextTouched: Partial<Record<Field, boolean>>) => {
+    const all = validateAll(next);
+    const shown: Partial<Record<Field, string>> = {};
+    (Object.keys(nextTouched) as Field[]).forEach((f) => {
+      if (nextTouched[f] && all[f]) shown[f] = all[f];
+    });
+    setFieldErrors(shown);
+  };
+
+  const change = (field: Field, value: string) => {
+    const next = { ...values, [field]: value };
+    const nextTouched = { ...touched, [field]: true };
+    setValues(next);
+    setTouched(nextTouched);
+    refresh(next, nextTouched);
+  };
+
+  const blur = (field: Field) => {
+    const nextTouched = { ...touched, [field]: true };
+    setTouched(nextTouched);
+    refresh(values, nextTouched);
+  };
+
   const submit = async () => {
     setDone('');
-    if (!oldPassword || !newPassword || !confirmPassword) {
-      setError('Vui lòng nhập đầy đủ thông tin');
-      return;
-    }
-    if (newPassword.length < 6 || newPassword.length > 32) {
-      setError('Mật khẩu mới phải từ 6 đến 32 ký tự');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setError('Mật khẩu nhập lại không khớp');
-      return;
-    }
+    const all = validateAll(values);
+    setTouched({ oldPassword: true, newPassword: true, confirmPassword: true });
+    setFieldErrors(all);
     setError('');
+    if (Object.keys(all).length > 0) return;
     setSubmitting(true);
     try {
+      const { oldPassword, newPassword, confirmPassword } = values;
       const response = await authApi.changePassword(oldPassword, newPassword, confirmPassword);
       if (response.success) {
         setDone('Đổi mật khẩu thành công');
-        setOldPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
+        setValues({ oldPassword: '', newPassword: '', confirmPassword: '' });
+        setTouched({});
+        setFieldErrors({});
       } else {
         setError(response.message);
       }
@@ -56,20 +93,26 @@ export const ChangePasswordScreen: React.FC = () => {
             <Input
               label="Mật khẩu hiện tại"
               isPassword
-              value={oldPassword}
-              onChangeText={setOldPassword}
+              value={values.oldPassword}
+              onChangeText={(v) => change('oldPassword', v)}
+              onEndEditing={() => blur('oldPassword')}
+              error={fieldErrors.oldPassword}
             />
             <Input
               label="Mật khẩu mới"
               isPassword
-              value={newPassword}
-              onChangeText={setNewPassword}
+              value={values.newPassword}
+              onChangeText={(v) => change('newPassword', v)}
+              onEndEditing={() => blur('newPassword')}
+              error={fieldErrors.newPassword}
             />
             <Input
               label="Nhập lại mật khẩu mới"
               isPassword
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
+              value={values.confirmPassword}
+              onChangeText={(v) => change('confirmPassword', v)}
+              onEndEditing={() => blur('confirmPassword')}
+              error={fieldErrors.confirmPassword}
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {done ? <Text style={styles.success}>{done}</Text> : null}

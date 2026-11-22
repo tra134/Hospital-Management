@@ -14,6 +14,7 @@ import { colors, spacing, typography } from '../../theme';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { authApi } from '../../services/api';
+import { validatePhone } from '../../utils/validation';
 import type { RootNavigation } from '../../types';
 
 export const ForgotPasswordScreen: React.FC = () => {
@@ -22,13 +23,13 @@ export const ForgotPasswordScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
 
   const handleSend = async () => {
     setError('');
-    if (!phone.trim()) {
-      setError('Vui lòng nhập số điện thoại');
-      return;
-    }
+    const invalid = validatePhone(phone.trim());
+    setPhoneError(invalid);
+    if (invalid) return;
     setLoading(true);
     try {
       const response = await authApi.forgetPassword(phone.trim());
@@ -65,7 +66,12 @@ export const ForgotPasswordScreen: React.FC = () => {
           <Input
             label="Số điện thoại"
             value={phone}
-            onChangeText={setPhone}
+            onChangeText={(v) => {
+              setPhone(v);
+              setPhoneError(validatePhone(v.trim()));
+            }}
+            onEndEditing={() => setPhoneError(validatePhone(phone.trim()))}
+            error={phoneError || undefined}
             keyboardType="phone-pad"
           />
           {sent ? (
