@@ -15,47 +15,91 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { authApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import {
+  REGISTER_PASSWORD_RULE,
+  validateConfirmPassword,
+  validateFullName,
+  validateOtp,
+  validatePassword,
+  validatePhone,
+} from '../../utils/validation';
 import type { RootNavigation } from '../../types';
 
-const PHONE_REGEX = /^0\d{9}$/;
+type Field = 'fullName' | 'phoneNumber' | 'otp' | 'password' | 'confirmPassword';
+type Values = Record<Field, string>;
+type Errors = Partial<Record<Field, string>>;
+
+const validateAll = (v: Values): Errors => {
+  const all: Errors = {
+    fullName: validateFullName(v.fullName),
+    phoneNumber: validatePhone(v.phoneNumber),
+    otp: validateOtp(v.otp),
+    password: validatePassword(v.password, REGISTER_PASSWORD_RULE),
+    confirmPassword: validateConfirmPassword(v.password, v.confirmPassword),
+  };
+  (Object.keys(all) as Field[]).forEach((f) => {
+    if (!all[f]) delete all[f];
+  });
+  return all;
+};
 
 export const RegisterScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigation>();
   const { signIn } = useAuth();
-  const [fullName, setFullName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [otp, setOtp] = useState('');
+  const [values, setValues] = useState<Values>({
+    fullName: '',
+    phoneNumber: '',
+    otp: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState('');
   const [info, setInfo] = useState('');
+  const { fullName, phoneNumber, password, otp } = values;
+
+  // Shows errors only for fields the user has typed in or left; others stay clean until submit.
+  const refresh = (next: Values, nextTouched: Partial<Record<Field, boolean>>) => {
+    const all = validateAll(next);
+    const shown: Errors = {};
+    (Object.keys(all) as Field[]).forEach((f) => {
+      if (nextTouched[f]) shown[f] = all[f];
+    });
+    setErrors(shown);
+  };
+
+  const change = (field: Field, value: string) => {
+    const next = { ...values, [field]: value };
+    const nextTouched = { ...touched, [field]: true };
+    setValues(next);
+    setTouched(nextTouched);
+    refresh(next, nextTouched);
+  };
+
+  const blur = (field: Field) => {
+    const nextTouched = { ...touched, [field]: true };
+    setTouched(nextTouched);
+    refresh(values, nextTouched);
+  };
 
   const validate = () => {
-    const newErrors: Record<string, string> = {};
-    if (!fullName.trim()) newErrors.fullName = 'Vui lòng nhập họ tên';
-    if (!phoneNumber.trim()) newErrors.phoneNumber = 'Vui lòng nhập số điện thoại';
-    else if (!PHONE_REGEX.test(phoneNumber))
-      newErrors.phoneNumber = 'Số điện thoại không hợp lệ (ví dụ: 0912345678)';
-    if (!password.trim()) newErrors.password = 'Vui lòng nhập mật khẩu';
-    else if (password.length < 8) newErrors.password = 'Mật khẩu phải có ít nhất 8 ký tự';
-    if (password !== confirmPassword) newErrors.confirmPassword = 'Mật khẩu nhập lại không khớp';
-    if (!otp.trim()) newErrors.otp = 'Vui lòng nhập mã xác thực';
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    const all = validateAll(values);
+    setTouched({ fullName: true, phoneNumber: true, otp: true, password: true, confirmPassword: true });
+    setErrors(all);
+    return Object.keys(all).length === 0;
   };
 
   const handleSendOtp = async () => {
     setFormError('');
     setInfo('');
-    if (!phoneNumber.trim() || !PHONE_REGEX.test(phoneNumber)) {
-      setErrors({ phoneNumber: 'Vui lòng nhập số điện thoại hợp lệ trước' });
-      return;
-    }
-    setErrors({});
+    const phoneError = validatePhone(phoneNumber);
+    setTouched((prev) => ({ ...prev, phoneNumber: true }));
+    setErrors((prev) => ({ ...prev, phoneNumber: phoneError || undefined }));
+    if (phoneError) return;
     setSendingOtp(true);
     try {
       // check-account-exist issues the OTP for a new number; send-otp only works for existing accounts.
@@ -110,18 +154,26 @@ export const RegisterScreen: React.FC = () => {
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.title}>Đăng ký</Text>
-          <Input label="Họ và tên" value={fullName} onChangeText={setFullName} error={errors.fullName} />
+          <Input
+            label="Họ và tên"
+            value={values.fullName}
+            onChangeText={(v) => change('fullName', v)}
+            onEndEditing={() => blur('fullName')}
+            error={errors.fullName}
+          />
           <Input
             label="Số điện thoại"
-            value={phoneNumber}
-            onChangeText={setPhoneNumber}
+            value={values.phoneNumber}
+            onChangeText={(v) => change('phoneNumber', v)}
+            onEndEditing={() => blur('phoneNumber')}
             error={errors.phoneNumber}
             keyboardType="phone-pad"
           />
           <Input
             label="Mã xác thực (OTP)"
-            value={otp}
-            onChangeText={setOtp}
+            value={values.otp}
+            onChangeText={(v) => change('otp', v)}
+            onEndEditing={() => blur('otp')}
             error={errors.otp}
             keyboardType="number-pad"
           />
@@ -134,15 +186,17 @@ export const RegisterScreen: React.FC = () => {
           <View style={styles.gap} />
           <Input
             label="Mật khẩu"
-            value={password}
-            onChangeText={setPassword}
+            value={values.password}
+            onChangeText={(v) => change('password', v)}
+            onEndEditing={() => blur('password')}
             error={errors.password}
             isPassword
           />
           <Input
             label="Nhập lại mật khẩu"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
+            value={values.confirmPassword}
+            onChangeText={(v) => change('confirmPassword', v)}
+            onEndEditing={() => blur('confirmPassword')}
             error={errors.confirmPassword}
             isPassword
           />

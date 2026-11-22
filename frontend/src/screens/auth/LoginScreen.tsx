@@ -15,7 +15,15 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { authApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { validateRequired } from '../../utils/validation';
 import type { RootNavigation } from '../../types';
+
+type Field = 'identifier' | 'password';
+
+const validators: Record<Field, (value: string) => string> = {
+  identifier: (v) => validateRequired(v, 'Vui lòng nhập số điện thoại hoặc email'),
+  password: (v) => validateRequired(v, 'Vui lòng nhập mật khẩu'),
+};
 
 export const LoginScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigation>();
@@ -23,13 +31,18 @@ export const LoginScreen: React.FC = () => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ identifier?: string; password?: string }>({});
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState('');
+
+  const checkField = (field: Field, value: string) =>
+    setErrors((prev) => ({ ...prev, [field]: validators[field](value) || undefined }));
 
   const validate = () => {
     const newErrors: typeof errors = {};
-    if (!identifier.trim()) newErrors.identifier = 'Vui lòng nhập số điện thoại hoặc email';
-    if (!password.trim()) newErrors.password = 'Vui lòng nhập mật khẩu';
+    const identifierError = validators.identifier(identifier);
+    const passwordError = validators.password(password);
+    if (identifierError) newErrors.identifier = identifierError;
+    if (passwordError) newErrors.password = passwordError;
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -71,7 +84,11 @@ export const LoginScreen: React.FC = () => {
           <Input
             label="Số điện thoại hoặc email"
             value={identifier}
-            onChangeText={setIdentifier}
+            onChangeText={(v) => {
+              setIdentifier(v);
+              checkField('identifier', v);
+            }}
+            onEndEditing={() => checkField('identifier', identifier)}
             error={errors.identifier}
             autoCapitalize="none"
             keyboardType="email-address"
@@ -79,7 +96,11 @@ export const LoginScreen: React.FC = () => {
           <Input
             label="Mật khẩu"
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(v) => {
+              setPassword(v);
+              checkField('password', v);
+            }}
+            onEndEditing={() => checkField('password', password)}
             error={errors.password}
             isPassword
           />

@@ -1,3 +1,26 @@
+import type {
+  AssistantAnswer,
+  AssistantImage,
+  AssistantMessage,
+  AccountBooking,
+  Department,
+  DoctorItem,
+  Paginated,
+  PaymentMethod,
+  PaymentResponse,
+  TransactionInfo,
+  WalletInfo,
+  District,
+  Gender,
+  MedicalRecordDetail,
+  MedicalRecordGroup,
+  Nation,
+  PatientProfile,
+  PatientProfileForm,
+  Province,
+  Ward,
+} from '../types';
+
 const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080/api';
 
 interface ApiResponse<T> {
@@ -96,5 +119,122 @@ export const authApi = {
     apiRequest<boolean>('/auth/logout', {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  changePassword: (oldPassword: string, newPassword: string, confirmNewPassword: string) =>
+    apiRequest<boolean>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ oldPassword, newPassword, confirmNewPassword }),
+    }),
+};
+
+const PROFILES = '/patients/patient-profiles';
+
+export const patientApi = {
+  list: () => apiRequest<PatientProfile[]>(PROFILES),
+
+  // The create response is an entity, so callers reload the list instead of reading it.
+  create: (form: PatientProfileForm) =>
+    apiRequest<unknown>(PROFILES, { method: 'POST', body: JSON.stringify(form) }),
+
+  update: (patientProfileId: string, form: PatientProfileForm) =>
+    apiRequest<unknown>(`${PROFILES}/${patientProfileId}`, {
+      method: 'PUT',
+      body: JSON.stringify(form),
+    }),
+
+  remove: (patientProfileId: string) =>
+    apiRequest<boolean>(`${PROFILES}/${patientProfileId}`, { method: 'DELETE' }),
+
+  findByInfo: (fullName: string, yearOfBirth: number, provinceId: number, gender: Gender) =>
+    apiRequest<PatientProfile[]>(`${PROFILES}/search-patient_code`, {
+      method: 'POST',
+      body: JSON.stringify({ fullName, yearOfBirth, provinceId, gender }),
+    }),
+
+  sendOtp: (patientProfileId: string, phoneNumber: string) =>
+    apiRequest<boolean>(`${PROFILES}/send-otp`, {
+      method: 'POST',
+      body: JSON.stringify({ patientProfileId, phoneNumber }),
+    }),
+
+  addProfile: (patientProfileId: string, otp: string) =>
+    apiRequest<PatientProfile>(`${PROFILES}/add-profile`, {
+      method: 'POST',
+      body: JSON.stringify({ patientProfileId, otp }),
+    }),
+};
+
+export const addressApi = {
+  provinces: () => apiRequest<Province[]>('/addresses/provinces'),
+  districts: (provinceId: number) =>
+    apiRequest<District[]>(`/addresses/districts?provinceId=${provinceId}`),
+  wards: (districtId: number) => apiRequest<Ward[]>(`/addresses/wards?districtId=${districtId}`),
+  nations: () => apiRequest<Nation[]>('/nations'),
+};
+
+export const bookingApi = {
+  departments: () => apiRequest<Department[]>('/departments'),
+
+  doctors: (departmentId: number, page = 1, limit = 10) =>
+    apiRequest<Paginated<DoctorItem>>(
+      `/doctors?departmentId=${departmentId}&page=${page}&limit=${limit}`
+    ),
+
+  create: (
+    patientProfileId: string,
+    timeSlotIds: string[],
+    paymentMethod: PaymentMethod,
+    pinCode?: string
+  ) =>
+    apiRequest<PaymentResponse>('/booking', {
+      method: 'POST',
+      body: JSON.stringify({ patientProfileId, timeSlotIds, paymentMethod, mobile: true, pinCode }),
+    }),
+
+  list: () => apiRequest<AccountBooking[]>('/booking'),
+};
+
+export const walletApi = {
+  info: () => apiRequest<WalletInfo>('/wallet/wallet-info'),
+};
+
+export const transactionApi = {
+  get: (transactionId: string) =>
+    apiRequest<TransactionInfo | null>(`/transactions/${transactionId}`),
+};
+
+/** VNPay puts our transaction id in vnp_OrderInfo as "Thanh toan don hang:<uuid>". */
+export function transactionIdFromVnPayUrl(paymentUrl: string): string | null {
+  const match = /[?&]vnp_OrderInfo=([^&]*)/.exec(paymentUrl);
+  if (!match) return null;
+  const info = decodeURIComponent(match[1].replace(/\+/g, ' '));
+  const id = info.split(':')[1];
+  return id ? id.trim() : null;
+}
+
+export const recordApi = {
+  list: () => apiRequest<MedicalRecordGroup[]>('/medical-records'),
+  detail: (medicalRecordId: string) =>
+    apiRequest<MedicalRecordDetail>(`/medical-records/${medicalRecordId}`),
+};
+
+/** Splits `data:<mime>;base64,<data>` into the shape expected by /assistant/ask. */
+export function splitDataUrl(dataUrl: string): AssistantImage | null {
+  const match = /^data:([^;,]+);base64,([\s\S]+)$/.exec(dataUrl);
+  return match ? { mimeType: match[1], data: match[2] } : null;
+}
+
+export const assistantApi = {
+  ask: (
+    question: string,
+    history: AssistantMessage[],
+    medicalExaminationId?: string,
+    image?: AssistantImage
+  ) =>
+    apiRequest<AssistantAnswer>('/assistant/ask', {
+      method: 'POST',
+      // JSON.stringify drops undefined keys, so `image` is omitted when absent.
+      body: JSON.stringify({ question, history, medicalExaminationId, image }),
     }),
 };

@@ -1,4 +1,4 @@
-import { colors, spacing, borderRadius, typography, shadows } from '../../frontend/src/theme';
+import { colors, spacing, borderRadius, typography, shadows } from '../../src/theme';
 
 describe('Theme', () => {
   describe('colors', () => {

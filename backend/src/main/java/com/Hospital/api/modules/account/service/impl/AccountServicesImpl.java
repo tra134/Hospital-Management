@@ -179,7 +179,7 @@ public class AccountServicesImpl implements IAccountServices {
             boolean result = graphServices.sendEmail(
                     emailOrPhone,
                     "Mã xác nhận đăng nhập",
-                    "Mã xác nhận đăng nhập The Duck Hospital của bạn là: " + otp
+                    "Mã xác nhận đăng nhập Hospital Management của bạn là: " + otp
             );
             if (!result) {
                 throw new BadRequestException("An error occurred while sending email");

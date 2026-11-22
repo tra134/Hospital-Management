@@ -1,5 +1,5 @@
 import React from 'react';
-import { colors, spacing, borderRadius, typography } from '../../frontend/src/theme';
+import { colors, spacing, borderRadius, typography } from '../../src/theme';
 
 // Simple component tests without rendering (to avoid React Native setup complexity)
 describe('Components', () => {
