@@ -47,6 +47,10 @@ public class AssistantServicesImpl implements IAssistantServices {
     private static final String OTHER_RULES = """
             Chỉ trả lời các câu hỏi về quy trình của bệnh viện.
             """;
+    private static final String IMAGE_RULES = """
+            Người hỏi có gửi kèm ảnh. Không nhắc lại tên, số điện thoại, địa chỉ, số giấy tờ, mã bệnh nhân hay bất kỳ \
+            thông tin định danh cá nhân nào nhìn thấy trong ảnh.
+            """;
 
     private final IAccountServices accountServices;
     private final IDepartmentServices departmentServices;
@@ -98,7 +102,8 @@ public class AssistantServicesImpl implements IAssistantServices {
         chunks.stream().map(Chunk::source).distinct().forEach(sources::add);
 
         String roleRules = isDoctor ? DOCTOR_RULES : isPatient ? PATIENT_RULES : OTHER_RULES;
-        String systemPrompt = COMMON_RULES + roleRules
+        AskAssistantRequest.ImageAttachment image = request.image();
+        String systemPrompt = COMMON_RULES + roleRules + (image == null ? "" : IMAGE_RULES)
                 + "\n## Kiến thức\n" + knowledge
                 + "\n## Dữ liệu cá nhân\n" + (personal.isEmpty() ? "(không có)\n" : personal);
 
@@ -106,7 +111,8 @@ public class AssistantServicesImpl implements IAssistantServices {
         if (request.history() != null) {
             request.history().forEach(m -> messages.add(new LlmClient.Message(m.role(), m.content())));
         }
-        messages.add(new LlmClient.Message("user", request.question()));
+        messages.add(new LlmClient.Message("user", request.question(),
+                image == null ? null : new LlmClient.Image(image.mimeType(), image.data())));
 
         return new AssistantAnswerResponse(llmClient.complete(systemPrompt, messages, knownNames), sources);
     }

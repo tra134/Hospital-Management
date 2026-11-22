@@ -223,4 +223,62 @@ class LlmClientTest {
         assertThrows(IllegalStateException.class, () -> client("openai", "", "k"));
         assertTrue(client("gemini", "", "k").isConfigured());
     }
+
+    private static final List<LlmClient.Message> IMAGE_MESSAGES = List.of(
+            new LlmClient.Message("user", "Xin chào"),
+            new LlmClient.Message("user", "Ảnh gì?", new LlmClient.Image("image/png", "aGVsbG8=")));
+
+    @Test
+    void geminiSendsImageAsInlineData(CapturedOutput output) {
+        server.expect(requestTo(GEMINI_URL))
+                .andExpect(request -> {
+                    String body = ((org.springframework.mock.http.client.MockClientHttpRequest) request).getBodyAsString();
+                    assertTrue(body.contains("\"inline_data\":{"), body);
+                    assertTrue(body.contains("\"mime_type\":\"image/png\""), body);
+                    assertTrue(body.contains("\"data\":\"aGVsbG8=\""), body);
+                    assertEquals(1, body.split("inline_data", -1).length - 1, "image only on current message");
+                })
+                .andRespond(withSuccess("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]}}]}",
+                        MediaType.APPLICATION_JSON));
+
+        assertEquals("ok", client("gemini", "", "k").complete("sys", IMAGE_MESSAGES, List.of()));
+        server.verify();
+        assertFalse(output.getAll().contains("aGVsbG8="));
+    }
+
+    @Test
+    void claudeSendsImageAsBase64Block() {
+        server.expect(requestTo("https://api.anthropic.com/v1/messages"))
+                .andExpect(request -> {
+                    String body = ((org.springframework.mock.http.client.MockClientHttpRequest) request).getBodyAsString();
+                    assertTrue(body.contains("\"type\":\"image\""), body);
+                    assertTrue(body.contains("\"source\":{"), body);
+                    assertTrue(body.contains("\"media_type\":\"image/png\""), body);
+                    assertTrue(body.contains("\"data\":\"aGVsbG8=\""), body);
+                    assertTrue(body.contains("\"content\":\"Xin chào\""), "history stays plain text: " + body);
+                })
+                .andRespond(withSuccess("{\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}",
+                        MediaType.APPLICATION_JSON));
+
+        assertEquals("ok", client("claude", "", "k").complete("sys", IMAGE_MESSAGES, List.of()));
+        server.verify();
+    }
+
+    @Test
+    void groqRejectsImageWith400WithoutCallingProvider() {
+        StatusCodeException e = assertThrows(StatusCodeException.class,
+                () -> client("groq", "", "k").complete("sys", IMAGE_MESSAGES, List.of()));
+
+        assertEquals(400, e.getStatusCode());
+        assertEquals("Nhà cung cấp hiện tại không hỗ trợ ảnh", e.getMessage());
+        server.verify();
+    }
+
+    @Test
+    void startupLogShowsProviderAndConfiguredButNoKey(CapturedOutput output) {
+        client("claude", "", "secret-key");
+
+        assertTrue(output.getOut().contains("Assistant LLM provider=claude model=claude-sonnet-5-5 configured=true"));
+        assertFalse(output.getAll().contains("secret-key"));
+    }
 }

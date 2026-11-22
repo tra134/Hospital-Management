@@ -91,4 +91,56 @@ class AssistantControllerTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.statusCode").value(500));
     }
+
+    private static String imageBody(String mimeType, String data) {
+        return "{\"question\":\"Hãy mô tả và giải thích ảnh này.\",\"image\":{\"mimeType\":\"" + mimeType
+                + "\",\"data\":\"" + data + "\"}}";
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "application/pdf | aGVsbG8= | Định dạng ảnh không được hỗ trợ (chỉ nhận PNG, JPEG, WEBP, GIF)",
+            "image/png | not*base64! | Dữ liệu ảnh không hợp lệ",
+            "image/png | ' ' | Dữ liệu ảnh không hợp lệ"
+    })
+    @DisplayName("Invalid image is rejected with 400 before the service is called")
+    void invalidImageIs400(String mimeType, String data, String message) throws Exception {
+        mockMvc.perform(post("/api/assistant/ask").header("Authorization", "Bearer t")
+                        .contentType(MediaType.APPLICATION_JSON).content(imageBody(mimeType, data)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(message));
+
+        verify(assistantServices, never()).ask(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("Image larger than 4 MB is rejected with 400")
+    void tooBigImageIs400() throws Exception {
+        String data = java.util.Base64.getEncoder().encodeToString(new byte[4 * 1024 * 1024 + 1]);
+
+        mockMvc.perform(post("/api/assistant/ask").header("Authorization", "Bearer t")
+                        .contentType(MediaType.APPLICATION_JSON).content(imageBody("image/jpeg", data)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Ảnh vượt quá 4 MB"));
+
+        verify(assistantServices, never()).ask(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("Valid image is passed through to the service")
+    void validImageIsPassedThrough() throws Exception {
+        String data = java.util.Base64.getEncoder().encodeToString(new byte[4 * 1024 * 1024]);
+        when(assistantServices.ask(anyString(), any())).thenReturn(
+                new com.Hospital.api.modules.assistant.dto.response.AssistantAnswerResponse("ok", java.util.List.of()));
+
+        mockMvc.perform(post("/api/assistant/ask").header("Authorization", "Bearer t")
+                        .contentType(MediaType.APPLICATION_JSON).content(imageBody("image/webp", data)))
+                .andExpect(status().isOk());
+
+        org.mockito.ArgumentCaptor<com.Hospital.api.modules.assistant.dto.request.AskAssistantRequest> captor =
+                org.mockito.ArgumentCaptor.forClass(com.Hospital.api.modules.assistant.dto.request.AskAssistantRequest.class);
+        verify(assistantServices).ask(anyString(), captor.capture());
+        org.junit.jupiter.api.Assertions.assertEquals("image/webp", captor.getValue().image().mimeType());
+        org.junit.jupiter.api.Assertions.assertEquals(data, captor.getValue().image().data());
+    }
 }

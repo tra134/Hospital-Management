@@ -112,7 +112,7 @@ class AssistantServicesImplTest {
                         "ho", "viêm họng", List.of(new PrescriptionItemResponse(null, "Paracetamol", 10, "2 viên/ngày", 0)),
                         null));
 
-        AssistantAnswerResponse response = service.ask(AUTH, new AskAssistantRequest("Tôi bị gì?", null, null));
+        AssistantAnswerResponse response = service.ask(AUTH, new AskAssistantRequest("Tôi bị gì?", null, null, null));
 
         String prompt = capturedPrompt();
         assertThat(prompt).contains("viêm họng", "Paracetamol", "faq#dat-lich");
@@ -138,7 +138,7 @@ class AssistantServicesImplTest {
                         List.of(new HistoryMedicalRecordRequest(UUID.randomUUID(), LocalDate.of(2026, 1, 2), "Nội")),
                         null));
 
-        service.ask(AUTH, new AskAssistantRequest("Tóm tắt ca này", examId, null));
+        service.ask(AUTH, new AskAssistantRequest("Tóm tắt ca này", examId, null, null));
 
         String prompt = capturedPrompt();
         assertThat(prompt).contains("sốt", "cúm", "2026-01-02");
@@ -152,7 +152,7 @@ class AssistantServicesImplTest {
     void nonDoctorWithExaminationId() {
         when(account.getStaff()).thenReturn(null);
 
-        assertThatThrownBy(() -> service.ask(AUTH, new AskAssistantRequest("q", UUID.randomUUID(), null)))
+        assertThatThrownBy(() -> service.ask(AUTH, new AskAssistantRequest("q", UUID.randomUUID(), null, null)))
                 .isInstanceOf(BadRequestException.class);
 
         verify(llmClient, never()).complete(any(), any(), any());
@@ -165,7 +165,7 @@ class AssistantServicesImplTest {
         Nurse nurse = mock(Nurse.class);
         when(account.getStaff()).thenReturn(nurse);
 
-        service.ask(AUTH, new AskAssistantRequest("Quy trình?", null, null));
+        service.ask(AUTH, new AskAssistantRequest("Quy trình?", null, null, null));
 
         verify(medicalExamServices, never()).patientGetMedicalRecords(any());
         verify(medicalExamServices, never()).doctorGetMedicalExamination(any(), any());
@@ -181,7 +181,7 @@ class AssistantServicesImplTest {
         var history = List.of(new AskAssistantRequest.HistoryMessage("user", "hỏi 1"),
                 new AskAssistantRequest.HistoryMessage("assistant", "đáp 1"));
 
-        AskAssistantRequest request = new AskAssistantRequest("hỏi 2", null, history);
+        AskAssistantRequest request = new AskAssistantRequest("hỏi 2", null, history, null);
         service.ask(AUTH, request);
 
         ArgumentCaptor<List<LlmClient.Message>> messages = ArgumentCaptor.forClass(List.class);
@@ -191,5 +191,24 @@ class AssistantServicesImplTest {
                 new LlmClient.Message("assistant", "đáp 1"),
                 new LlmClient.Message("user", "hỏi 2"));
         assertThat(request.history()).isEqualTo(history);
+    }
+
+    @Test
+    @DisplayName("Image is attached only to the current question and adds the no-identifier rule")
+    void imageGoesWithCurrentQuestion() {
+        stubKnowledge();
+        when(account.getStaff()).thenReturn(mock(Nurse.class));
+        var history = List.of(new AskAssistantRequest.HistoryMessage("user", "hỏi 1"));
+
+        service.ask(AUTH, new AskAssistantRequest("Ảnh này là gì?", null, history,
+                new AskAssistantRequest.ImageAttachment("image/png", "aGVsbG8=")));
+
+        ArgumentCaptor<List<LlmClient.Message>> messages = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
+        verify(llmClient).complete(prompt.capture(), messages.capture(), anyCollection());
+        assertThat(messages.getValue()).containsExactly(
+                new LlmClient.Message("user", "hỏi 1"),
+                new LlmClient.Message("user", "Ảnh này là gì?", new LlmClient.Image("image/png", "aGVsbG8=")));
+        assertThat(prompt.getValue()).contains("thông tin định danh cá nhân nào nhìn thấy trong ảnh");
     }
 }

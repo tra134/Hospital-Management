@@ -1,5 +1,6 @@
 package com.Hospital.api.integration.llm;
 
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +25,20 @@ import java.util.regex.Pattern;
 @Component
 @EnableConfigurationProperties(LlmProperties.class)
 public class LlmClient {
-    public record Message(String role, String content) {}
+    /** Only the current user message carries an image. */
+    public record Message(String role, String content, Image image) {
+        public Message(String role, String content) {
+            this(role, content, null);
+        }
+    }
+
+    /** Base64 image without the data-URL prefix. Images cannot be sanitized, so they are never logged. */
+    public record Image(String mimeType, String data) {
+        @Override
+        public String toString() {
+            return "Image[mimeType=" + mimeType + ", data=<" + (data == null ? 0 : data.length()) + " chars>]";
+        }
+    }
 
     private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
     private static final String CLAUDE_URL = "https://api.anthropic.com/v1/messages";
@@ -50,6 +64,7 @@ public class LlmClient {
         this.model = properties.model() == null || properties.model().isBlank()
                 ? defaultModel : properties.model().trim();
         this.restClient = builder.build();
+        log.info("Assistant LLM provider={} model={} configured={}", provider, model, isConfigured());
     }
 
     public boolean isConfigured() {
@@ -64,9 +79,13 @@ public class LlmClient {
         if (!isConfigured()) {
             throw new StatusCodeException("Trợ lý chưa được cấu hình", 503);
         }
+        // Image input is wired only for Gemini and Claude; the Groq default model is text-only.
+        if ("groq".equals(provider) && messages.stream().anyMatch(m -> m.image() != null)) {
+            throw new BadRequestException("Nhà cung cấp hiện tại không hỗ trợ ảnh");
+        }
         String safePrompt = PromptSanitizer.sanitize(systemPrompt, knownNames);
         List<Message> safeMessages = messages.stream()
-                .map(m -> new Message(m.role(), PromptSanitizer.sanitize(m.content(), knownNames)))
+                .map(m -> new Message(m.role(), PromptSanitizer.sanitize(m.content(), knownNames), m.image()))
                 .toList();
         String answer;
         try {
@@ -149,9 +168,14 @@ public class LlmClient {
     private String callGemini(String systemPrompt, List<Message> messages) {
         List<Map<String, Object>> contents = new ArrayList<>();
         for (Message m : messages) {
+            List<Map<String, Object>> parts = new ArrayList<>();
+            if (m.image() != null) {
+                parts.add(Map.of("inline_data", Map.of("mime_type", m.image().mimeType(), "data", m.image().data())));
+            }
+            parts.add(Map.of("text", m.content()));
             contents.add(Map.of(
                     "role", "assistant".equals(m.role()) ? "model" : "user",
-                    "parts", List.of(Map.of("text", m.content()))));
+                    "parts", parts));
         }
         Map<String, Object> body = Map.of(
                 "systemInstruction", Map.of("parts", List.of(Map.of("text", systemPrompt))),
@@ -168,7 +192,11 @@ public class LlmClient {
     private String callClaude(String systemPrompt, List<Message> messages) {
         List<Map<String, Object>> msgs = new ArrayList<>();
         for (Message m : messages) {
-            msgs.add(Map.of("role", m.role(), "content", m.content()));
+            Object content = m.image() == null ? m.content() : List.of(
+                    Map.of("type", "image", "source", Map.of("type", "base64",
+                            "media_type", m.image().mimeType(), "data", m.image().data())),
+                    Map.of("type", "text", "text", m.content()));
+            msgs.add(Map.of("role", m.role(), "content", content));
         }
         Map<String, Object> body = Map.of(
                 "model", model,
