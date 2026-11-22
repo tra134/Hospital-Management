@@ -48,8 +48,9 @@ public class AssistantServicesImpl implements IAssistantServices {
             Chỉ trả lời các câu hỏi về quy trình của bệnh viện.
             """;
     private static final String IMAGE_RULES = """
-            Người hỏi có gửi kèm ảnh. Không nhắc lại tên, số điện thoại, địa chỉ, số giấy tờ, mã bệnh nhân hay bất kỳ \
-            thông tin định danh cá nhân nào nhìn thấy trong ảnh.
+            Người hỏi có gửi kèm ảnh. Riêng với nội dung ảnh, quy tắc "nói bạn không biết" ở trên không áp dụng: \
+            hãy mô tả và giải thích chung những gì nhìn thấy, nhưng vẫn không chẩn đoán và nên khuyên đi khám khi cần. Không nhắc lại tên, \
+            số điện thoại, địa chỉ, số giấy tờ, mã bệnh nhân hay bất kỳ thông tin định danh cá nhân nào nhìn thấy trong ảnh.
             """;
 
     private final IAccountServices accountServices;

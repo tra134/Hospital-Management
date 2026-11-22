@@ -4,6 +4,9 @@ server:
     url: ${SERVER_CALLBACK_URL:http://localhost:8080}
 
 spring:
+  # spring-dotenv 4.0.0 does not run on Spring Boot 4.1, so load .env from the working directory here.
+  config:
+    import: optional:file:.env[.properties]
   mail:
     host: smtp.gmail.com
     port: 587
