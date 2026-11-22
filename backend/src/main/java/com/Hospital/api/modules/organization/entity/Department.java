@@ -3,6 +3,7 @@ package com.Hospital.api.modules.organization.entity;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.staff.entity.Nurse;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
@@ -46,21 +47,27 @@ public class Department {
     // --- Relationships ---
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "head_doctor_id")
+    @JsonIgnore
     private Doctor headDoctor;
 
     @OneToMany(mappedBy = "department")
+    @JsonIgnore
     private List<Doctor> doctors = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
+    @JsonIgnore
     private List<Nurse> nurses = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
+    @JsonIgnore
     private List<Room> rooms = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
+    @JsonIgnore
     private List<MedicalService> medicalServices = new ArrayList<>();
 
     @OneToMany(mappedBy = "department")
+    @JsonIgnore
     private List<HospitalAdmission> hospitalAdmissions = new ArrayList<>();
 
     @PrePersist
