@@ -14,6 +14,7 @@ export interface User {
 export type AssistantRole = 'user' | 'assistant';
 export interface AssistantMessage { role: AssistantRole; content: string; }
 export interface AssistantAnswer { answer: string; sources: string[]; }
+export interface AssistantImage { mimeType: string; data: string; }
 
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
 
@@ -102,12 +103,25 @@ export interface DoctorScheduleItem {
 export interface DoctorItem {
   doctorId: string;
   doctorName: string;
+  avatar: string | null;
   degree: string | null;
   departmentName: string;
   doctorSchedules: DoctorScheduleItem[];
   price: number;
   rating: number;
   totalRating: number;
+}
+
+/** Booking details shown before "Tiếp tục" and on the payment screen. */
+export interface BookingSummary {
+  departmentName: string;
+  doctorName: string;
+  date: string;
+  time: string;
+  roomName: string;
+  serviceName: string;
+  patientName: string;
+  price: number;
 }
 
 export interface Paginated<T> {
@@ -172,7 +186,12 @@ export type RootStackParamList = {
   DepartmentList: undefined;
   DoctorList: { departmentId: number; departmentName: string };
   DoctorSchedule: { doctor: DoctorItem };
-  Payment: { patientProfileId: string; timeSlotIds: string[]; total: number };
+  Payment: {
+    patientProfileId: string;
+    timeSlotIds: string[];
+    total: number;
+    summary?: BookingSummary;
+  };
   PaymentResult: { transactionId?: string };
   BookingList: undefined;
 };

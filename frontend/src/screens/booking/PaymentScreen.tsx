@@ -19,6 +19,7 @@ import {
   walletApi,
   transactionIdFromVnPayUrl,
 } from '../../services/api';
+import { BookingSummaryCard } from './DoctorScheduleScreen';
 import type { PaymentMethod, RootNavigation, RootStackParamList, WalletInfo } from '../../types';
 
 const formatMoney = (value: number) => `${value.toLocaleString('vi-VN')} đ`;
@@ -32,7 +33,7 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
 export const PaymentScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigation>();
   const route = useRoute<RouteProp<RootStackParamList, 'Payment'>>();
-  const { patientProfileId, timeSlotIds, total } = route.params;
+  const { patientProfileId, timeSlotIds, total, summary } = route.params;
   const [method, setMethod] = useState<PaymentMethod>('VNPAY');
   const [wallet, setWallet] = useState<WalletInfo | null>(null);
   const [walletLoading, setWalletLoading] = useState(true);
@@ -111,6 +112,8 @@ export const PaymentScreen: React.FC = () => {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.content}>
+          {summary ? <BookingSummaryCard summary={summary} style={styles.card} /> : null}
+
           <Card style={styles.card}>
             <Text style={styles.secondary}>Tổng tiền</Text>
             <Text style={styles.total}>{formatMoney(total)}</Text>
