@@ -9,6 +9,7 @@ import { linking } from './linking';
 import { Header } from '../components/layout/Header';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
+import { AssistantScreen } from '../screens/assistant/AssistantScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { ForgotPasswordScreen } from '../screens/auth/ForgotPasswordScreen';
@@ -54,6 +55,7 @@ export function RootNavigator() {
         {isAuthenticated ? (
           <>
             <Stack.Screen name="Dashboard" component={DashboardScreen} options={{ headerShown: true, header: renderHeader }} />
+            <Stack.Screen name="Assistant" component={AssistantScreen} options={{ headerShown: true, header: renderHeader }} />
             <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: true, header: renderHeader }} />
           </>
         ) : (

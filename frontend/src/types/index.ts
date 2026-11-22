@@ -11,12 +11,17 @@ export interface User {
   balance?: number;
 }
 
+export type AssistantRole = 'user' | 'assistant';
+export interface AssistantMessage { role: AssistantRole; content: string; }
+export interface AssistantAnswer { answer: string; sources: string[]; }
+
 export type RootStackParamList = {
   Home: undefined;
   Login: undefined;
   Register: undefined;
   Dashboard: undefined;
   ForgotPassword: undefined;
+  Assistant: { medicalExaminationId?: string } | undefined;
 };
 
 export type RootNavigation = NativeStackNavigationProp<RootStackParamList>;

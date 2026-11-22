@@ -3,6 +3,8 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { colors, spacing, typography } from '../../theme';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { useNavigation } from '@react-navigation/native';
+import type { RootNavigation } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
 const roleLabels: Record<string, string> = {
@@ -24,6 +26,7 @@ const nurseTypeLabels: Record<string, string> = {
 };
 
 export const DashboardScreen: React.FC = () => {
+  const navigation = useNavigation<RootNavigation>();
   const { user, signOut } = useAuth();
   if (!user) return null;
 
@@ -44,6 +47,9 @@ export const DashboardScreen: React.FC = () => {
             <Text style={styles.note}>
               Các tính năng dành cho vai trò này sẽ được bổ sung trong các bản cập nhật tiếp theo.
             </Text>
+            <View style={styles.action}>
+              <Button title="Hỏi trợ lý" onPress={() => navigation.navigate('Assistant')} />
+            </View>
             <View style={styles.action}>
               <Button title="Đăng xuất" variant="outline" onPress={() => signOut()} />
             </View>

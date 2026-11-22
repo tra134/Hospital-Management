@@ -1,3 +1,5 @@
+import type { AssistantAnswer, AssistantMessage } from '../types';
+
 const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080/api';
 
 interface ApiResponse<T> {
@@ -96,5 +98,13 @@ export const authApi = {
     apiRequest<boolean>('/auth/logout', {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` },
+    }),
+};
+
+export const assistantApi = {
+  ask: (question: string, history: AssistantMessage[], medicalExaminationId?: string) =>
+    apiRequest<AssistantAnswer>('/assistant/ask', {
+      method: 'POST',
+      body: JSON.stringify({ question, history, medicalExaminationId }),
     }),
 };

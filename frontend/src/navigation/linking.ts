@@ -10,6 +10,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Register: 'register',
       ForgotPassword: 'forgot-password',
       Dashboard: 'dashboard',
+      Assistant: 'assistant',
     },
   },
 };
