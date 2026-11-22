@@ -59,3 +59,9 @@ ms:
 
 cloudinary:
   url: cloudinary://dummy:dummy@dummy
+
+assistant:
+  llm:
+    provider: ${ASSISTANT_LLM_PROVIDER:gemini}
+    model: ${ASSISTANT_LLM_MODEL:}
+    api-key: ${ASSISTANT_LLM_API_KEY:}
