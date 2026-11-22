@@ -58,6 +58,9 @@ name Claude or any other AI.
   the database schema.
 - Do not implement the target designs in `plan.md` section 7.
 - Follow the file structure in `plan.md` section A5. Ask before adding a top-level folder or module.
+- Exception approved by the owner on 2026-11-17: Phase R in `plan.md` (RAG assistant) may add
+  the `assistant` module, `integration/llm/`, the `POST /api/assistant/ask` endpoint and the
+  frontend assistant screen. It adds no dependency and no database schema change.
 
 ## 5. Secrets and data
 
