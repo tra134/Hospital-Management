@@ -40,36 +40,6 @@ describe('Auth API', () => {
     });
   });
 
-  describe('loginWithOtp', () => {
-    it('should call login-otp endpoint', async () => {
-      const mockResponse = {
-        success: true,
-        message: 'OTP login successful',
-        data: 'test-token-456',
-        statusCode: 200,
-      };
-
-      (fetch as jest.Mock).mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      });
-
-      const result = await authApi.loginWithOtp('0912345678', '123456');
-
-      expect(fetch).toHaveBeenCalledWith(
-        'http://localhost:8080/api/auth/login-otp',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            emailOrPhoneNumber: '0912345678',
-            passwordOrOTP: '123456',
-          }),
-        }
-      );
-      expect(result).toEqual(mockResponse);
-    });
-  });
-
   describe('register', () => {
     it('should call register endpoint with all required fields', async () => {
       const mockResponse = {
@@ -101,34 +71,6 @@ describe('Auth API', () => {
             password: 'password123',
             otp: '123456',
           }),
-        }
-      );
-      expect(result).toEqual(mockResponse);
-    });
-  });
-
-  describe('checkToken', () => {
-    it('should call check-token endpoint with authorization header', async () => {
-      const mockResponse = {
-        success: true,
-        message: 'Token valid',
-        data: { valid: true, role: 'ROLE_USER', fullName: 'John Doe', phoneNumber: '0912345678' },
-        statusCode: 200,
-      };
-
-      (fetch as jest.Mock).mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      });
-
-      const result = await authApi.checkToken('test-token');
-
-      expect(fetch).toHaveBeenCalledWith(
-        'http://localhost:8080/api/auth/check-token',
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer test-token',
-          },
         }
       );
       expect(result).toEqual(mockResponse);

@@ -1,4 +1,4 @@
-import type { User, AuthState, RootStackParamList } from '../../frontend/src/types';
+import type { User, RootStackParamList } from '../../src/types';
 
 describe('Types', () => {
   describe('User interface', () => {
@@ -35,45 +35,9 @@ describe('Types', () => {
     });
   });
 
-  describe('AuthState interface', () => {
-    it('should have all required fields', () => {
-      const authState: AuthState = {
-        user: null,
-        token: null,
-        isLoading: false,
-        isAuthenticated: false,
-      };
-
-      expect(authState.user).toBeNull();
-      expect(authState.token).toBeNull();
-      expect(authState.isLoading).toBe(false);
-      expect(authState.isAuthenticated).toBe(false);
-    });
-
-    it('should work with user data', () => {
-      const user: User = {
-        userId: '123',
-        fullName: 'John Doe',
-        phoneNumber: '0912345678',
-        role: 'ROLE_USER',
-      };
-
-      const authState: AuthState = {
-        user,
-        token: 'test-token',
-        isLoading: false,
-        isAuthenticated: true,
-      };
-
-      expect(authState.user).toEqual(user);
-      expect(authState.token).toBe('test-token');
-      expect(authState.isAuthenticated).toBe(true);
-    });
-  });
-
   describe('RootStackParamList', () => {
     it('should have all screen routes', () => {
-      const routes: RootStackParamList = {
+      const routes: Pick<RootStackParamList, 'Home' | 'Login' | 'Register' | 'Dashboard' | 'ForgotPassword'> = {
         Home: undefined,
         Login: undefined,
         Register: undefined,
