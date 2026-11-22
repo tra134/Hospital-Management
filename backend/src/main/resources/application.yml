@@ -65,3 +65,7 @@ assistant:
     provider: ${ASSISTANT_LLM_PROVIDER:gemini}
     model: ${ASSISTANT_LLM_MODEL:}
     api-key: ${ASSISTANT_LLM_API_KEY:}
+
+app:
+  mobile:
+    scheme: ${APP_MOBILE_SCHEME:hospitalmanagement://app}
