@@ -169,6 +169,53 @@ export interface AccountBooking {
   bookings: BookingItem[];
 }
 
+export interface DataPoint { label: string; value: number; }
+export interface PieChartItem { id: number; value: number; label: string; }
+
+export interface DepartmentStatistics {
+  departmentId: number;
+  departmentName: string;
+  headDoctorId: string | null;
+  headDoctorName: string | null;
+  totalBookings: number;
+}
+
+/** GET /admin/statistics */
+export interface TotalStatistics {
+  topDepartments: DepartmentStatistics[];
+  totalPatients: number;
+  totalDepartments: number;
+  paymentMethodStatistics: PieChartItem[];
+}
+
+export interface DoctorStatistics {
+  doctorId: string;
+  doctorName: string;
+  avatar: string | null;
+  degree: string | null;
+  headDoctor: boolean;
+  rating: number;
+  totalRatings: number;
+  totalBookings: number;
+}
+
+/** GET /admin/statistics/{departmentId} */
+export interface DepartmentTotalStatistics {
+  topDoctors: DoctorStatistics[];
+  totalPatients: number;
+  totalDoctors: number;
+  totalNurses: number;
+}
+
+/** Revenue amounts are in thousands of VND. */
+export interface RevenuePoint { label: string; total: number; booking: number; test: number; }
+export interface DepartmentRevenuePoint {
+  label: string;
+  total: number;
+  examination: number;
+  admission: number;
+}
+
 export type RootStackParamList = {
   Home: undefined;
   Login: undefined;
@@ -194,6 +241,7 @@ export type RootStackParamList = {
   };
   PaymentResult: { transactionId?: string };
   BookingList: undefined;
+  AdminStatistics: undefined;
 };
 
 export type RootNavigation = NativeStackNavigationProp<RootStackParamList>;

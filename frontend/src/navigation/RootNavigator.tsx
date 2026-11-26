@@ -27,6 +27,7 @@ import { DoctorScheduleScreen } from '../screens/booking/DoctorScheduleScreen';
 import { PaymentScreen } from '../screens/booking/PaymentScreen';
 import { PaymentResultScreen } from '../screens/booking/PaymentResultScreen';
 import { BookingListScreen } from '../screens/booking/BookingListScreen';
+import { AdminStatisticsScreen } from '../screens/admin/AdminStatisticsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -90,6 +91,7 @@ export function RootNavigator() {
               <Stack.Screen name="Payment" component={PaymentScreen} options={{ headerShown: true, header: renderHeader }} />
               <Stack.Screen name="PaymentResult" component={PaymentResultScreen} options={{ headerShown: true, header: renderHeader }} />
               <Stack.Screen name="BookingList" component={BookingListScreen} options={{ headerShown: true, header: renderHeader }} />
+              <Stack.Screen name="AdminStatistics" component={AdminStatisticsScreen} options={{ headerShown: true, header: renderHeader }} />
               <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: true, header: renderHeader }} />
             </>
           ) : (

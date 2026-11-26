@@ -23,7 +23,8 @@ type TileRoute =
   | 'PatientProfiles'
   | 'MedicalRecords'
   | 'Account'
-  | 'Assistant';
+  | 'Assistant'
+  | 'AdminStatistics';
 
 const MAX_WIDTH = 1100;
 const PADDING = spacing.lg;
@@ -63,6 +64,11 @@ const commonTiles: { title: string; description: string; icon: IconName; route: 
   { title: 'Hỏi trợ lý', description: 'Giải đáp nhanh các thắc mắc về sức khỏe', icon: 'chatbubbles-outline', route: 'Assistant' },
 ];
 
+// Tiles shown only to admins.
+const adminTiles: { title: string; description: string; icon: IconName; route: TileRoute }[] = [
+  { title: 'Thống kê', description: 'Doanh thu, lượt đặt khám và theo từng khoa', icon: 'bar-chart-outline', route: 'AdminStatistics' },
+];
+
 const healthTips = [
   {
     title: 'Ăn uống cân bằng mỗi ngày',
@@ -97,7 +103,8 @@ export const DashboardScreen: React.FC = () => {
   if (!user) return null;
 
   const isNurse = user.role === 'Nurse' || user.role === 'HeadNurse';
-  const tiles = user.role === 'User' ? [...patientTiles, ...commonTiles] : commonTiles;
+  const roleTiles = user.role === 'User' ? patientTiles : user.role === 'Admin' ? adminTiles : [];
+  const tiles = [...roleTiles, ...commonTiles];
 
   const columns = width >= 1000 ? 3 : width >= 600 ? 2 : 1;
   const tipColumns = width >= 1000 ? 4 : width >= 600 ? 2 : 1;

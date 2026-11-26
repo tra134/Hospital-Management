@@ -3,7 +3,12 @@ import type {
   AssistantImage,
   AssistantMessage,
   AccountBooking,
+  DataPoint,
   Department,
+  DepartmentRevenuePoint,
+  DepartmentTotalStatistics,
+  RevenuePoint,
+  TotalStatistics,
   DoctorItem,
   Paginated,
   PaymentMethod,
@@ -217,6 +222,31 @@ export const recordApi = {
   list: () => apiRequest<MedicalRecordGroup[]>('/medical-records'),
   detail: (medicalRecordId: string) =>
     apiRequest<MedicalRecordDetail>(`/medical-records/${medicalRecordId}`),
+};
+
+const STATISTICS = '/admin/statistics';
+
+/** startDate and endDate are yyyy-MM-dd. */
+export const statisticsApi = {
+  total: () => apiRequest<TotalStatistics>(STATISTICS),
+  byDepartment: (departmentId: number) =>
+    apiRequest<DepartmentTotalStatistics>(`${STATISTICS}/${departmentId}`),
+  revenue: (startDate: string, endDate: string) =>
+    apiRequest<{ dataPoints: RevenuePoint[] }>(
+      `${STATISTICS}/revenue?startDate=${startDate}&endDate=${endDate}`
+    ),
+  revenueByDepartment: (departmentId: number, startDate: string, endDate: string) =>
+    apiRequest<{ dataPoints: DepartmentRevenuePoint[] }>(
+      `${STATISTICS}/revenue/${departmentId}?startDate=${startDate}&endDate=${endDate}`
+    ),
+  booking: (startDate: string, endDate: string) =>
+    apiRequest<{ dataPoints: DataPoint[] }>(
+      `${STATISTICS}/booking?startDate=${startDate}&endDate=${endDate}`
+    ),
+  bookingByDepartment: (departmentId: number, startDate: string, endDate: string) =>
+    apiRequest<{ dataPoints: DataPoint[] }>(
+      `${STATISTICS}/booking/${departmentId}?startDate=${startDate}&endDate=${endDate}`
+    ),
 };
 
 /** Splits `data:<mime>;base64,<data>` into the shape expected by /assistant/ask. */
