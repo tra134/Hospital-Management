@@ -157,13 +157,13 @@ class StatisticsServiceTest {
     }
 
     @Test
-    @DisplayName("Cash payments are counted as transactions with no payment method")
+    @DisplayName("Cash payments are counted by the CASH payment method the app stores")
     void paymentMethodCounts() {
         when(bookingRepository.findTop5DepartmentsWithBookingsCount(any())).thenReturn(Collections.emptyList());
         when(patientRepository.count()).thenReturn(10L);
         when(departmentRepository.count()).thenReturn(2L);
         when(transactionRepository.countByPaymentMethod("VNPAY")).thenReturn(1L);
-        when(transactionRepository.countByPaymentMethod(null)).thenReturn(2L);
+        when(transactionRepository.countByPaymentMethod("CASH")).thenReturn(2L);
         when(transactionRepository.countByPaymentMethod("MOMO")).thenReturn(3L);
         when(transactionRepository.countByPaymentMethod("WALLET")).thenReturn(4L);
 

@@ -255,9 +255,7 @@ public class StatisticsServicesImpl implements IStatisticsServices {
     }
 
     private PieChartItemResponse getPaymentMethodCount(int id, String paymentMethod) {
-        // Cash payments are stored with no payment method.
-        String storedMethod = Objects.equals(paymentMethod, "CASH") ? null : paymentMethod;
-        long count = transactionRepository.countByPaymentMethod(storedMethod);
+        long count = transactionRepository.countByPaymentMethod(paymentMethod);
 
         String label;
         if (Objects.equals(paymentMethod, "MOMO")) {
