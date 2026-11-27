@@ -55,4 +55,32 @@ class KnowledgeRetrieverTest {
     void nonsenseReturnsEmpty() {
         assertTrue(retriever.search("qqqxxxwww", null, 5).isEmpty());
     }
+
+    @Test
+    @DisplayName("Filler words in a symptom question do not pull in unrelated chunks")
+    void fillerWordsAreIgnored() {
+        List<Chunk> results = retriever.search(
+                "tôi bị đau chân do chơi thể thao, giờ nên đi khám như thế nào", null, 5);
+
+        assertFalse(results.isEmpty());
+        assertTrue(results.get(0).source().startsWith("goi-y-khoa#Đau chân"));
+        assertTrue(results.stream().noneMatch(chunk -> chunk.source().contains("Nhắc uống thuốc")));
+        assertTrue(results.stream().noneMatch(chunk -> chunk.source().contains("Thanh toán thất bại")));
+    }
+
+    @Test
+    @DisplayName("A query made only of filler words returns nothing")
+    void stopwordOnlyQueryReturnsEmpty() {
+        assertTrue(retriever.search("tôi bị như thế nào", null, 5).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Chunks scoring far below the best match are dropped")
+    void weakMatchesAreDropped() {
+        Chunk strong = new Chunk("departments#Khoa", "Khoa zzyzx nằm ở tầng ba");
+
+        List<Chunk> results = retriever.search("zzyzx khám", List.of(strong), 5);
+
+        assertEquals(List.of(strong), results);
+    }
 }

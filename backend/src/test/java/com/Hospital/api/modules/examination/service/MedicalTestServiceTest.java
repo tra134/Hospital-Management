@@ -2,6 +2,8 @@ package com.Hospital.api.modules.examination.service;
 
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
+import com.Hospital.api.modules.account.entity.Account;
+import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.examination.constant.MedicalTestState;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
@@ -11,6 +13,7 @@ import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.organization.repository.RoomRepository;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
@@ -37,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +63,8 @@ class MedicalTestServiceTest {
     private IRoomServices roomServices;
     @Mock
     private RoomRepository roomRepository;
+    @Mock
+    private IAccountServices accountServices;
 
     @InjectMocks
     private MedicalTestServicesImpl service;
@@ -199,11 +205,65 @@ class MedicalTestServiceTest {
         record.setMedicalTest(List.of(kept, deleted));
         Patient patient = new Patient();
         patient.setMedicalExaminationRecords(List.of(record));
+        Account owner = account();
+        patient.setPatientProfiles(List.of(profile(owner, false)));
+        when(accountServices.findAccountByToken("t")).thenReturn(owner);
         when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
 
-        var results = service.patientGetMedicalTestResults("P1", day, day, "ASC", -1);
+        var results = service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1);
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).testResult()).isEqualTo("kept");
+    }
+
+    @Test
+    @DisplayName("The owner of a patient profile can read that patient's test results")
+    void patientResults_owner() {
+        LocalDate day = LocalDate.of(2026, 1, 10);
+        MedicalTest test = new MedicalTest();
+        test.setDate(day);
+        test.setTestResult("mine");
+        MedicalExaminationRecord record = new MedicalExaminationRecord();
+        record.setMedicalTest(List.of(test));
+        Patient patient = new Patient();
+        patient.setMedicalExaminationRecords(List.of(record));
+        Account owner = account();
+        patient.setPatientProfiles(List.of(profile(account(), false), profile(owner, false)));
+        when(accountServices.findAccountByToken("t")).thenReturn(owner);
+        when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
+
+        var results = service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1);
+
+        assertThat(results).extracting(r -> r.testResult()).containsExactly("mine");
+    }
+
+    @Test
+    @DisplayName("Another account cannot read a patient's test results")
+    void patientResults_notOwner() {
+        LocalDate day = LocalDate.of(2026, 1, 10);
+        Patient patient = spy(new Patient());
+        Account owner = account();
+        // The caller's only link is a deleted profile, which must not count.
+        Account caller = account();
+        patient.setPatientProfiles(List.of(profile(owner, false), profile(caller, true)));
+        when(accountServices.findAccountByToken("t")).thenReturn(caller);
+        when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
+
+        assertThatThrownBy(() -> service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1))
+                .isInstanceOf(BadRequestException.class);
+        verify(patient, never()).getMedicalExaminationRecords();
+    }
+
+    private Account account() {
+        Account account = new Account();
+        account.setUserId(UUID.randomUUID());
+        return account;
+    }
+
+    private PatientProfile profile(Account account, boolean deleted) {
+        PatientProfile profile = new PatientProfile();
+        profile.setAccount(account);
+        profile.setDeleted(deleted);
+        return profile;
     }
 }

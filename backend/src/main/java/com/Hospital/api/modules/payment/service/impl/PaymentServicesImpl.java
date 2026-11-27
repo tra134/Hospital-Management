@@ -38,6 +38,7 @@ import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.inpatient.dto.response.HospitalAdmissionResponse;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.StatusCodeException;
+import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -48,6 +49,7 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
+import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -56,6 +58,7 @@ import java.util.*;
 
 import static com.Hospital.api.modules.payment.constant.PaymentMethod.*;
 
+@Slf4j
 @Service
 public class PaymentServicesImpl implements IPaymentServices {
     // Value from application.properties
@@ -318,7 +321,7 @@ public class PaymentServicesImpl implements IPaymentServices {
         String vnp_SecureHash = vnpParams.get("vnp_SecureHash");
 
         // A forged callback must not change any transaction
-        if (!secureHash.equals(vnp_SecureHash)) {
+        if (!signatureMatches(secureHash, vnp_SecureHash)) {
             return frontendUrl + "/payment-failed";
         }
 
@@ -372,7 +375,6 @@ public class PaymentServicesImpl implements IPaymentServices {
         String resultCode = params.get("resultCode");
         String transId = params.get("transId");
         String signatureFromMomo = params.get("signature");
-        UUID transactionId = UUID.fromString(orderId.split(":")[1]);
 
         String signatureRaw = "accessKey=" + accessKey + "&amount=" + amount + "&extraData=" + extraData
                 + "&message=" + message + "&orderId=" + orderId + "&orderInfo=" + orderInfo + "&orderType=" + orderType
@@ -386,29 +388,52 @@ public class PaymentServicesImpl implements IPaymentServices {
         }
 
         // A forged callback must not change any transaction
-        if (!signature.equals(signatureFromMomo)) {
+        if (!signatureMatches(signature, signatureFromMomo)) {
             return false;
         }
 
-        if (!resultCode.equals("0")) {
-            updateTransactionAndBooking(
-                    transactionId,
-                    null,
-                    null,
-                    TransactionStatus.FAILED
-            );
-
+        // Returns true when the notification is valid and handled, even if the payment failed,
+        // so that MoMo gets 204 and does not retry it
+        String[] orderParts = orderId == null ? new String[0] : orderId.split(":");
+        if (orderParts.length < 2) {
+            return false;
+        }
+        UUID transactionId;
+        try {
+            transactionId = UUID.fromString(orderParts[1]);
+        } catch (IllegalArgumentException e) {
             return false;
         }
 
-        Transaction transaction = updateTransactionAndBooking(
-                transactionId,
-                transId,
-                "MOMO",
-                TransactionStatus.SUCCESS
+        Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
+        if (transaction == null) {
+            return false;
+        }
+
+        if (!"0".equals(resultCode)) {
+            updateTransactionAndBooking(transaction, null, null, TransactionStatus.FAILED);
+            return true;
+        }
+
+        // Same amount that momoCreatePaymentUrl sent to MoMo
+        String expectedAmount = transaction.getAmount().add(transaction.getFee()).toBigInteger().toString();
+        if (!expectedAmount.equals(amount)) {
+            log.warn("MoMo amount mismatch for transaction {}: expected {}, got {}",
+                    transactionId, expectedAmount, amount);
+            return false;
+        }
+
+        updateTransactionAndBooking(transaction, transId, "MOMO", TransactionStatus.SUCCESS);
+        return true;
+    }
+
+    private static boolean signatureMatches(String expected, String actual) {
+        if (expected == null || actual == null)
+            return false;
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8),
+                actual.getBytes(StandardCharsets.UTF_8)
         );
-
-        return transaction != null;
     }
 
     private PaymentResponse createPaymentResponse(

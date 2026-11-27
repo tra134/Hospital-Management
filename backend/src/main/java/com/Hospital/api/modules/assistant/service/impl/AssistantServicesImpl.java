@@ -12,6 +12,7 @@ import com.Hospital.api.modules.examination.dto.response.DoctorMedicalRecordResp
 import com.Hospital.api.modules.examination.dto.response.PatientHistoryMedicalRecord;
 import com.Hospital.api.modules.examination.dto.response.PatientHistoryRecordDetails;
 import com.Hospital.api.modules.examination.service.IMedicalExamServices;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.organization.service.IDepartmentServices;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
 import com.Hospital.api.modules.staff.entity.Doctor;
@@ -37,8 +38,10 @@ public class AssistantServicesImpl implements IAssistantServices {
             """;
     private static final String PATIENT_RULES = """
             Người hỏi là bệnh nhân. Tuyệt đối không chẩn đoán bệnh, không kê đơn và không thay đổi liều thuốc. \
-            Hãy gợi ý khoa phù hợp và khuyên bệnh nhân đến gặp bác sĩ. Với triệu chứng khẩn cấp, hãy bảo bệnh nhân \
-            gọi 115 hoặc đến ngay cơ sở cấp cứu.
+            Bạn được dùng thêm phần "Danh sách khoa". Chỉ gợi ý khoa có trong "Danh sách khoa"; nếu không khoa nào \
+            thật sự phù hợp, hãy gợi ý khoa nội tổng quát trong danh sách (nếu có) để khám ban đầu. Sau đó hướng dẫn \
+            ngắn cách đặt lịch theo "Kiến thức": chọn hồ sơ, chọn khoa, bác sĩ, khung giờ rồi thanh toán. Luôn khuyên \
+            bệnh nhân đến gặp bác sĩ. Với triệu chứng khẩn cấp, hãy bảo bệnh nhân gọi 115 hoặc đến ngay cơ sở cấp cứu.
             """;
     private static final String DOCTOR_RULES = """
             Người hỏi là bác sĩ. Hãy tóm tắt và chỉ ra các thông tin liên quan trong hồ sơ. Mọi quyết định lâm sàng \
@@ -95,7 +98,15 @@ public class AssistantServicesImpl implements IAssistantServices {
             addDoctorContext(authorization, request, personal, sources, knownNames);
         }
 
-        List<Chunk> chunks = knowledgeRetriever.search(request.question(), buildExtraChunks(), MAX_CHUNKS);
+        // Patients always get the full department list, so departments do not compete in retrieval for them.
+        List<Department> departments = departmentServices.getAllActiveDepartments();
+        StringBuilder departmentList = new StringBuilder();
+        if (isPatient) {
+            departments.forEach(d -> departmentList.append("- ").append(d.getDepartmentName())
+                    .append(describe(d.getDescription())).append("\n"));
+        }
+        List<Chunk> chunks = knowledgeRetriever.search(request.question(),
+                buildExtraChunks(isPatient ? List.of() : departments), MAX_CHUNKS);
         StringBuilder knowledge = new StringBuilder();
         for (Chunk chunk : chunks) {
             knowledge.append("[").append(chunk.source()).append("] ").append(chunk.text()).append("\n");
@@ -106,6 +117,7 @@ public class AssistantServicesImpl implements IAssistantServices {
         AskAssistantRequest.ImageAttachment image = request.image();
         String systemPrompt = COMMON_RULES + roleRules + (image == null ? "" : IMAGE_RULES)
                 + "\n## Kiến thức\n" + knowledge
+                + (isPatient ? "\n## Danh sách khoa\n" + (departmentList.isEmpty() ? "(không có)\n" : departmentList) : "")
                 + "\n## Dữ liệu cá nhân\n" + (personal.isEmpty() ? "(không có)\n" : personal);
 
         List<LlmClient.Message> messages = new ArrayList<>();
@@ -118,15 +130,15 @@ public class AssistantServicesImpl implements IAssistantServices {
         return new AssistantAnswerResponse(llmClient.complete(systemPrompt, messages, knownNames), sources);
     }
 
-    private List<Chunk> buildExtraChunks() {
-        Stream<Chunk> departments = departmentServices.getAllActiveDepartments().stream()
+    private List<Chunk> buildExtraChunks(List<Department> departments) {
+        Stream<Chunk> departmentChunks = departments.stream()
                 .map(d -> new Chunk("khoa#" + d.getDepartmentName(),
                         "Khoa " + d.getDepartmentName() + describe(d.getDescription())));
         Stream<Chunk> services = medicalServiceServices.getAllActiveTests().stream()
                 .map(s -> new Chunk("dich-vu#" + s.serviceName(),
                         "Dịch vụ " + s.serviceName() + describe(s.description())
                                 + (s.price() > 0 ? ". Giá: " + (long) s.price() + " VND" : "")));
-        return Stream.concat(departments, services).toList();
+        return Stream.concat(departmentChunks, services).toList();
     }
 
     private static String describe(String description) {

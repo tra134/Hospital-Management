@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   Linking,
+  Platform,
 } from 'react-native';
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { colors, spacing, typography, borderRadius } from '../../theme';
@@ -84,6 +85,8 @@ export const PaymentScreen: React.FC = () => {
         timeSlotIds,
         method,
         method === 'WALLET' ? pin : undefined,
+        // The web gets MoMo's QR payment page; phones get the app deep link.
+        Platform.OS !== 'web',
       );
       if (!response.success || !response.data) {
         setError(response.message);
@@ -95,7 +98,7 @@ export const PaymentScreen: React.FC = () => {
         const transactionId = transactionIdFromVnPayUrl(data.paymentUrl);
         if (transactionId) navigation.navigate('PaymentResult', { transactionId });
       } else if (data.paymentMethod === 'MOMO') {
-        await Linking.openURL(data.deepLink);
+        await Linking.openURL('paymentUrl' in data ? data.paymentUrl : data.deepLink);
       } else if (data.success) {
         navigation.navigate('PaymentResult', { transactionId: undefined });
       } else {

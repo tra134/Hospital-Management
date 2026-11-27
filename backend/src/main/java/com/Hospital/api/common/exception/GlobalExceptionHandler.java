@@ -10,6 +10,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -41,9 +43,32 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<GeneralResponse> handleNoResource(NoResourceFoundException ex) {
+        log.warn("No resource: {}", ex.getResourcePath());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message("Not found")
+                        .statusCode(404)
+                        .build());
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<GeneralResponse> handleAccessDenied(AccessDeniedException ex) {
         log.warn("Access denied: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .statusCode(403)
+                        .build());
+    }
+
+    @ExceptionHandler(org.springframework.security.authorization.AuthorizationDeniedException.class)
+    public ResponseEntity<GeneralResponse> handleAuthorizationDenied(
+            org.springframework.security.authorization.AuthorizationDeniedException ex) {
+        log.warn("Authorization denied: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(GeneralResponse.builder()
                         .success(false)
@@ -88,6 +113,17 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<GeneralResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        log.warn("Invalid value for parameter: {}", ex.getName());
+        return ResponseEntity.badRequest()
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message("Invalid value for parameter: " + ex.getName())
+                        .statusCode(400)
+                        .build());
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<GeneralResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
         String message = "Invalid request body";
@@ -121,7 +157,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(GeneralResponse.builder()
                         .success(false)
-                        .message("Internal server error: " + ex.getMessage())
+                        .message("Internal server error")
                         .statusCode(500)
                         .build());
     }

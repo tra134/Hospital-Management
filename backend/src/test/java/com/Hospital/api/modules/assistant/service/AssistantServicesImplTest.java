@@ -14,6 +14,7 @@ import com.Hospital.api.modules.examination.dto.response.MedicalRecordPatient;
 import com.Hospital.api.modules.examination.dto.response.PatientHistoryMedicalRecord;
 import com.Hospital.api.modules.examination.dto.response.PatientHistoryRecordDetails;
 import com.Hospital.api.modules.examination.service.IMedicalExamServices;
+import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.organization.service.IDepartmentServices;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
 import com.Hospital.api.modules.patient.dto.response.PatientProfileItemResponse;
@@ -210,5 +211,47 @@ class AssistantServicesImplTest {
                 new LlmClient.Message("user", "hỏi 1"),
                 new LlmClient.Message("user", "Ảnh này là gì?", new LlmClient.Image("image/png", "aGVsbG8=")));
         assertThat(prompt.getValue()).contains("thông tin định danh cá nhân nào nhìn thấy trong ảnh");
+    }
+
+    private static Department department(String name, String description) {
+        Department department = new Department();
+        department.setDepartmentName(name);
+        department.setDescription(description);
+        return department;
+    }
+
+    @Test
+    @DisplayName("Patient prompt lists every active department and keeps them out of retrieval")
+    void patientGetsDepartmentList() {
+        stubKnowledge();
+        when(departmentServices.getAllActiveDepartments()).thenReturn(List.of(
+                department("Nội tổng quát", "Khám ban đầu"), department("Chấn thương chỉnh hình", null)));
+        when(account.getStaff()).thenReturn(null);
+        when(medicalExamServices.patientGetMedicalRecords(AUTH)).thenReturn(List.of());
+
+        AssistantAnswerResponse response = service.ask(AUTH,
+                new AskAssistantRequest("Tôi bị đau chân do chơi thể thao, nên đi khám thế nào?", null, null, null));
+
+        assertThat(capturedPrompt()).contains("## Danh sách khoa",
+                "- Nội tổng quát: Khám ban đầu", "- Chấn thương chỉnh hình\n");
+        ArgumentCaptor<List<KnowledgeRetriever.Chunk>> extra = ArgumentCaptor.forClass(List.class);
+        verify(knowledgeRetriever).search(anyString(), extra.capture(), eq(5));
+        assertThat(extra.getValue()).isEmpty();
+        assertThat(response.sources()).containsExactly("faq#dat-lich");
+    }
+
+    @Test
+    @DisplayName("Doctor prompt has no department list section")
+    void doctorHasNoDepartmentList() {
+        stubKnowledge();
+        when(departmentServices.getAllActiveDepartments()).thenReturn(List.of(department("Nội tổng quát", null)));
+        when(account.getStaff()).thenReturn(mock(Doctor.class));
+
+        service.ask(AUTH, new AskAssistantRequest("Khoa nào khám ban đầu?", null, null, null));
+
+        assertThat(capturedPrompt()).doesNotContain("## Danh sách khoa");
+        ArgumentCaptor<List<KnowledgeRetriever.Chunk>> extra = ArgumentCaptor.forClass(List.class);
+        verify(knowledgeRetriever).search(anyString(), extra.capture(), eq(5));
+        assertThat(extra.getValue()).extracting(KnowledgeRetriever.Chunk::source).containsExactly("khoa#Nội tổng quát");
     }
 }

@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * In-memory BM25 search over the Markdown knowledge files, split at "## " headings.
@@ -20,6 +21,15 @@ import java.util.Map;
 public class KnowledgeRetriever {
     private static final double K1 = 1.5;
     private static final double B = 0.75;
+    private static final double MIN_RELATIVE_SCORE = 0.3;
+    // Accent-folded Vietnamese function words. Words that fold onto content words are left out,
+    // for example "vi" (ví), "ma" (mã), "da" (da), "tu" (tự, tử), "qua" (quá), "cho" (chờ, chỗ),
+    // "chi" (chỉ, chi phí) and "khong" (negation).
+    private static final Set<String> STOPWORDS = Set.of(
+            "toi", "ban", "bi", "do", "the", "nao", "nhu", "nen", "di", "la", "va", "cac", "co", "khi",
+            "thi", "duoc", "cua", "voi", "gi", "sao", "lam", "minh", "em", "anh", "oi", "nhe", "vay",
+            "roi", "se", "dang", "nay", "kia", "hay", "hoac", "neu", "de", "den", "trong", "ra", "vao",
+            "len", "xuong", "mot", "nhung", "nhieu", "rat", "cung", "con", "lai");
 
     public record Chunk(String source, String text) {
     }
@@ -88,7 +98,9 @@ public class KnowledgeRetriever {
             }
         }
 
+        double topScore = scored.stream().mapToDouble(Scored::score).max().orElse(0);
         return scored.stream()
+                .filter(item -> item.score() >= MIN_RELATIVE_SCORE * topScore)
                 .sorted(Comparator.comparingDouble(Scored::score).reversed())
                 .limit(limit)
                 .map(Scored::chunk)
@@ -125,7 +137,7 @@ public class KnowledgeRetriever {
                 .replace('đ', 'd');
         List<String> tokens = new ArrayList<>();
         for (String token : folded.split("[^a-z0-9]+")) {
-            if (token.length() >= 2) {
+            if (token.length() >= 2 && !STOPWORDS.contains(token)) {
                 tokens.add(token);
             }
         }

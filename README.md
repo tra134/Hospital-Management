@@ -560,6 +560,33 @@ without SMS. Never enable it in production.
 
 Stop the database with `docker stop hospital-local-db`. Its data is removed with it.
 
+### Test accounts
+
+After the API has started once (so Hibernate has created the tables), load the mock data and the
+test accounts into the disposable database. Run these from the repository root:
+
+```bash
+docker exec -i hospital-local-db psql -v ON_ERROR_STOP=1 -U postgres -d hospital_local < tests/db/mock-data.sql
+docker exec -i hospital-local-db psql -v ON_ERROR_STOP=1 -U postgres -d hospital_local < tests/db/mock-data-accounts.sql
+```
+
+Every account uses the password `Test@123`. Sign in with the phone number or the email.
+
+| Role | Phone | Email |
+|---|---|---|
+| Patient (2 patient profiles, past medical records) | `0900000001` | `test.patient@example.com` |
+| Admin | `0900000002` | `test.admin@example.com` |
+| Doctor | `0900000003` | `test.doctor@example.com` |
+| Head doctor | `0900000004` | `test.headdoctor@example.com` |
+| Nurse | `0900000005` | `test.nurse@example.com` |
+| Cashier | `0900000006` | `test.cashier@example.com` |
+| Laboratory technician | `0900000007` | `test.lab@example.com` |
+| Pharmacist | `0900000008` | `test.pharmacist@example.com` |
+| Support agent | `0900000009` | `test.support@example.com` |
+
+These accounts are for local disposable databases only. Never load them into a shared or
+production database.
+
 ### Run the frontend
 
 ```bash

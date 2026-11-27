@@ -6,12 +6,12 @@ import {
   StyleSheet,
   Image,
   TouchableOpacity,
+  Linking,
   useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, borderRadius, shadows } from '../../theme';
-import { Button } from '../../components/common/Button';
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -72,21 +72,25 @@ const adminTiles: { title: string; description: string; icon: IconName; route: T
 const healthTips = [
   {
     title: 'Ăn uống cân bằng mỗi ngày',
+    url: 'https://www.vinmec.com/vie/bai-viet/che-do-an-uong-can-bang-la-gi-va-lam-the-nao-de-dat-duoc-vi',
     summary: 'Ưu tiên rau xanh, trái cây, đạm nạc và hạn chế đồ chiên rán, nhiều đường.',
     image: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800&q=80',
   },
   {
     title: 'Vận động 30 phút mỗi ngày',
+    url: 'https://www.vinmec.com/vie/bai-viet/nen-tap-duc-bao-nhieu-phut-moi-ngay-vi',
     summary: 'Đi bộ nhanh, đạp xe hay tập thể dục nhẹ giúp tim mạch khỏe mạnh hơn.',
     image: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=80',
   },
   {
     title: 'Ngủ đủ giấc, giảm căng thẳng',
+    url: 'https://www.vinmec.com/vie/bai-viet/ngu-bao-nhieu-tieng-mot-ngay-la-du-vi',
     summary: 'Người trưởng thành nên ngủ 7-8 tiếng mỗi đêm để cơ thể phục hồi.',
     image: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=800&q=80',
   },
   {
     title: 'Tiêm chủng đầy đủ, đúng lịch',
+    url: 'https://www.vinmec.com/vie/bai-viet/lich-tiem-vac-xin-cho-nguoi-lon-tu-19-den-tren-65-tuoi-vi',
     summary: 'Tiêm phòng giúp bảo vệ bạn và cộng đồng trước nhiều bệnh truyền nhiễm.',
     image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=800&q=80',
   },
@@ -94,7 +98,7 @@ const healthTips = [
 
 export const DashboardScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigation>();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { width } = useWindowDimensions();
   // Measured width of the content column (excludes web scrollbars); estimate until first layout.
   const [contentWidth, setContentWidth] = useState(
@@ -185,18 +189,22 @@ export const DashboardScreen: React.FC = () => {
           <Text style={styles.sectionTitle}>Cẩm nang sức khỏe</Text>
           <View style={styles.grid}>
             {healthTips.map((tip) => (
-              <View key={tip.title} style={[styles.tipCard, { width: itemWidth(tipColumns) }]}>
+              <TouchableOpacity
+                key={tip.title}
+                style={[styles.tipCard, { width: itemWidth(tipColumns) }]}
+                activeOpacity={0.75}
+                accessibilityRole="link"
+                accessibilityLabel={tip.title}
+                onPress={() => Linking.openURL(tip.url)}
+              >
                 <Image source={{ uri: tip.image }} style={styles.tipImage} resizeMode="cover" />
                 <View style={styles.tipBody}>
                   <Text style={styles.tileTitle}>{tip.title}</Text>
                   <Text style={styles.tileText}>{tip.summary}</Text>
+                  <Text style={styles.tipLink}>Đọc bài viết trên Vinmec</Text>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))}
-          </View>
-
-          <View style={styles.logout}>
-            <Button title="Đăng xuất" variant="outline" onPress={() => signOut()} />
           </View>
         </View>
       </ScrollView>
@@ -259,6 +267,5 @@ const styles = StyleSheet.create({
   tipCard: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, overflow: 'hidden', ...shadows.sm },
   tipImage: { width: '100%', aspectRatio: 16 / 10 },
   tipBody: { padding: spacing.md },
-
-  logout: { marginTop: spacing.xl, alignSelf: 'flex-start' },
+  tipLink: { ...typography.bodySmall, color: colors.primary, marginTop: spacing.sm },
 });

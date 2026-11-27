@@ -41,6 +41,7 @@ public interface IMedicalTestServices {
     List<MedicalServiceResponse> patientGetMedicalTests();
 
     List<MedicalTestResultResponse> patientGetMedicalTestResults(
+            String authorization,
             String patientCode,
             LocalDate fromDate,
             LocalDate toDate,

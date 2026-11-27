@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, borderRadius, shadows } from '../../theme';
 import { Button } from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
+import { bookingApi } from '../../services/api';
 import type { RootNavigation } from '../../types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -134,6 +135,30 @@ export const HomeScreen: React.FC = () => {
 
   const goBooking = () => navigation.navigate(isAuthenticated ? 'Dashboard' : 'Login');
 
+  // The doctor list needs a signed-in user. Cards only carry a name, so the department id is looked up by name.
+  const openSpecialty = async (name: string) => {
+    if (!isAuthenticated) {
+      navigation.navigate('Login');
+      return;
+    }
+    try {
+      const response = await bookingApi.departments();
+      const department = response.data?.find(
+        (d) => d.departmentName === name || d.departmentName.startsWith(name),
+      );
+      if (department) {
+        navigation.navigate('DoctorList', {
+          departmentId: department.departmentId,
+          departmentName: department.departmentName,
+        });
+        return;
+      }
+    } catch {
+      // Fall through to the department list.
+    }
+    navigation.navigate('DepartmentList');
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -217,13 +242,20 @@ export const HomeScreen: React.FC = () => {
           </Text>
           <View style={styles.grid}>
             {specialties.map((s) => (
-              <View key={s.name} style={[styles.card, { width: specialtyWidth }]}>
+              <TouchableOpacity
+                key={s.name}
+                style={[styles.card, { width: specialtyWidth }]}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel={`Xem bác sĩ khoa ${s.name}`}
+                onPress={() => openSpecialty(s.name)}
+              >
                 <Image source={{ uri: s.image }} style={styles.cardImage} resizeMode="cover" />
                 <View style={styles.cardBody}>
                   <Text style={styles.cardTitle}>{s.name}</Text>
                   <Text style={styles.cardText}>{s.description}</Text>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
 

@@ -4,6 +4,8 @@ import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
+import com.Hospital.api.modules.account.entity.Account;
+import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.examination.constant.MedicalTestState;
 import com.Hospital.api.modules.examination.dto.request.CompleteMedicalTestRequest;
 import com.Hospital.api.modules.examination.dto.request.CreateMedicalTestRequest;
@@ -62,6 +64,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     private final IPatientServices patientServices;
     private final IRoomServices roomServices;
     private final RoomRepository roomRepository;
+    private final IAccountServices accountServices;
 
     public MedicalTestServicesImpl(
             IMedicalServiceServices medicalServiceServices,
@@ -71,7 +74,8 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
             IPaymentServices paymentServices,
             IPatientServices patientServices,
             IRoomServices roomServices,
-            RoomRepository roomRepository
+            RoomRepository roomRepository,
+            IAccountServices accountServices
     ) {
         this.medicalServiceServices = medicalServiceServices;
         this.medicalTestRepository = medicalTestRepository;
@@ -81,6 +85,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         this.patientServices = patientServices;
         this.roomServices = roomServices;
         this.roomRepository = roomRepository;
+        this.accountServices = accountServices;
     }
 
     @Override
@@ -150,13 +155,21 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
 
     @Override
     public List<MedicalTestResultResponse> patientGetMedicalTestResults(
+            String authorization,
             String patientCode,
             LocalDate fromDate,
             LocalDate toDate,
             String sort,
             int serviceId
     ) {
+        Account account = accountServices.findAccountByToken(authorization);
         Patient patient = patientServices.findPatientByPatientCode(patientCode);
+        boolean owned = patient.getPatientProfiles().stream()
+                .anyMatch(profile -> !profile.isDeleted() && profile.getAccount() != null
+                        && profile.getAccount().getUserId().equals(account.getUserId()));
+        if (!owned) {
+            throw new BadRequestException("Medical test results not belong to this account");
+        }
 
         Comparator<MedicalTest> byDate = Comparator.comparing(MedicalTest::getDate);
         return patient.getMedicalExaminationRecords().stream()

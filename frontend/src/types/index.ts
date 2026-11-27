@@ -137,6 +137,8 @@ export type PaymentMethod = 'VNPAY' | 'MOMO' | 'WALLET';
 export type PaymentResponse =
   | { paymentMethod: 'VNPAY'; paymentUrl: string }
   | { paymentMethod: 'MOMO'; deepLink: string }
+  // On the web the backend returns MoMo's QR payment page instead of an app deep link.
+  | { paymentMethod: 'MOMO'; paymentUrl: string }
   | { paymentMethod: 'WALLET'; success: boolean };
 
 export interface TransactionInfo {

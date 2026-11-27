@@ -182,6 +182,74 @@ class PaymentServiceTest {
     }
 
     @Test
+    @DisplayName("A MoMo callback with a wrong signature and a malformed order id is rejected without an error")
+    void momoCallback_badSignatureMalformedOrderId() throws Exception {
+        when(momoConfig.hashSignature(any())).thenReturn("real-signature");
+        Map<String, String> params = Map.of(
+                "orderId", "abc",
+                "resultCode", "0",
+                "signature", "forged"
+        );
+
+        assertThat(service.checkMomoBookingCallback(params)).isFalse();
+        verify(transactionRepository, never()).findById(any());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A valid MoMo callback for a failed payment marks the transaction failed and is accepted")
+    void momoCallback_paymentFailed() throws Exception {
+        when(momoConfig.hashSignature(any())).thenReturn("real-signature");
+        when(transactionRepository.findById(transaction.getTransactionId())).thenReturn(Optional.of(transaction));
+        Map<String, String> params = Map.of(
+                "orderId", "123:" + transaction.getTransactionId(),
+                "resultCode", "1006",
+                "signature", "real-signature"
+        );
+
+        assertThat(service.checkMomoBookingCallback(params)).isTrue();
+        assertThat(transaction.getStatus()).isEqualTo(TransactionStatus.FAILED);
+        verify(transactionRepository).save(transaction);
+    }
+
+    @Test
+    @DisplayName("A valid MoMo callback with a different amount does not mark the transaction successful")
+    void momoCallback_amountMismatch() throws Exception {
+        transaction.setFee(new BigDecimal("1000"));
+        when(momoConfig.hashSignature(any())).thenReturn("real-signature");
+        when(transactionRepository.findById(transaction.getTransactionId())).thenReturn(Optional.of(transaction));
+        Map<String, String> params = Map.of(
+                "orderId", "123:" + transaction.getTransactionId(),
+                "amount", "1000",
+                "resultCode", "0",
+                "signature", "real-signature"
+        );
+
+        assertThat(service.checkMomoBookingCallback(params)).isFalse();
+        assertThat(transaction.getStatus()).isNotEqualTo(TransactionStatus.SUCCESS);
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A valid MoMo callback with the expected amount marks the transaction successful")
+    void momoCallback_success() throws Exception {
+        transaction.setFee(new BigDecimal("1000"));
+        when(momoConfig.hashSignature(any())).thenReturn("real-signature");
+        when(transactionRepository.findById(transaction.getTransactionId())).thenReturn(Optional.of(transaction));
+        Map<String, String> params = Map.of(
+                "orderId", "123:" + transaction.getTransactionId(),
+                "amount", "61000",
+                "resultCode", "0",
+                "transId", "999",
+                "signature", "real-signature"
+        );
+
+        assertThat(service.checkMomoBookingCallback(params)).isTrue();
+        assertThat(transaction.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
+        assertThat(transaction.getMomoTransactionId()).isEqualTo("999");
+    }
+
+    @Test
     @DisplayName("HMAC-SHA512 matches the known test vector")
     void hmacSha512() {
         // RFC 4231 test case 2

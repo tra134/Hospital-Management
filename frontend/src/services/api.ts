@@ -190,11 +190,12 @@ export const bookingApi = {
     patientProfileId: string,
     timeSlotIds: string[],
     paymentMethod: PaymentMethod,
-    pinCode?: string
+    pinCode?: string,
+    mobile = true
   ) =>
     apiRequest<PaymentResponse>('/booking', {
       method: 'POST',
-      body: JSON.stringify({ patientProfileId, timeSlotIds, paymentMethod, mobile: true, pinCode }),
+      body: JSON.stringify({ patientProfileId, timeSlotIds, paymentMethod, mobile, pinCode }),
     }),
 
   list: () => apiRequest<AccountBooking[]>('/booking'),

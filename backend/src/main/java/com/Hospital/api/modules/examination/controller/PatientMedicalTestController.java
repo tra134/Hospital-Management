@@ -49,6 +49,7 @@ public class PatientMedicalTestController {
 
     @GetMapping("/results/{patientCode}")
     public ResponseEntity<?> getMedicalTestResults(
+            @RequestHeader("Authorization") String authorization,
             @PathVariable("patientCode") String patientCode,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
@@ -57,6 +58,7 @@ public class PatientMedicalTestController {
     ) {
         return ResponseEntity.ok(GeneralResponse.ok(
                 "Get medical test results successfully",
-                medicalTestServices.patientGetMedicalTestResults(patientCode, fromDate, toDate, sort, serviceId)));
+                medicalTestServices.patientGetMedicalTestResults(
+                        authorization, patientCode, fromDate, toDate, sort, serviceId)));
     }
 }
