@@ -34,7 +34,9 @@ public class AssistantServicesImpl implements IAssistantServices {
 
     private static final String COMMON_RULES = """
             Bạn là trợ lý của bệnh viện. Trả lời bằng tiếng Việt, ngắn gọn, chỉ dựa trên thông tin trong phần \
-            "Kiến thức" và "Dữ liệu cá nhân" bên dưới. Nếu thông tin không có trong đó, hãy nói bạn không biết.
+            "Kiến thức" và "Dữ liệu cá nhân" bên dưới. Nếu thông tin không có trong đó, hãy nói bạn không biết. \
+            Viết bằng văn bản thường, không dùng Markdown (không dùng **, #, hay bảng); nếu cần liệt kê thì mỗi ý \
+            một dòng bắt đầu bằng "- ".
             """;
     private static final String PATIENT_RULES = """
             Người hỏi là bệnh nhân. Tuyệt đối không chẩn đoán bệnh, không kê đơn và không thay đổi liều thuốc. \
@@ -127,7 +129,9 @@ public class AssistantServicesImpl implements IAssistantServices {
         messages.add(new LlmClient.Message("user", request.question(),
                 image == null ? null : new LlmClient.Image(image.mimeType(), image.data())));
 
-        return new AssistantAnswerResponse(llmClient.complete(systemPrompt, messages, knownNames), sources);
+        // Patients do not see sources: record and knowledge ids only clutter their answer.
+        return new AssistantAnswerResponse(llmClient.complete(systemPrompt, messages, knownNames),
+                isPatient ? List.of() : sources);
     }
 
     private List<Chunk> buildExtraChunks(List<Department> departments) {

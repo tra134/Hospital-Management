@@ -61,7 +61,7 @@ Blue steps are done by the patient. Purple steps are done by hospital staff.
 | Backend API | Feature-complete for the planned scope: 15 modules, 46 controllers, about 237 endpoints |
 | Backend tests | 282 unit tests, plus a 31-assertion auth API script run against a local database |
 | External services | Not configured yet. Payments, push, SMS, email and file upload need real credentials |
-| Frontend | In progress. Top bar, home, login, register, forgot password, a basic signed-in overview, navigation with web URLs and login persistence are built. Patient booking, patient account, admin and staff screens are planned and not built yet |
+| Frontend | In progress. Home, login, register, forgot password, signed-in overview, patient booking and payment (MoMo, VNPay, hospital wallet), patient account and profiles, medical records, the assistant and admin statistics are built. Staff screens are planned and not built yet |
 | Docker | `Dockerfile` and `docker-compose.yml` are empty placeholders |
 
 ## Screens
@@ -76,7 +76,22 @@ These are the frontend screens that exist today.
 |---|---|
 | ![Signed-in overview on the web](docs/images/dashboard-web.png) | ![Home page on a phone](docs/images/home-phone.png) |
 
-Booking, payment, staff and admin features exist in the backend API only. They have no screens yet.
+| Payment, MoMo selected (web) | MoMo QR payment page (web) |
+|---|---|
+| ![Booking payment screen with MoMo selected](docs/images/payment-web.png) | ![MoMo sandbox QR payment page](docs/images/momo-qr-web.png) |
+
+On a computer, choosing MoMo opens MoMo's QR payment page. On a phone it opens the MoMo app.
+
+| Assistant for patients (web) | Assistant for doctors (web) |
+|---|---|
+| ![The assistant suggests a department for a sports leg injury](docs/images/assistant-web.png) | ![The assistant summarises one of the doctor's examinations](docs/images/assistant-doctor-web.png) |
+
+| Admin statistics (web) |
+|---|
+| ![Admin statistics with bookings per department and payment methods](docs/images/admin-statistics-web.png) |
+
+Patient booking with MoMo, VNPay or the hospital wallet, patient profiles, medical records, the assistant
+and the admin statistics screen have screens. Staff screens exist in the backend API only.
 
 ## How the system fits together
 
@@ -543,6 +558,17 @@ docker run -d --rm --name hospital-local-db --tmpfs /var/lib/postgresql/data \
   -p 127.0.0.1:55432:5432 postgres:16-alpine
 ```
 
+The API needs three secrets as environment variables. It does not start without them. Put them in
+`backend/.env`, which the API loads when it is started from the `backend` folder, and never commit that file:
+
+```bash
+JWT_SECRET=<at least 32 characters, for example the output of: openssl rand -base64 48>
+SECURITY_SECRET_HASH=<any random string>
+SECURITY_SECRET_PASSWORD=<any random string>
+```
+
+Changing `JWT_SECRET` signs everyone out.
+
 Start the API on port 8080:
 
 ```bash
@@ -568,6 +594,8 @@ test accounts into the disposable database. Run these from the repository root:
 ```bash
 docker exec -i hospital-local-db psql -v ON_ERROR_STOP=1 -U postgres -d hospital_local < tests/db/mock-data.sql
 docker exec -i hospital-local-db psql -v ON_ERROR_STOP=1 -U postgres -d hospital_local < tests/db/mock-data-accounts.sql
+# Optional: 90 days of bookings, payments and records for the admin statistics screen
+docker exec -i hospital-local-db psql -v ON_ERROR_STOP=1 -U postgres -d hospital_local < tests/db/mock-data-statistics.sql
 ```
 
 Every account uses the password `Test@123`. Sign in with the phone number or the email.
@@ -575,8 +603,8 @@ Every account uses the password `Test@123`. Sign in with the phone number or the
 | Role | Phone | Email |
 |---|---|---|
 | Patient (2 patient profiles, past medical records) | `0900000001` | `test.patient@example.com` |
-| Admin | `0900000002` | `test.admin@example.com` |
-| Doctor | `0900000003` | `test.doctor@example.com` |
+| Admin (statistics screen) | `0900000002` | `test.admin@example.com` |
+| Doctor (2 finished examinations, used to try the assistant's case summary) | `0900000003` | `test.doctor@example.com` |
 | Head doctor | `0900000004` | `test.headdoctor@example.com` |
 | Nurse | `0900000005` | `test.nurse@example.com` |
 | Cashier | `0900000006` | `test.cashier@example.com` |

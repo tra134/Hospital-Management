@@ -121,7 +121,7 @@ class AssistantServicesImplTest {
         assertThat(prompt).doesNotContain("BS Lan", "Bác sĩ");
         assertThat(capturedNames()).contains("Account Holder", "Nguyen Van Secret", "BS Lan");
         assertThat(response.answer()).isEqualTo("answer");
-        assertThat(response.sources()).containsExactly("ho-so#2026-05-01", "faq#dat-lich");
+        assertThat(response.sources()).isEmpty();
         verify(medicalExamServices, never()).doctorGetMedicalExamination(any(), any());
     }
 
@@ -139,9 +139,11 @@ class AssistantServicesImplTest {
                         List.of(new HistoryMedicalRecordRequest(UUID.randomUUID(), LocalDate.of(2026, 1, 2), "Nội")),
                         null));
 
-        service.ask(AUTH, new AskAssistantRequest("Tóm tắt ca này", examId, null, null));
+        AssistantAnswerResponse response = service.ask(AUTH, new AskAssistantRequest("Tóm tắt ca này", examId, null, null));
 
+        assertThat(response.sources()).contains("faq#dat-lich");
         String prompt = capturedPrompt();
+        assertThat(prompt).contains("không dùng Markdown");
         assertThat(prompt).contains("sốt", "cúm", "2026-01-02");
         assertThat(capturedNames()).contains("Tran Thi Secret");
         assertThat(prompt).doesNotContain("Tran Thi Secret", "0911111111", "PC123");
@@ -237,7 +239,7 @@ class AssistantServicesImplTest {
         ArgumentCaptor<List<KnowledgeRetriever.Chunk>> extra = ArgumentCaptor.forClass(List.class);
         verify(knowledgeRetriever).search(anyString(), extra.capture(), eq(5));
         assertThat(extra.getValue()).isEmpty();
-        assertThat(response.sources()).containsExactly("faq#dat-lich");
+        assertThat(response.sources()).isEmpty();
     }
 
     @Test

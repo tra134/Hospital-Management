@@ -36,11 +36,11 @@ spring:
 
 security:
   jwt:
-    secret: QP0u1KO+2aqCUAgNBWGH2bL1vbJ99y/RDk+YQj28OMJW06QR5BrTNaGaVvDleTMl9BNj/hXEx+1NkkSlhok0hw==
+    secret: ${JWT_SECRET}
     expiration-ms: 604800000
   secret:
-    password: super-secret-key-for-testing
-    hash: super-secret-hash-for-testing
+    password: ${SECURITY_SECRET_PASSWORD}
+    hash: ${SECURITY_SECRET_HASH}
 
 settings:
   fcm:
