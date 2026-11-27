@@ -59,7 +59,7 @@ Blue steps are done by the patient. Purple steps are done by hospital staff.
 | Part | State |
 |---|---|
 | Backend API | Feature-complete for the planned scope: 15 modules, 46 controllers, about 237 endpoints |
-| Backend tests | 282 unit tests, plus a 31-assertion auth API script run against a local database |
+| Backend tests | 403 unit tests, plus a 31-assertion auth API script run against a local database |
 | External services | Not configured yet. Payments, push, SMS, email and file upload need real credentials |
 | Frontend | In progress. Home, login, register, forgot password, signed-in overview, patient booking and payment (MoMo, VNPay, hospital wallet), patient account and profiles, medical records, the assistant and admin statistics are built. Staff screens are planned and not built yet |
 | Docker | `Dockerfile` and `docker-compose.yml` are empty placeholders |
@@ -283,8 +283,21 @@ sequenceDiagram
 
 ### Booking and payment
 
-This is how booking works in the code today. A booking stays hidden until payment succeeds.
-The queue number is given, and the slot count goes up, only at that moment.
+A booking stays hidden until payment succeeds. The backend, not the payment page, decides when an
+unpaid booking expires:
+
+- Booking locks each time slot row (`SELECT ... FOR UPDATE`) and allows a place only while paid
+  bookings plus unexpired unpaid bookings stay below the slot's capacity. Unpaid MoMo and VNPay
+  bookings hold their place for `PAYMENT_EXPIRE_MINUTES` (default 15).
+- A scheduled job runs every 30 seconds and marks unpaid transactions past `expires_at` as
+  `FAILED` with reason `EXPIRED`. Their place is free again from that moment.
+- The MoMo create request sends `orderExpireTime: 15`. The public MoMo sandbox ignores it and its
+  QR page still counts down about 100 minutes, so a patient can pay after the backend has expired
+  the order. That is the late branch below.
+- Every MoMo and VNPay notification is saved in `payment_events` (order id, request id, gateway
+  transaction id, amount, result code, raw payload and the outcome) for reconciliation.
+- The wallet PIN is checked before the booking transaction starts, so a wallet booking never
+  holds one database connection while waiting for another.
 
 ```mermaid
 sequenceDiagram
@@ -294,21 +307,27 @@ sequenceDiagram
     participant Gw as MoMo or VNPay
 
     P->>API: POST /api/booking (profile, up to 3 time slots, payment method)
-    API->>DB: Check slots: not full, not already booked, one per department
-    API->>DB: Save Transaction and hidden Bookings (deleted, queue -1)
+    API->>DB: Lock time slots, check paid + unexpired unpaid < capacity
+    API->>DB: Save PENDING Transaction (expires_at = now + 15 min) and hidden Bookings
     API-->>P: Payment URL (or wallet result)
-    P->>Gw: Pay
-    Gw->>API: Callback (VNPay redirect or MoMo POST)
-    alt Payment succeeded
-        API->>DB: Transaction SUCCESS
-        API->>DB: Bookings visible, queue number set, slot count + 1
-    else Payment failed
-        API->>DB: Transaction FAILED
+    P->>Gw: Pay (QR or app)
+    Gw->>API: IPN (MoMo POST) or return URL (VNPay)
+    API->>API: Check signature and amount (reject with 400 if wrong)
+    API->>DB: Lock the Transaction row, save a payment_events row
+    alt On time: Transaction PENDING and not expired
+        API->>DB: Transaction SUCCESS, Bookings visible, queue number set, slot count + 1
+        API-->>Gw: 204
+    else Duplicate: Transaction already SUCCESS
+        API->>DB: Nothing changes (event DUPLICATE)
+        API-->>Gw: 204
+    else Late: Transaction expired or FAILED
+        API->>DB: Booking and slot untouched (event LATE_PAYMENT_NEED_REFUND, warning logged)
+        API-->>Gw: 204
     end
 ```
 
-Payments with `WALLET` and `CASH` use the same transaction update. Capacity is checked before
-payment and used after it. See [Known limitations](#known-limitations).
+A payment the gateway reports as failed sets the transaction to `FAILED`. Refunds for late
+payments are recorded for staff to handle; the backend does not call the MoMo refund API yet.
 
 ### Visit on the day
 
@@ -648,6 +667,25 @@ bash tests/api/test_auth_api.sh
 CI builds the backend and runs the unit tests. The API script is skipped there because CI has no
 database.
 
+### Load tests
+
+`tests/load/` has k6 scripts for the payment and booking paths. Run them on a laptop with
+[k6](https://k6.io) against a disposable database only; `tests/load/README.md` has the seed and
+the commands. None of them calls the MoMo or VNPay sandbox.
+
+Results from 2026-11-27, one laptop (20 CPUs) running the API with the `dev` profile (SQL logging
+on), PostgreSQL in Docker and k6 at the same time:
+
+| Script | Load | Result |
+|---|---|---|
+| `last-slot-race.js` | 50 users book the last place of one slot at the same moment, paying by wallet | 1 booked, 49 rejected as full, 0 server errors, slot 1/1, 1 wallet charged |
+| `ipn-idempotency.js` | 20 users send the same signed MoMo IPN 400 times | 400/400 answered 204, 1 `SUCCESS` and 399 `DUPLICATE`, slot counted once, p95 134 ms |
+| `baseline.js` | 50 users for 30 s on departments, doctors and profiles | 0% errors in 4 runs; p95 112, 229, 175 and 166 ms against a 200 ms target |
+
+The expiry path was checked by hand with `PAYMENT_EXPIRE_MINUTES=1`: an unpaid MoMo order became
+`FAILED/EXPIRED` within about a minute, and a valid IPN sent afterwards got 204, left the booking
+and slot unchanged and was recorded as `LATE_PAYMENT_NEED_REFUND`.
+
 ```mermaid
 flowchart LR
     T["Push to main, master, develop<br/>or pull request to main, master"] --> C["Check out code"]
@@ -664,8 +702,10 @@ flowchart LR
 
 ## Known limitations
 
-- Slot capacity is checked before payment and consumed after it, so simultaneous bookings can
-  oversell a slot. Payments have no idempotency keys yet.
+- Late payments are recorded as `LATE_PAYMENT_NEED_REFUND` but not refunded automatically.
+- Requests waiting on a slot lock each hold a database connection (pool of 10, open-in-view on),
+  and MoMo or VNPay link creation runs while the slot is locked. Counter (nurse) bookings do not
+  use the slot lock yet.
 - Money fields stored as `double` have not moved to `BigDecimal`.
 - Patient search is a plain case-insensitive match, without Vietnamese accent handling.
 - `GET /api/medicine-reminders/received` requires login, so a notification tap may not be able to

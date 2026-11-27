@@ -15,11 +15,13 @@ import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.schedule.entity.TimeSlot;
+import com.Hospital.api.modules.payment.entity.PaymentEvent;
 import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
 import com.Hospital.api.modules.schedule.repository.TimeSlotRepository;
+import com.Hospital.api.modules.payment.repository.PaymentEventRepository;
 import com.Hospital.api.modules.payment.repository.TransactionRepository;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
@@ -51,9 +53,11 @@ import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import static com.Hospital.api.modules.payment.constant.PaymentMethod.*;
@@ -61,6 +65,15 @@ import static com.Hospital.api.modules.payment.constant.PaymentMethod.*;
 @Slf4j
 @Service
 public class PaymentServicesImpl implements IPaymentServices {
+    // Payment event outcomes and transaction failure reasons
+    private static final String SUCCESS = "SUCCESS";
+    private static final String DUPLICATE = "DUPLICATE";
+    private static final String LATE_PAYMENT_NEED_REFUND = "LATE_PAYMENT_NEED_REFUND";
+    private static final String REJECTED = "REJECTED";
+    private static final String FAILED = "FAILED";
+    private static final String EXPIRED = "EXPIRED";
+    private static final String SLOT_FULL = "SLOT_FULL";
+
     // Value from application.properties
     @Value("${server.callback.url}")
     private String callbackUrl;
@@ -69,6 +82,9 @@ public class PaymentServicesImpl implements IPaymentServices {
     private String frontendUrl;
     @Value("${app.mobile.scheme:hospital://app}")
     private String mobileScheme;
+    // How long a MoMo or VNPay payment can be completed after it is created
+    @Value("${app.payment.expire-minutes:15}")
+    private long expireMinutes;
     private final MomoConfig momoConfig;
     // Lazy because WalletServicesImpl also depends on this service
     private final IWalletServices walletServices;
@@ -80,6 +96,7 @@ public class PaymentServicesImpl implements IPaymentServices {
     private final HospitalAdmissionRepository hospitalAdmissionRepository;
     private final IDischargeServices dischargeServices;
     private final ITreatmentMedicineServices treatmentMedicineServices;
+    private final PaymentEventRepository paymentEventRepository;
 
     public PaymentServicesImpl(
             MomoConfig momoConfig,
@@ -91,7 +108,8 @@ public class PaymentServicesImpl implements IPaymentServices {
             MedicalTestRepository medicalTestRepository,
             HospitalAdmissionRepository hospitalAdmissionRepository,
             IDischargeServices dischargeServices,
-            ITreatmentMedicineServices treatmentMedicineServices) {
+            ITreatmentMedicineServices treatmentMedicineServices,
+            PaymentEventRepository paymentEventRepository) {
         this.momoConfig = momoConfig;
         this.walletServices = walletServices;
         this.accountServices = accountServices;
@@ -102,6 +120,7 @@ public class PaymentServicesImpl implements IPaymentServices {
         this.hospitalAdmissionRepository = hospitalAdmissionRepository;
         this.dischargeServices = dischargeServices;
         this.treatmentMedicineServices = treatmentMedicineServices;
+        this.paymentEventRepository = paymentEventRepository;
     }
 
     @Override
@@ -136,7 +155,7 @@ public class PaymentServicesImpl implements IPaymentServices {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
         LocalDateTime createTime = LocalDateTime.now(DateCommon.ZONE);
         vnp_Params.put("vnp_CreateDate", formatter.format(createTime));
-        vnp_Params.put("vnp_ExpireDate", formatter.format(createTime.plusMinutes(15)));
+        vnp_Params.put("vnp_ExpireDate", formatter.format(createTime.plusMinutes(expireMinutes)));
 
         List<String> fieldNames = new ArrayList<>(vnp_Params.keySet());
         Collections.sort(fieldNames);
@@ -212,8 +231,11 @@ public class PaymentServicesImpl implements IPaymentServices {
         json.addProperty("extraData", extraData);
         json.addProperty("requestType", requestType);
         json.addProperty("signature", signature);
+        // Not part of the signature; MoMo expects a number of minutes
+        json.addProperty("orderExpireTime", expireMinutes);
 
         String jsonData = json.toString();
+        log.debug("MoMo create request: {}", jsonData);
         MediaType mediaType = MediaType.parse("application/json; charset=utf-8");
         RequestBody body = RequestBody.create(jsonData, mediaType);
         Request request = new Request.Builder()
@@ -244,6 +266,10 @@ public class PaymentServicesImpl implements IPaymentServices {
         String pinCode = request.pinCode();
         boolean mobile = request.mobile();
 
+        if (paymentMethod == WALLET) {
+            // BookingController checks the PIN before the booking transaction starts
+            return PaymentResponse.wallet(chargeWallet(transaction));
+        }
         return createPaymentResponse(transaction, paymentMethod, pinCode, mobile);
     }
 
@@ -320,42 +346,43 @@ public class PaymentServicesImpl implements IPaymentServices {
         String secureHash = VNPayConfig.hashAllFields(results);
         String vnp_SecureHash = vnpParams.get("vnp_SecureHash");
 
+        PaymentEvent event = newPaymentEvent("VNPAY", vnpParams.get("vnp_TxnRef"), null,
+                vnpParams.get("vnp_TransactionNo"), vnpParams.get("vnp_Amount"),
+                vnpParams.get("vnp_ResponseCode"), vnpParams);
+
         // A forged callback must not change any transaction
         if (!signatureMatches(secureHash, vnp_SecureHash)) {
+            savePaymentEvent(event, null, REJECTED);
             return frontendUrl + "/payment-failed";
         }
 
-        UUID transactionId = UUID.fromString(vnpParams.get("vnp_OrderInfo").split(":")[1]);
-
-        if (!vnpParams.get("vnp_ResponseCode").equals("00")) {
-            Transaction transaction = updateTransactionAndBooking(
-                    transactionId,
-                    null,
-                    null,
-                    TransactionStatus.FAILED
-            );
-            if (transaction == null)
-                return null;
-
-            if (transaction.getOrigin() == null)
-                return frontendUrl + "/payment-failed";
-            return transaction.getOrigin() + "/payment-failed";
+        UUID transactionId = parseTransactionId(vnpParams.get("vnp_OrderInfo"));
+        Transaction transaction = transactionId == null
+                ? null
+                : transactionRepository.findByIdForUpdate(transactionId).orElse(null);
+        if (transaction == null) {
+            savePaymentEvent(event, transactionId, REJECTED);
+            return frontendUrl + "/payment-failed";
         }
 
-        Transaction transaction = updateTransactionAndBooking(
-                transactionId,
-                vnpParams.get("vnp_BankCode"),
-                "VNPAY",
-                TransactionStatus.SUCCESS
-        );
+        String origin = transaction.getOrigin() == null ? frontendUrl : transaction.getOrigin();
+        String successUrl = origin + "/payment-success?transactionId=" + transaction.getTransactionId();
+        String failedUrl = origin + "/payment-failed";
 
-        if (transaction == null)
-            return null;
+        if (transaction.getStatus() == TransactionStatus.SUCCESS) {
+            savePaymentEvent(event, transactionId, DUPLICATE);
+            return successUrl;
+        }
 
-        if (transaction.getOrigin() == null)
-            return frontendUrl + "/payment-success?transactionId=" + transaction.getTransactionId();
+        if (!"00".equals(vnpParams.get("vnp_ResponseCode"))) {
+            updateTransactionAndBooking(transaction, null, null, TransactionStatus.FAILED);
+            savePaymentEvent(event, transactionId, FAILED);
+            return failedUrl;
+        }
 
-        return transaction.getOrigin() + "/payment-success?transactionId=" + transaction.getTransactionId();
+        String outcome = confirmPayment(transaction, vnpParams.get("vnp_BankCode"), "VNPAY");
+        savePaymentEvent(event, transactionId, outcome);
+        return SUCCESS.equals(outcome) ? successUrl : failedUrl;
     }
 
     @Override
@@ -387,31 +414,33 @@ public class PaymentServicesImpl implements IPaymentServices {
             throw new StatusCodeException("Internal server error", 500);
         }
 
+        PaymentEvent event = newPaymentEvent("MOMO", orderId, requestId, transId, amount, resultCode, params);
+
         // A forged callback must not change any transaction
         if (!signatureMatches(signature, signatureFromMomo)) {
+            savePaymentEvent(event, null, REJECTED);
             return false;
         }
 
-        // Returns true when the notification is valid and handled, even if the payment failed,
-        // so that MoMo gets 204 and does not retry it
-        String[] orderParts = orderId == null ? new String[0] : orderId.split(":");
-        if (orderParts.length < 2) {
-            return false;
-        }
-        UUID transactionId;
-        try {
-            transactionId = UUID.fromString(orderParts[1]);
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-
-        Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
+        // Returns true when the notification is valid and handled, even if the payment failed or came
+        // too late, so that MoMo gets 204 and does not retry it
+        UUID transactionId = parseTransactionId(orderId);
+        Transaction transaction = transactionId == null
+                ? null
+                : transactionRepository.findByIdForUpdate(transactionId).orElse(null);
         if (transaction == null) {
+            savePaymentEvent(event, transactionId, REJECTED);
             return false;
+        }
+
+        if (transaction.getStatus() == TransactionStatus.SUCCESS) {
+            savePaymentEvent(event, transactionId, DUPLICATE);
+            return true;
         }
 
         if (!"0".equals(resultCode)) {
             updateTransactionAndBooking(transaction, null, null, TransactionStatus.FAILED);
+            savePaymentEvent(event, transactionId, FAILED);
             return true;
         }
 
@@ -420,11 +449,68 @@ public class PaymentServicesImpl implements IPaymentServices {
         if (!expectedAmount.equals(amount)) {
             log.warn("MoMo amount mismatch for transaction {}: expected {}, got {}",
                     transactionId, expectedAmount, amount);
+            savePaymentEvent(event, transactionId, REJECTED);
             return false;
         }
 
-        updateTransactionAndBooking(transaction, transId, "MOMO", TransactionStatus.SUCCESS);
+        savePaymentEvent(event, transactionId, confirmPayment(transaction, transId, "MOMO"));
         return true;
+    }
+
+    // Applies a valid notification of a successful payment and returns the event outcome.
+    // A payment that arrives after the transaction expired or failed changes nothing and needs a refund.
+    private String confirmPayment(Transaction transaction, String bankCode, String paymentMethod) {
+        if (transaction.getStatus() == TransactionStatus.PENDING
+                && transaction.getExpiresAt() != null
+                && Instant.now().isAfter(transaction.getExpiresAt())) {
+            transaction.setStatus(TransactionStatus.FAILED);
+            transaction.setFailureReason(EXPIRED);
+            transactionRepository.save(transaction);
+        }
+        if (transaction.getStatus() == TransactionStatus.FAILED) {
+            return LATE_PAYMENT_NEED_REFUND;
+        }
+
+        updateTransactionAndBooking(transaction, bankCode, paymentMethod, TransactionStatus.SUCCESS);
+        return transaction.getStatus() == TransactionStatus.SUCCESS ? SUCCESS : LATE_PAYMENT_NEED_REFUND;
+    }
+
+    private static PaymentEvent newPaymentEvent(String provider, String orderId, String requestId,
+                                                String providerTransId, String amount, String resultCode,
+                                                Map<String, String> params) {
+        PaymentEvent event = new PaymentEvent();
+        event.setProvider(provider);
+        event.setOrderId(orderId);
+        event.setRequestId(requestId);
+        event.setProviderTransId(providerTransId);
+        event.setAmount(amount);
+        event.setResultCode(resultCode);
+        event.setRawPayload(new Gson().toJson(params));
+        return event;
+    }
+
+    private void savePaymentEvent(PaymentEvent event, UUID transactionId, String outcome) {
+        event.setTransactionId(transactionId);
+        event.setOutcome(outcome);
+        paymentEventRepository.save(event);
+        if (LATE_PAYMENT_NEED_REFUND.equals(outcome)) {
+            log.warn("{} payment needs a refund: transaction {}, orderId {}, transId {}, amount {}",
+                    event.getProvider(), transactionId, event.getOrderId(), event.getProviderTransId(),
+                    event.getAmount());
+        }
+    }
+
+    // Both gateways send the transaction id after the first ':' of the order id or order info
+    private static UUID parseTransactionId(String value) {
+        String[] parts = value == null ? new String[0] : value.split(":");
+        if (parts.length < 2) {
+            return null;
+        }
+        try {
+            return UUID.fromString(parts[1]);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static boolean signatureMatches(String expected, String actual) {
@@ -442,6 +528,10 @@ public class PaymentServicesImpl implements IPaymentServices {
             String pinCode,
             boolean mobile
     ) {
+        if (paymentMethod == VNPAY || paymentMethod == MOMO) {
+            transaction.setExpiresAt(Instant.now().plus(expireMinutes, ChronoUnit.MINUTES));
+            transactionRepository.save(transaction);
+        }
         try {
             return switch (paymentMethod) {
                 case VNPAY -> vnPayCreatePaymentUrl(
@@ -472,6 +562,11 @@ public class PaymentServicesImpl implements IPaymentServices {
         // Counts wrong attempts and locks the wallet after too many
         if (!walletServices.checkWalletCode(account, pinCode))
             throw new BadRequestException("Invalid pin code", 10014);
+        return chargeWallet(transaction);
+    }
+
+    private boolean chargeWallet(Transaction transaction) {
+        Account account = transaction.getAccount();
         if (account.getBalance().compareTo(transaction.getAmount()) < 0)
             throw new BadRequestException("Not enough balance", 10030);
 
@@ -790,6 +885,24 @@ public class PaymentServicesImpl implements IPaymentServices {
             transactionRepository.save(transaction);
             return transaction;
         }
+        // Lock the time slots before using them, so two payments cannot take the same place
+        List<TimeSlot> timeSlots = new ArrayList<>();
+        if (transaction.getPaymentType() == PaymentType.BOOKING) {
+            for (Booking booking : transaction.getBookings()) {
+                TimeSlot timeSlot = timeSlotRepository
+                        .findByIdForUpdate(booking.getTimeSlot().getTimeSlotId())
+                        .orElseThrow(() -> new StatusCodeException("Time slot not found", 404));
+                if (timeSlot.getCurrentSlot() >= timeSlot.getMaxSlot()) {
+                    // Should not happen while pending bookings hold their place, but never overbook
+                    transaction.setStatus(TransactionStatus.FAILED);
+                    transaction.setFailureReason(SLOT_FULL);
+                    transactionRepository.save(transaction);
+                    return transaction;
+                }
+                timeSlots.add(timeSlot);
+            }
+        }
+
         String method = paymentMethod == null ? "CASH" : paymentMethod;
         transaction.setStatus(TransactionStatus.SUCCESS);
         transaction.setBankCode(method.equals("MOMO") ? "MOMO" : bankCode);
@@ -800,8 +913,9 @@ public class PaymentServicesImpl implements IPaymentServices {
         // Update Booking
         if (transaction.getPaymentType() == PaymentType.BOOKING) {
             List<Booking> bookings = transaction.getBookings();
-            for (Booking booking : bookings) {
-                TimeSlot timeSlot = booking.getTimeSlot();
+            for (int i = 0; i < bookings.size(); i++) {
+                Booking booking = bookings.get(i);
+                TimeSlot timeSlot = timeSlots.get(i);
 
                 booking.setQueueNumber(timeSlot.getStartNumber() + timeSlot.getCurrentSlot());
                 booking.setDeleted(false);
@@ -830,18 +944,5 @@ public class PaymentServicesImpl implements IPaymentServices {
         }
 
         return transaction;
-    }
-
-    private Transaction updateTransactionAndBooking(
-            UUID transactionId,
-            String bankCode,
-            String paymentMethod,
-            TransactionStatus status
-    ) {
-        Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
-        if (transaction == null)
-            return null;
-
-        return updateTransactionAndBooking(transaction, bankCode, paymentMethod, status);
     }
 }

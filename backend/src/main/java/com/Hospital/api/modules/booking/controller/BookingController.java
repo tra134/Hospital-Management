@@ -1,9 +1,12 @@
 package com.Hospital.api.modules.booking.controller;
 
 import com.Hospital.api.common.dto.GeneralResponse;
+import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.modules.booking.dto.request.BookingRequest;
 import com.Hospital.api.modules.booking.service.IBookingServices;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
 import com.Hospital.api.modules.payment.service.IPaymentServices;
+import com.Hospital.api.modules.payment.service.IWalletServices;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -19,10 +22,16 @@ import java.util.UUID;
 public class BookingController {
     private final IBookingServices bookingServices;
     private final IPaymentServices paymentServices;
+    private final IWalletServices walletServices;
 
-    public BookingController(IBookingServices bookingServices, IPaymentServices paymentServices) {
+    public BookingController(
+            IBookingServices bookingServices,
+            IPaymentServices paymentServices,
+            IWalletServices walletServices
+    ) {
         this.bookingServices = bookingServices;
         this.paymentServices = paymentServices;
+        this.walletServices = walletServices;
     }
 
     @PostMapping
@@ -31,6 +40,17 @@ public class BookingController {
             @RequestHeader(name = "Authorization") String token,
             HttpServletRequest request
     ) {
+        // Checked here, before the booking transaction opens, so a wallet booking never holds one
+        // pooled connection while it waits for another to save the PIN attempt
+        if (bookingRequest.paymentMethod() == PaymentMethod.WALLET) {
+            String pinCode = bookingRequest.pinCode();
+            if (pinCode == null || pinCode.isEmpty()) {
+                throw new BadRequestException("Pin code is required", 10031);
+            }
+            if (!walletServices.checkWalletCode(token, pinCode)) {
+                throw new BadRequestException("Invalid pin code", 10014);
+            }
+        }
         return ResponseEntity.ok(GeneralResponse.ok(
                 "Create booking and payment successfully",
                 bookingServices.createBookingAndPayment(token, bookingRequest, request.getHeader("origin"))));

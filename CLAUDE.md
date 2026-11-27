@@ -61,6 +61,10 @@ name Claude or any other AI.
 - Exception approved by the owner on 2026-11-17: Phase R in `plan.md` (RAG assistant) may add
   the `assistant` module, `integration/llm/`, the `POST /api/assistant/ask` endpoint and the
   frontend assistant screen. It adds no dependency and no database schema change.
+- Exception approved by the owner on 2026-11-27: Phase P in `plan.md` (payment expiry and late
+  IPN) may add the columns `transactions.expires_at` and `transactions.failure_reason`, the
+  `payment_events` table, a payment expiry scheduled job, slot locking at booking time, and k6
+  scripts in `tests/load/`. It adds no dependency, no endpoint and no change to existing columns.
 
 ## 5. Secrets and data
 

@@ -18,6 +18,17 @@ import java.util.*;
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
+    // Unpaid bookings of a time slot whose MoMo or VNPay payment can still complete
+    @Query("SELECT COUNT(b) FROM Booking b " +
+            "WHERE b.timeSlot.timeSlotId = :timeSlotId " +
+            "AND b.deleted = true AND b.cancelled = false " +
+            "AND b.transaction.status = :status AND b.transaction.expiresAt > :now")
+    long countPendingReservations(
+            @Param("timeSlotId") String timeSlotId,
+            @Param("status") TransactionStatus status,
+            @Param("now") Instant now
+    );
+
     long countByTimeSlot_DoctorScheduleAndDeletedIsFalseAndQueueNumberGreaterThan(
             DoctorSchedule doctorSchedule,
             int queueNumber

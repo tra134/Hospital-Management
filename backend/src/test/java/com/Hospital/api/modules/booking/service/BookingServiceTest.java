@@ -23,6 +23,7 @@ import com.Hospital.api.modules.patient.service.IPatientProfileServices;
 import com.Hospital.api.modules.patient.service.IPatientServices;
 import com.Hospital.api.modules.payment.constant.PaymentMethod;
 import com.Hospital.api.modules.payment.constant.PaymentType;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.payment.repository.TransactionRepository;
@@ -31,7 +32,6 @@ import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.schedule.entity.TimeSlot;
 import com.Hospital.api.modules.schedule.repository.TimeSlotRepository;
 import com.Hospital.api.modules.schedule.service.IScheduleDoctorServices;
-import com.Hospital.api.modules.schedule.service.ITimeSlotServices;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -51,6 +51,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -76,8 +77,6 @@ class BookingServiceTest {
     private IPaymentServices paymentServices;
     @Mock
     private IAccountServices accountServices;
-    @Mock
-    private ITimeSlotServices timeSlotServices;
 
     @InjectMocks
     private BookingServicesImpl bookingServices;
@@ -118,7 +117,7 @@ class BookingServiceTest {
     }
 
     private void givenSlot(TimeSlot slot) {
-        when(timeSlotServices.findTimeSlotByTimeSlotId(slot.getTimeSlotId())).thenReturn(slot);
+        when(timeSlotRepository.findByIdForUpdate(slot.getTimeSlotId())).thenReturn(Optional.of(slot));
         when(doctorScheduleServices.getDoctorScheduleByTimeSlotId(slot.getTimeSlotId()))
                 .thenReturn(slot.getDoctorSchedule());
     }
@@ -139,6 +138,35 @@ class BookingServiceTest {
 
         assertThatThrownBy(() -> bookingServices.createBookingAndPayment("t", request("a-1"), null))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("full");
+    }
+
+    @Test
+    @DisplayName("A time slot whose free places are all held by unexpired pending payments cannot be booked")
+    void slotFullWithPendingPayments() {
+        when(patientProfileServices.getPatientProfileById("t", profile.getPatientProfileId())).thenReturn(profile);
+        givenSlot(slot("a-1", schedule(1, 100), 3, 5));
+        when(bookingRepository.countPendingReservations(eq("a-1"), eq(TransactionStatus.PENDING), any()))
+                .thenReturn(2L);
+
+        assertThatThrownBy(() -> bookingServices.createBookingAndPayment("t", request("a-1"), null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("full");
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A time slot with one place left after pending payments can still be booked")
+    void slotWithPendingPaymentsAndRoomLeft() {
+        when(patientProfileServices.getPatientProfileById("t", profile.getPatientProfileId())).thenReturn(profile);
+        givenSlot(slot("a-1", schedule(1, 100), 3, 5));
+        when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(any(), any()))
+                .thenReturn(Optional.empty());
+        when(bookingRepository.countPendingReservations(eq("a-1"), eq(TransactionStatus.PENDING), any()))
+                .thenReturn(1L);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
+
+        bookingServices.createBookingAndPayment("t", request("a-1"), null);
+
+        verify(paymentServices).createBookingPaymentUrl(any(Transaction.class), any(BookingRequest.class));
     }
 
     @Test

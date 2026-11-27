@@ -72,3 +72,5 @@ assistant:
 app:
   mobile:
     scheme: ${APP_MOBILE_SCHEME:hospitalmanagement://app}
+  payment:
+    expire-minutes: ${PAYMENT_EXPIRE_MINUTES:15}

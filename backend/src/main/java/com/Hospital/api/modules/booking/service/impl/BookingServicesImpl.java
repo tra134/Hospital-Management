@@ -32,7 +32,6 @@ import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.schedule.entity.TimeSlot;
 import com.Hospital.api.modules.schedule.repository.TimeSlotRepository;
 import com.Hospital.api.modules.schedule.service.IScheduleDoctorServices;
-import com.Hospital.api.modules.schedule.service.ITimeSlotServices;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -63,7 +63,6 @@ public class BookingServicesImpl implements IBookingServices {
     private final IScheduleDoctorServices doctorScheduleServices;
     private final IPaymentServices paymentServices;
     private final IAccountServices accountServices;
-    private final ITimeSlotServices timeSlotServices;
 
     public BookingServicesImpl(
             BookingRepository bookingRepository,
@@ -74,8 +73,7 @@ public class BookingServicesImpl implements IBookingServices {
             IPatientServices patientServices,
             IScheduleDoctorServices doctorScheduleServices,
             IPaymentServices paymentServices,
-            IAccountServices accountServices,
-            ITimeSlotServices timeSlotServices
+            IAccountServices accountServices
     ) {
         this.bookingRepository = bookingRepository;
         this.timeSlotRepository = timeSlotRepository;
@@ -86,11 +84,8 @@ public class BookingServicesImpl implements IBookingServices {
         this.doctorScheduleServices = doctorScheduleServices;
         this.paymentServices = paymentServices;
         this.accountServices = accountServices;
-        this.timeSlotServices = timeSlotServices;
     }
 
-    // TODO: slot capacity is checked here but only consumed once payment succeeds, so two
-    //  concurrent bookings can overbook a slot. Tracked in work_on_improvement.md.
     @Override
     @Transactional
     public PaymentResponse createBookingAndPayment(String token, BookingRequest request, String origin) {
@@ -105,7 +100,9 @@ public class BookingServicesImpl implements IBookingServices {
         List<TimeSlot> timeSlots = new ArrayList<>();
         List<DoctorSchedule> pickedSchedules = new ArrayList<>();
         for (String timeSlotId : request.timeSlotIds()) {
-            TimeSlot timeSlot = timeSlotServices.findTimeSlotByTimeSlotId(timeSlotId);
+            // The lock makes concurrent bookings of this slot wait, so the capacity check below holds
+            TimeSlot timeSlot = timeSlotRepository.findByIdForUpdate(timeSlotId)
+                    .orElseThrow(() -> new NotFoundException("Time slot not found"));
             DoctorSchedule doctorSchedule = doctorScheduleServices.getDoctorScheduleByTimeSlotId(timeSlotId);
 
             if (pickedSchedules.contains(doctorSchedule)) {
@@ -117,7 +114,10 @@ public class BookingServicesImpl implements IBookingServices {
                     throw new BadRequestException("Duplicate department");
                 }
             }
-            if (timeSlot.getCurrentSlot() >= timeSlot.getMaxSlot()) {
+            // Unpaid MoMo and VNPay bookings hold their place until their payment expires
+            long pending = bookingRepository.countPendingReservations(
+                    timeSlotId, TransactionStatus.PENDING, Instant.now());
+            if (timeSlot.getCurrentSlot() + pending >= timeSlot.getMaxSlot()) {
                 throw new BadRequestException("Doctor schedule is full");
             }
             if (bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(

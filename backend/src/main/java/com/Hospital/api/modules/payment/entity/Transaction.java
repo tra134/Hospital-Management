@@ -59,6 +59,12 @@ public class Transaction {
     private String momoTransactionId;
     private PaymentType paymentType;
 
+    // Set only for MoMo and VNPay, which can be paid later; the expiry job fails it after this time
+    private Instant expiresAt;
+
+    @Column(length = 32)
+    private String failureReason;
+
     // --- Relationships ---
     @OneToMany(mappedBy = "transaction")
     @JsonBackReference
