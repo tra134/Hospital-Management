@@ -669,6 +669,21 @@ database.
 
 ### Load tests
 
+Payment correctness and query performance were checked with k6 on a local machine with up to 50
+virtual users:
+
+1. **No double booking:** 50 users try to book the last place in one time slot at the same moment.
+   1 succeeds, 49 are rejected as full (`400`), with 0 server errors and no overbooking.
+2. **Idempotent IPN:** 20 users send 400 MoMo IPN requests with the same `orderId` and `transId`.
+   1 payment is recorded, the other 399 are recognised as `DUPLICATE`, and no booking or slot is
+   counted twice.
+3. **N+1 fix on `GET /api/doctors`** (50 users for 30 s, median of 3 runs, SQL logging off):
+   - SQL statements per request: **135 → 9** (-93.3%).
+   - p95 latency: **177.0 ms → 62.8 ms** (-64.5%).
+   - Throughput: **about 497 → 1,320 requests per second** (+166%), 0% errors.
+
+The details follow.
+
 `tests/load/` has k6 scripts for the payment and booking paths. Run them on a laptop with
 [k6](https://k6.io) against a disposable database only; `tests/load/README.md` has the seed and
 the commands. None of them calls the MoMo or VNPay sandbox.
