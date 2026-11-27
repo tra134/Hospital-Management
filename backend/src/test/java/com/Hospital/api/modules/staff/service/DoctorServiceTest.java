@@ -1,6 +1,16 @@
 package com.Hospital.api.modules.staff.service;
 
 import com.Hospital.api.modules.account.entity.Account;
+import com.Hospital.api.modules.organization.entity.MedicalService;
+import com.Hospital.api.modules.organization.entity.Room;
+import com.Hospital.api.modules.rating.dto.response.RatingItemResponse;
+import com.Hospital.api.modules.schedule.constant.ScheduleSession;
+import com.Hospital.api.modules.schedule.constant.ScheduleType;
+import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleItemResponse;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
+import com.Hospital.api.modules.schedule.entity.TimeSlot;
+import com.Hospital.api.modules.staff.dto.response.DoctorItemResponse;
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.rating.entity.Rating;
@@ -459,5 +469,130 @@ class DoctorServiceTest {
         assertThat(captor.getValue()).isEqualTo(org.springframework.data.domain.PageRequest.of(0, 1));
         assertThat(result.page()).isZero();
         assertThat(result.limit()).isEqualTo(1);
+    }
+
+    // ==================== getMedicalExaminationDoctors ====================
+
+    private record TestRating(UUID doctorId, int ratingPoint, String review, Instant createdAt,
+                              boolean deleted, String patientName) implements RatingRepository.DoctorRating {
+        public UUID getDoctorId() { return doctorId; }
+        public int getRatingPoint() { return ratingPoint; }
+        public String getReview() { return review; }
+        public Instant getCreatedAt() { return createdAt; }
+        public boolean isDeleted() { return deleted; }
+        public String getPatientName() { return patientName; }
+    }
+
+    private static TimeSlot timeSlot(DoctorSchedule schedule, int timeId, int currentSlot, boolean deleted) {
+        TimeSlot slot = new TimeSlot(schedule, 10, 1, timeId);
+        slot.setCurrentSlot(currentSlot);
+        slot.setDeleted(deleted);
+        return slot;
+    }
+
+    private static DoctorSchedule schedule(Doctor owner, LocalDate date, ScheduleSession session,
+                                           Room room, MedicalService service) {
+        DoctorSchedule schedule = new DoctorSchedule();
+        schedule.setDoctorScheduleId(UUID.randomUUID());
+        schedule.setDoctor(owner);
+        schedule.setDate(date);
+        schedule.setScheduleSession(session);
+        schedule.setRoom(room);
+        schedule.setMedicalService(service);
+        return schedule;
+    }
+
+    @Test
+    @DisplayName("Doctor list loads schedules and ratings for the whole page at once and keeps the item content")
+    void medicalExaminationDoctors_batchesSchedulesAndRatings() {
+        Doctor second = new Doctor();
+        second.setStaffId(UUID.randomUUID());
+        second.setFullName("Dr. Jones");
+        second.setDegree(Degree.BS);
+        second.setRating(3.0);
+        second.setDepartment(department);
+
+        Room room = new Room();
+        room.setRoomName("A101");
+        MedicalService service = new MedicalService();
+        service.setServiceName("General check");
+        service.setPrice(200000);
+
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        DoctorSchedule first = schedule(doctor, tomorrow, ScheduleSession.MORNING, room, service);
+        first.getTimeSlots().addAll(List.of(
+                timeSlot(first, 3, 2, false), timeSlot(first, 1, 5, false), timeSlot(first, 2, 0, true)));
+        DoctorSchedule later = schedule(doctor, tomorrow.plusDays(1), ScheduleSession.AFTERNOON, null, service);
+        DoctorSchedule secondSchedule = schedule(second, tomorrow, ScheduleSession.MORNING, room, service);
+        secondSchedule.getTimeSlots().add(timeSlot(secondSchedule, 4, 1, false));
+
+        Instant ratedAt = Instant.parse("2026-01-02T03:04:05Z");
+        List<RatingRepository.DoctorRating> ratings = List.of(
+                new TestRating(staffId, 5, "Great", ratedAt, false, "Patient A"),
+                new TestRating(second.getStaffId(), 2, "Slow", ratedAt, false, null),
+                new TestRating(staffId, 1, "Old", ratedAt, true, "Patient B"),
+                new TestRating(staffId, 4, null, ratedAt, false, "Patient C"));
+
+        when(departmentServices.getDepartmentById(1)).thenReturn(department);
+        when(doctorRepository.findDoctorsForBooking(eq(""), isNull(), eq("Cardiology"), any(LocalDate.class),
+                eq(ScheduleType.EXAMINATION), eq(org.springframework.data.domain.PageRequest.of(0, 10))))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(doctor, second),
+                        org.springframework.data.domain.PageRequest.of(0, 10), 2));
+        when(doctorScheduleRepository.findValidSchedulesForBooking(
+                eq(List.of(staffId, second.getStaffId())), any(LocalDate.class), eq(ScheduleType.EXAMINATION)))
+                .thenReturn(List.of(first, secondSchedule, later));
+        when(ratingRepository.findDoctorRatings(List.of(staffId, second.getStaffId()))).thenReturn(ratings);
+
+        PaginationResponse<DoctorItemResponse> result =
+                doctorServices.getMedicalExaminationDoctors("", 1, null, 1, 10);
+
+        assertThat(result.totalItems()).isEqualTo(2);
+        assertThat(result.totalPages()).isEqualTo(1);
+        assertThat(result.page()).isEqualTo(1);
+        assertThat(result.limit()).isEqualTo(10);
+
+        DoctorItemResponse smith = result.items().get(0);
+        assertThat(smith).isEqualTo(new DoctorItemResponse(
+                staffId, "Dr. Smith", null, null, Degree.BS, "Cardiology",
+                List.of(
+                        new DoctorScheduleItemResponse(first.getDoctorScheduleId(), "A101", "General check",
+                                tomorrow, ScheduleSession.MORNING, List.of(
+                                new DoctorScheduleItemResponse.TimeSlotItem(
+                                        "1-" + first.getDoctorScheduleId(), 1, 10, 5),
+                                new DoctorScheduleItemResponse.TimeSlotItem(
+                                        "3-" + first.getDoctorScheduleId(), 3, 10, 2))),
+                        new DoctorScheduleItemResponse(later.getDoctorScheduleId(), null, "General check",
+                                tomorrow.plusDays(1), ScheduleSession.AFTERNOON, List.of())),
+                200000, 4.5, 2,
+                List.of(new RatingItemResponse(5, "Great", ratedAt, "Patient A"),
+                        new RatingItemResponse(1, "Old", ratedAt, "Patient B"),
+                        new RatingItemResponse(4, null, ratedAt, "Patient C"))));
+
+        DoctorItemResponse jones = result.items().get(1);
+        assertThat(jones.doctorName()).isEqualTo("Dr. Jones");
+        assertThat(jones.rating()).isEqualTo(3.0);
+        assertThat(jones.totalRating()).isEqualTo(1);
+        assertThat(jones.ratings()).containsExactly(new RatingItemResponse(2, "Slow", ratedAt, null));
+        assertThat(jones.doctorSchedules()).singleElement()
+                .satisfies(item -> assertThat(item.timeSlots()).extracting(DoctorScheduleItemResponse.TimeSlotItem::timeId)
+                        .containsExactly(4));
+
+        verify(doctorScheduleRepository, times(1)).findValidSchedulesForBooking(anyCollection(), any(), any());
+        verify(ratingRepository, times(1)).findDoctorRatings(anyCollection());
+        verify(ratingRepository, never()).countByDoctorAndDeletedIsFalse(any());
+    }
+
+    @Test
+    @DisplayName("Doctor list with an empty page runs no schedule or rating query")
+    void medicalExaminationDoctors_emptyPage() {
+        when(doctorRepository.findDoctorsForBooking(eq("x"), isNull(), eq(""), any(LocalDate.class),
+                eq(ScheduleType.EXAMINATION), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        PaginationResponse<DoctorItemResponse> result =
+                doctorServices.getMedicalExaminationDoctors("x", null, null, 1, 10);
+
+        assertThat(result.items()).isEmpty();
+        verifyNoInteractions(doctorScheduleRepository, ratingRepository);
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -82,15 +83,19 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             LocalDate endDate
     );
 
+    // Not paginated, so fetching the timeSlots collection here is safe and avoids one query per schedule.
     @Query("SELECT ds FROM DoctorSchedule ds " +
-            "WHERE ds.doctor = :doctor " +
+            "LEFT JOIN FETCH ds.timeSlots " +
+            "LEFT JOIN FETCH ds.room " +
+            "LEFT JOIN FETCH ds.medicalService " +
+            "WHERE ds.doctor.staffId IN :doctorIds " +
             "AND ds.date > :today " +
             "AND ds.deleted = false " +
             "AND ds.scheduleType = :examinationType " +
             "ORDER BY ds.date ASC, ds.scheduleSession ASC"
     )
     List<DoctorSchedule> findValidSchedulesForBooking(
-            @Param("doctor") Doctor doctor,
+            @Param("doctorIds") Collection<UUID> doctorIds,
             @Param("today") LocalDate today,
             @Param("examinationType") ScheduleType examinationType);
 

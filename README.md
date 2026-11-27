@@ -680,7 +680,20 @@ on), PostgreSQL in Docker and k6 at the same time:
 |---|---|---|
 | `last-slot-race.js` | 50 users book the last place of one slot at the same moment, paying by wallet | 1 booked, 49 rejected as full, 0 server errors, slot 1/1, 1 wallet charged |
 | `ipn-idempotency.js` | 20 users send the same signed MoMo IPN 400 times | 400/400 answered 204, 1 `SUCCESS` and 399 `DUPLICATE`, slot counted once, p95 134 ms |
-| `baseline.js` | 50 users for 30 s on departments, doctors and profiles | 0% errors in 4 runs; p95 112, 229, 175 and 166 ms against a 200 ms target |
+| `baseline.js` | 50 users for 30 s on departments, doctors and profiles | Before the doctor list fix below: 0% errors in 4 runs; p95 112, 229, 175 and 166 ms against a 200 ms target |
+
+`GET /api/doctors` used to send separate queries for each doctor, schedule and rating: 135 SQL
+statements for a page of 3 doctors. It now loads the schedules and ratings for the whole page in
+one query each, so the same page takes 9 statements. All 24 test requests (8 departments, 3 page
+sizes) returned exactly the same JSON as before. `baseline.js` was run 3 times per setting on the
+same seeded database, and the table shows the median:
+
+| SQL logging | p95 before | p95 after | Requests per second, before → after |
+|---|---|---|---|
+| on | 224.3 ms | 64.7 ms | about 395 → 1,275 |
+| off | 177.0 ms | 62.8 ms | about 497 → 1,320 |
+
+SQL logging (`show-sql`, `format_sql`) is now on only with the `dev` profile.
 
 The expiry path was checked by hand with `PAYMENT_EXPIRE_MINUTES=1`: an unpaid MoMo order became
 `FAILED/EXPIRED` within about a minute, and a valid IPN sent afterwards got 204, left the booking

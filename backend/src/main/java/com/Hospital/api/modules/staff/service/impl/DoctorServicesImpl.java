@@ -153,20 +153,39 @@ public class DoctorServicesImpl implements IDoctorServices {
         Department department = departmentId == null ? null : departmentServices.getDepartmentById(departmentId);
         String departmentName = department == null ? "" : department.getDepartmentName();
 
+        LocalDate today = LocalDate.now(DateCommon.ZONE);
         Page<Doctor> doctors = doctorRepository.findDoctorsForBooking(
-                fullName, degree, departmentName, LocalDate.now(DateCommon.ZONE), ScheduleType.EXAMINATION, pageable
+                fullName, degree, departmentName, today, ScheduleType.EXAMINATION, pageable
         );
 
-        List<DoctorItemResponse> results = doctors.getContent().stream()
-                .map(doctor -> {
-                    List<DoctorSchedule> doctorSchedules = doctorScheduleRepository.findValidSchedulesForBooking(
-                            doctor, LocalDate.now(DateCommon.ZONE), ScheduleType.EXAMINATION
-                    );
-                    double price = doctorSchedules.get(0).getMedicalService().getPrice();
-                    long totalRating = ratingRepository.countByDoctorAndDeletedIsFalse(doctor);
-                    return DoctorItemResponse.from(doctor, doctorSchedules, price, totalRating);
-                })
-                .toList();
+        // Load schedules and ratings for the whole page in one query each, not one per doctor.
+        List<UUID> doctorIds = doctors.getContent().stream().map(Doctor::getStaffId).toList();
+        List<DoctorItemResponse> results = List.of();
+        if (!doctorIds.isEmpty()) {
+            Map<UUID, List<DoctorSchedule>> schedulesByDoctor = doctorScheduleRepository
+                    .findValidSchedulesForBooking(doctorIds, today, ScheduleType.EXAMINATION).stream()
+                    .collect(Collectors.groupingBy(schedule -> schedule.getDoctor().getStaffId()));
+            Map<UUID, List<RatingRepository.DoctorRating>> ratingsByDoctor = ratingRepository
+                    .findDoctorRatings(doctorIds).stream()
+                    .collect(Collectors.groupingBy(RatingRepository.DoctorRating::getDoctorId));
+
+            results = doctors.getContent().stream()
+                    .map(doctor -> {
+                        List<DoctorSchedule> doctorSchedules =
+                                schedulesByDoctor.getOrDefault(doctor.getStaffId(), List.of());
+                        List<RatingRepository.DoctorRating> ratings =
+                                ratingsByDoctor.getOrDefault(doctor.getStaffId(), List.of());
+                        double price = doctorSchedules.get(0).getMedicalService().getPrice();
+                        // The list shows every rating, but the total counts only non-deleted ones.
+                        long totalRating = ratings.stream().filter(rating -> !rating.isDeleted()).count();
+                        List<RatingItemResponse> ratingItems = ratings.stream()
+                                .map(rating -> new RatingItemResponse(rating.getRatingPoint(), rating.getReview(),
+                                        rating.getCreatedAt(), rating.getPatientName()))
+                                .toList();
+                        return DoctorItemResponse.from(doctor, doctorSchedules, price, totalRating, ratingItems);
+                    })
+                    .toList();
+        }
 
         return PaginationResponse.<DoctorItemResponse>builder()
                 .totalPages(doctors.getTotalPages())

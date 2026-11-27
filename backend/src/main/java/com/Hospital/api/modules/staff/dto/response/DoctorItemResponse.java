@@ -27,7 +27,8 @@ public record DoctorItemResponse(
     public static DoctorItemResponse from(Doctor doctor,
                                           List<DoctorSchedule> doctorSchedules,
                                           double price,
-                                          long totalRating) {
+                                          long totalRating,
+                                          List<RatingItemResponse> ratings) {
         return new DoctorItemResponse(
                 doctor.getStaffId(),
                 doctor.getFullName(),
@@ -41,7 +42,7 @@ public record DoctorItemResponse(
                 price,
                 doctor.getRating(),
                 totalRating,
-                doctor.getRatings().stream().map(RatingItemResponse::from).toList()
+                ratings
         );
     }
 }
