@@ -4,6 +4,7 @@ import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse
 import com.Hospital.api.modules.pharmacy.dto.response.PrescriptionItemResponse;
 import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.staff.entity.Doctor;
+import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import com.Hospital.api.modules.pharmacy.entity.PrescriptionItem;
@@ -23,6 +24,9 @@ public record MedicalRecordResponse(
         double price,
         List<PrescriptionItemResponse> prescription,
         String diagnosis,
+        String icd10Code,
+        String icd10Name,
+        String icd10Group,
         String symptom,
         MedicalExamState state
 ) {
@@ -30,6 +34,7 @@ public record MedicalRecordResponse(
         Doctor doctor = record.getDoctorSchedule().getDoctor();
         Room room = record.getDoctorSchedule().getRoom();
         Prescription prescription = record.getPrescription();
+        Icd10Code icd10 = record.getIcd10();
 
         return new MedicalRecordResponse(
                 Optional.ofNullable(room).map(Room::getRoomName).orElse(null),
@@ -44,6 +49,9 @@ public record MedicalRecordResponse(
                 prescription != null ? prescription.getTotalCost() : 0,
                 resolvePrescriptionItems(prescription),
                 record.getDiagnosis(),
+                icd10 != null ? icd10.getCode() : null,
+                icd10 != null ? icd10.getNameVi() : null,
+                icd10 != null ? icd10.getGroupName() : null,
                 record.getSymptom(),
                 record.getState()
         );

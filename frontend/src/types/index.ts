@@ -73,6 +73,9 @@ export interface MedicalRecordDetail {
   departmentName: string;
   symptom: string | null;
   diagnosis: string | null;
+  icd10Code: string | null;
+  icd10Name: string | null;
+  icd10Group: string | null;
   prescriptionItems: PrescriptionItem[] | null;
   reExaminationDate: string | null;
 }

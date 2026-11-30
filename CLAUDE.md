@@ -65,6 +65,12 @@ name Claude or any other AI.
   IPN) may add the columns `transactions.expires_at` and `transactions.failure_reason`, the
   `payment_events` table, a payment expiry scheduled job, slot locking at booking time, and k6
   scripts in `tests/load/`. It adds no dependency, no endpoint and no change to existing columns.
+- Exception approved by the owner on 2026-11-30: Phase E in `plan.md` (ICD-10 codes and discharge
+  email) may add the `icd10_code` table, the nullable column `icd_code` on
+  `medical_examination_record` and `hospital_admission`, the `GET /api/icd10` endpoint, optional
+  ICD-10 fields in the medical record and hospital admission JSON, `@EnableAsync` with a discharge
+  email event, and the ICD-10 display on the medical record detail screen. It adds no dependency
+  and no change to existing columns.
 
 ## 5. Secrets and data
 

@@ -24,6 +24,7 @@ import com.Hospital.api.modules.examination.dto.response.MedicalRecordItemRespon
 import com.Hospital.api.modules.examination.dto.response.MedicalRecordResponse;
 import com.Hospital.api.modules.examination.dto.response.PatientHistoryMedicalRecord;
 import com.Hospital.api.modules.examination.dto.response.PatientHistoryRecordDetails;
+import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.examination.repository.MedicalExaminationRepository;
@@ -80,6 +81,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
     private final IPrescriptionServices prescriptionServices;
     private final IScheduleDoctorServices scheduleDoctorServices;
     private final IPrescriptionItemServices prescriptionItemServices;
+    private final DiagnosisEnricher diagnosisEnricher;
 
     public MedicalExamServicesImpl(
             IBookingServices bookingServices,
@@ -95,7 +97,8 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             IMedicalTestServices medicalTestServices,
             IPrescriptionServices prescriptionServices,
             IScheduleDoctorServices scheduleDoctorServices,
-            IPrescriptionItemServices prescriptionItemServices
+            IPrescriptionItemServices prescriptionItemServices,
+            DiagnosisEnricher diagnosisEnricher
     ) {
         this.bookingServices = bookingServices;
         this.bookingRepository = bookingRepository;
@@ -111,6 +114,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         this.prescriptionServices = prescriptionServices;
         this.scheduleDoctorServices = scheduleDoctorServices;
         this.prescriptionItemServices = prescriptionItemServices;
+        this.diagnosisEnricher = diagnosisEnricher;
     }
 
     @Override
@@ -253,8 +257,11 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             throw new BadRequestException("Re-examination date is invalid");
         }
 
+        Icd10Code icd10 = diagnosisEnricher.enrich(request.icd10Code(), request.diagnosis());
+
         record.setSymptom(request.symptom());
         record.setDiagnosis(request.diagnosis());
+        record.setIcd10(icd10);
         record.setReExaminationDate(request.dateOfReExamination());
         medicalExaminationRepository.save(record);
 
@@ -396,6 +403,8 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             throw new BadRequestException("Hospital Admission cannot be updated");
         }
 
+        Icd10Code icd10 = diagnosisEnricher.enrich(request.icd10Code(), request.diagnosis());
+
         hospitalAdmission.setDoctor(doctor);
         hospitalAdmission.setDoctorName(doctor.getFullName());
         hospitalAdmission.setPatientProfile(record.getPatientProfile());
@@ -403,12 +412,14 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         hospitalAdmission.setAdmissionDate(request.admissionDate());
         hospitalAdmission.setSymptom(request.symptom());
         hospitalAdmission.setDiagnosis(request.diagnosis());
+        hospitalAdmission.setIcd10(icd10);
         hospitalAdmission.setHistoryOfAllergy(request.historyOfAllergy());
         hospitalAdmission.setUnderlyingDisease(request.underlyingDisease());
         hospitalAdmissionRepository.save(hospitalAdmission);
 
         record.setSymptom(request.symptom());
         record.setDiagnosis(request.diagnosis());
+        record.setIcd10(icd10);
         medicalExaminationRepository.save(record);
 
         return HospitalAdmissionResponse.from(hospitalAdmission);

@@ -110,7 +110,7 @@ class AssistantServicesImplTest {
                 "0901234567", "079123456789", null, null, null, null, null, null, null, "PC999", null);
         when(medicalExamServices.patientGetMedicalRecordDetails(AUTH, recordId)).thenReturn(
                 new PatientHistoryRecordDetails(profile, "BK-SECRET", LocalDate.of(2026, 5, 1), "BS Lan", "Nội",
-                        "ho", "viêm họng", List.of(new PrescriptionItemResponse(null, "Paracetamol", 10, "2 viên/ngày", 0)),
+                        "ho", "viêm họng", null, null, null, List.of(new PrescriptionItemResponse(null, "Paracetamol", 10, "2 viên/ngày", 0)),
                         null));
 
         AssistantAnswerResponse response = service.ask(AUTH, new AskAssistantRequest("Tôi bị gì?", null, null, null));
@@ -136,6 +136,7 @@ class AssistantServicesImplTest {
                 "0911111111", "PC123");
         when(medicalExamServices.doctorGetMedicalExamination(AUTH, examId)).thenReturn(
                 new DoctorMedicalRecordResponse(patient, Instant.parse("2026-05-01T00:00:00Z"), "sốt", "cúm",
+                        null, null, null,
                         List.of(new HistoryMedicalRecordRequest(UUID.randomUUID(), LocalDate.of(2026, 1, 2), "Nội")),
                         null));
 

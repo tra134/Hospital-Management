@@ -17,6 +17,7 @@ import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.schedule.entity.TimeSlot;
 import com.Hospital.api.modules.payment.entity.PaymentEvent;
 import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.payment.event.DischargePaidEvent;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
@@ -43,6 +44,7 @@ import com.Hospital.api.common.exception.StatusCodeException;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -97,6 +99,7 @@ public class PaymentServicesImpl implements IPaymentServices {
     private final IDischargeServices dischargeServices;
     private final ITreatmentMedicineServices treatmentMedicineServices;
     private final PaymentEventRepository paymentEventRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PaymentServicesImpl(
             MomoConfig momoConfig,
@@ -109,7 +112,8 @@ public class PaymentServicesImpl implements IPaymentServices {
             HospitalAdmissionRepository hospitalAdmissionRepository,
             IDischargeServices dischargeServices,
             ITreatmentMedicineServices treatmentMedicineServices,
-            PaymentEventRepository paymentEventRepository) {
+            PaymentEventRepository paymentEventRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.momoConfig = momoConfig;
         this.walletServices = walletServices;
         this.accountServices = accountServices;
@@ -121,6 +125,7 @@ public class PaymentServicesImpl implements IPaymentServices {
         this.dischargeServices = dischargeServices;
         this.treatmentMedicineServices = treatmentMedicineServices;
         this.paymentEventRepository = paymentEventRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -941,6 +946,7 @@ public class PaymentServicesImpl implements IPaymentServices {
                     transaction.getAmount()
             );
             hospitalAdmissionRepository.save(hospitalAdmission);
+            eventPublisher.publishEvent(new DischargePaidEvent(transaction.getTransactionId()));
         }
 
         return transaction;

@@ -6,12 +6,14 @@ import com.microsoft.graph.authentication.TokenCredentialAuthProvider;
 import com.microsoft.graph.models.*;
 import com.microsoft.graph.requests.GraphServiceClient;
 import com.Hospital.api.common.exception.BadRequestException;
+import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Request;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedList;
@@ -97,6 +99,23 @@ public class MSGraphServicesImpl implements IMSGraphServices {
             message.setTo(recipient);
             message.setSubject(subject);
             message.setText(content);
+            emailSender.send(message);
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to send email to {}", recipient, e);
+            return false;
+        }
+    }
+
+    @Override
+    public boolean sendHtmlEmail(String recipient, String subject, String html) {
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(fromAddress);
+            helper.setTo(recipient);
+            helper.setSubject(subject);
+            helper.setText(html, true);
             emailSender.send(message);
             return true;
         } catch (Exception e) {

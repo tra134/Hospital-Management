@@ -24,12 +24,16 @@ public record HospitalAdmissionRequest(
         String underlyingDisease,
 
         @Size(max = 2000, message = "History of allergy must not exceed 2000 characters")
-        String historyOfAllergy
+        String historyOfAllergy,
+
+        @Size(max = 10, message = "ICD-10 code must not exceed 10 characters")
+        String icd10Code // optional
 ) {
     public HospitalAdmissionRequest {
         diagnosis = diagnosis == null ? null : diagnosis.trim();
         symptom = symptom == null ? null : symptom.trim();
         underlyingDisease = underlyingDisease == null ? null : underlyingDisease.trim();
         historyOfAllergy = historyOfAllergy == null ? null : historyOfAllergy.trim();
+        icd10Code = icd10Code == null || icd10Code.isBlank() ? null : icd10Code.trim();
     }
 }

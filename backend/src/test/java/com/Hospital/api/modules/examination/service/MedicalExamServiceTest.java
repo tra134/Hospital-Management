@@ -8,13 +8,20 @@ import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.booking.service.IBookingServices;
 import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.examination.dto.request.UpdateMedicalRecordRequest;
+import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.examination.repository.MedicalExaminationRepository;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
+import com.Hospital.api.modules.examination.service.impl.DiagnosisEnricher;
 import com.Hospital.api.modules.examination.service.impl.MedicalExamServicesImpl;
+import com.Hospital.api.modules.inpatient.dto.request.HospitalAdmissionRequest;
+import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import com.Hospital.api.modules.organization.entity.Department;
+import com.Hospital.api.modules.organization.entity.MedicalService;
+import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.patient.repository.PatientProfileRepository;
 import com.Hospital.api.modules.patient.service.IPatientProfileServices;
 import com.Hospital.api.modules.patient.service.IPatientServices;
@@ -30,6 +37,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -41,7 +49,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -76,6 +86,8 @@ class MedicalExamServiceTest {
     private IScheduleDoctorServices scheduleDoctorServices;
     @Mock
     private IPrescriptionItemServices prescriptionItemServices;
+    @Mock
+    private DiagnosisEnricher diagnosisEnricher;
 
     @InjectMocks
     private MedicalExamServicesImpl service;
@@ -180,7 +192,7 @@ class MedicalExamServiceTest {
     void update_pastReExamination() {
         when(doctorServices.getDoctorByToken("t")).thenReturn(me);
         UpdateMedicalRecordRequest request = new UpdateMedicalRecordRequest(
-                "cough", "cold", LocalDate.now(DateCommon.ZONE).minusDays(1));
+                "cough", "cold", LocalDate.now(DateCommon.ZONE).minusDays(1), null);
 
         assertThatThrownBy(() -> service.doctorUpdateMedicalRecord(
                 "t", record.getMedicalExaminationRecordId(), request))
@@ -238,5 +250,83 @@ class MedicalExamServiceTest {
         assertThatThrownBy(() -> service.acceptMedicalExamination(
                 "t", record.getMedicalExaminationRecordId(), UUID.randomUUID()))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("Updating a record stores the ICD-10 code returned by the enricher")
+    void update_setsIcd10() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        Icd10Code icd10 = mock(Icd10Code.class);
+        when(diagnosisEnricher.enrich("J18.9", "viem phoi")).thenReturn(icd10);
+        UpdateMedicalRecordRequest request = new UpdateMedicalRecordRequest(
+                "ho", "viem phoi", null, "J18.9");
+
+        service.doctorUpdateMedicalRecord("t", record.getMedicalExaminationRecordId(), request);
+
+        assertThat(record.getIcd10()).isSameAs(icd10);
+        verify(medicalExaminationRepository).save(record);
+    }
+
+    @Test
+    @DisplayName("An unknown ICD-10 code on update saves nothing")
+    void update_unknownIcd10() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        when(diagnosisEnricher.enrich("X99.9", "cold"))
+                .thenThrow(new BadRequestException("ICD-10 code not found"));
+        UpdateMedicalRecordRequest request = new UpdateMedicalRecordRequest("cough", "cold", null, "X99.9");
+
+        assertThatThrownBy(() -> service.doctorUpdateMedicalRecord(
+                "t", record.getMedicalExaminationRecordId(), request))
+                .isInstanceOf(BadRequestException.class);
+        verify(medicalExaminationRepository, never()).save(any());
+        assertThat(record.getDiagnosis()).isNull();
+    }
+
+    @Test
+    @DisplayName("A hospital admission and its record get the same ICD-10 code from one lookup")
+    void admission_setsIcd10() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        Icd10Code icd10 = mock(Icd10Code.class);
+        when(diagnosisEnricher.enrich("J18.9", "viem phoi")).thenReturn(icd10);
+        HospitalAdmissionRequest request = new HospitalAdmissionRequest(
+                LocalDate.now(DateCommon.ZONE), "viem phoi", "ho", null, null, "J18.9");
+
+        service.doctorHospitalAdmission("t", record.getMedicalExaminationRecordId(), request);
+
+        ArgumentCaptor<HospitalAdmission> saved = ArgumentCaptor.forClass(HospitalAdmission.class);
+        verify(hospitalAdmissionRepository).save(saved.capture());
+        assertThat(saved.getValue().getIcd10()).isSameAs(icd10);
+        assertThat(record.getIcd10()).isSameAs(icd10);
+        verify(diagnosisEnricher, times(1)).enrich(any(), any());
+    }
+
+    @Test
+    @DisplayName("An unknown ICD-10 code on admission saves nothing")
+    void admission_unknownIcd10() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        when(diagnosisEnricher.enrich("X99.9", "cold"))
+                .thenThrow(new BadRequestException("ICD-10 code not found"));
+        HospitalAdmissionRequest request = new HospitalAdmissionRequest(
+                LocalDate.now(DateCommon.ZONE), "cold", "cough", null, null, "X99.9");
+
+        assertThatThrownBy(() -> service.doctorHospitalAdmission(
+                "t", record.getMedicalExaminationRecordId(), request))
+                .isInstanceOf(BadRequestException.class);
+        verify(hospitalAdmissionRepository, never()).save(any());
+        verify(medicalExaminationRepository, never()).save(any());
+    }
+
+    private void givenPatientAndService() {
+        MedicalService medicalService = new MedicalService();
+        medicalService.setDepartment(department);
+        schedule.setMedicalService(medicalService);
+        Patient patient = new Patient();
+        patient.setPatientCode("PC1");
+        record.setPatient(patient);
+        PatientProfile profile = new PatientProfile();
+        profile.setFullName("Nguyen Van A");
+        record.setPatientProfile(profile);
     }
 }

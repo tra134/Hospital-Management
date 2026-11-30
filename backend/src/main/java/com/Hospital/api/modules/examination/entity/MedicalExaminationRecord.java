@@ -84,6 +84,11 @@ public class MedicalExaminationRecord {
     @JsonBackReference
     private HospitalAdmission hospitalAdmission;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "icd_code")
+    @JsonBackReference
+    private Icd10Code icd10;
+
     @PrePersist
     public void prePersist() {
         this.medicalExaminationRecordId = UUID.randomUUID();

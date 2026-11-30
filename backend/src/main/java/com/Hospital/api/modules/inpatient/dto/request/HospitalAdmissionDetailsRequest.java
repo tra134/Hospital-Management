@@ -5,6 +5,7 @@ import com.Hospital.api.modules.staff.constant.Degree;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.address.entity.District;
+import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.patient.entity.Patient;
@@ -28,6 +29,9 @@ public record HospitalAdmissionDetailsRequest(
         String doctorName,
         Degree doctorDegree,
         String diagnosis,
+        String icd10Code,
+        String icd10Name,
+        String icd10Group,
         String symptom,
         LocalDate admissionDate,
         Instant createdDate,
@@ -41,6 +45,7 @@ public record HospitalAdmissionDetailsRequest(
         Province province = district != null ? district.getProvince() : null;
 
         Doctor doctor = admission.getDoctor();
+        Icd10Code icd10 = admission.getIcd10();
 
         return new HospitalAdmissionDetailsRequest(
                 admission.getHospitalAdmissionId(),
@@ -55,6 +60,9 @@ public record HospitalAdmissionDetailsRequest(
                 doctor != null ? doctor.getFullName() : null,
                 doctor != null ? doctor.getDegree() : null,
                 admission.getDiagnosis(),
+                icd10 != null ? icd10.getCode() : null,
+                icd10 != null ? icd10.getNameVi() : null,
+                icd10 != null ? icd10.getGroupName() : null,
                 admission.getSymptom(),
                 admission.getAdmissionDate(),
                 admission.getCreatedAt(),

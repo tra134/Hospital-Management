@@ -22,6 +22,7 @@ import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.payment.entity.PaymentEvent;
 import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.payment.event.DischargePaidEvent;
 import com.Hospital.api.modules.payment.repository.PaymentEventRepository;
 import com.Hospital.api.modules.payment.repository.TransactionRepository;
 import com.Hospital.api.modules.payment.service.impl.PaymentServicesImpl;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -79,6 +81,8 @@ class PaymentServiceTest {
     private ITreatmentMedicineServices treatmentMedicineServices;
     @Mock
     private PaymentEventRepository paymentEventRepository;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private PaymentServicesImpl service;
     private Account account;
@@ -88,7 +92,7 @@ class PaymentServiceTest {
     void setUp() {
         service = new PaymentServicesImpl(momoConfig, walletServices, accountServices, transactionRepository,
                 bookingRepository, timeSlotRepository, medicalTestRepository, hospitalAdmissionRepository,
-                dischargeServices, treatmentMedicineServices, paymentEventRepository);
+                dischargeServices, treatmentMedicineServices, paymentEventRepository, eventPublisher);
         ReflectionTestUtils.setField(service, "callbackUrl", "http://localhost:8080");
         ReflectionTestUtils.setField(service, "expireMinutes", 15L);
         ReflectionTestUtils.setField(service, "frontendUrl", "http://localhost:8081");
@@ -611,6 +615,18 @@ class PaymentServiceTest {
         assertThat(((PaymentResponse.DirectPayment) response).success()).isTrue();
         assertThat(transaction.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
         assertThat(hospitalAdmission.getPaidDischargeFee()).isTrue();
+        verify(eventPublisher).publishEvent(new DischargePaidEvent(transaction.getTransactionId()));
+    }
+
+    @Test
+    @DisplayName("A successful payment that is not a discharge publishes no discharge event")
+    void nonDischargePayment_noEvent() {
+        transaction.setPaymentType(PaymentType.TOP_UP);
+
+        assertThat(service.paymentWithCash(transaction)).isTrue();
+
+        assertThat(transaction.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     @Test

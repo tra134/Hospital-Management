@@ -65,6 +65,12 @@ export const MedicalRecordDetailScreen: React.FC = () => {
                 <Field label="Bác sĩ" value={record.doctorName} />
                 <Field label="Triệu chứng" value={record.symptom ?? 'Chưa có'} />
                 <Field label="Chẩn đoán" value={record.diagnosis ?? 'Chưa có'} />
+                {record.icd10Code ? (
+                  <>
+                    <Field label="Mã ICD-10" value={`${record.icd10Code} – ${record.icd10Name ?? ''}`} />
+                    <Field label="Nhóm bệnh" value={record.icd10Group ?? 'Chưa có'} />
+                  </>
+                ) : null}
                 <Field
                   label="Ngày tái khám"
                   value={record.reExaminationDate ? formatDate(record.reExaminationDate) : 'Không có'}

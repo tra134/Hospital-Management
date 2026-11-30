@@ -102,6 +102,10 @@ frontend/coverage/
 havent_done.md
 todolist.md
 
+### ICD-10 data (licence forbids redistribution, see tests/db/icd10/README.md) ###
+tests/db/icd10/*.sql
+tests/db/icd10/*.json
+
 ### Markdown docs (temporarily ignored until project is finished) ###
 *.md
 !README.md

@@ -2,6 +2,7 @@ package com.Hospital.api.modules.inpatient.entity;
 
 import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
+import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.staff.entity.Nurse;
@@ -130,6 +131,11 @@ public class HospitalAdmission {
     )
     @JsonBackReference
     private MedicalExaminationRecord medicalExaminationRecord;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "icd_code")
+    @JsonBackReference
+    private Icd10Code icd10;
 
     // --- Lifecycle callbacks ---
 
