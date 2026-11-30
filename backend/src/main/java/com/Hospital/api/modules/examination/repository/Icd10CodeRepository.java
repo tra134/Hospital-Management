@@ -15,6 +15,7 @@ public interface Icd10CodeRepository extends JpaRepository<Icd10Code, String> {
     @Query("select c from Icd10Code c"
             + " where c.code like concat(:code, '%') escape '\\'"
             + " or c.nameSearch like concat('%', :name, '%') escape '\\'"
-            + " order by c.code")
+            + " order by case when c.nameSearch like concat(:name, '%') escape '\\' then 0 else 1 end,"
+            + " length(c.code), c.code")
     List<Icd10Code> search(@Param("code") String codePrefix, @Param("name") String name, Pageable pageable);
 }
