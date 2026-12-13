@@ -7,6 +7,7 @@ import { colors, spacing, typography, borderRadius, shadows } from '../../theme'
 import { Button } from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { bookingApi } from '../../services/api';
+import { canAccess } from '../../navigation/roleScreens';
 import type { RootNavigation } from '../../types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -116,7 +117,7 @@ const faqs = [
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigation>();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { width } = useWindowDimensions();
 
   // Measured width of the content column (excludes web scrollbars); estimate until first layout.
@@ -139,6 +140,11 @@ export const HomeScreen: React.FC = () => {
   const openSpecialty = async (name: string) => {
     if (!isAuthenticated) {
       navigation.navigate('Login');
+      return;
+    }
+    // Booking screens exist only for patients.
+    if (!canAccess(user?.role, 'DoctorList')) {
+      navigation.navigate('Dashboard');
       return;
     }
     try {
