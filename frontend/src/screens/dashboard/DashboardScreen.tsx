@@ -15,6 +15,7 @@ import { colors, spacing, typography, borderRadius, shadows } from '../../theme'
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { staffTilesForRole, type StaffEntryScreen } from '../../navigation/staffRoles';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 type TileRoute =
@@ -24,7 +25,8 @@ type TileRoute =
   | 'MedicalRecords'
   | 'Account'
   | 'Assistant'
-  | 'AdminStatistics';
+  | 'AdminStatistics'
+  | StaffEntryScreen;
 
 const MAX_WIDTH = 1100;
 const PADDING = spacing.lg;
@@ -107,7 +109,12 @@ export const DashboardScreen: React.FC = () => {
   if (!user) return null;
 
   const isNurse = user.role === 'Nurse' || user.role === 'HeadNurse';
-  const roleTiles = user.role === 'User' ? patientTiles : user.role === 'Admin' ? adminTiles : [];
+  const roleTiles =
+    user.role === 'User'
+      ? patientTiles
+      : user.role === 'Admin'
+        ? adminTiles
+        : staffTilesForRole(user.role).map((t) => ({ ...t, icon: t.icon as IconName }));
   const tiles = [...roleTiles, ...commonTiles];
 
   const columns = width >= 1000 ? 3 : width >= 600 ? 2 : 1;
@@ -167,7 +174,7 @@ export const DashboardScreen: React.FC = () => {
               </TouchableOpacity>
             ))}
           </View>
-          {user.role !== 'User' ? (
+          {roleTiles.length === 0 ? (
             <Text style={styles.note}>
               Các tính năng dành cho vai trò này sẽ được bổ sung trong các bản cập nhật tiếp theo.
             </Text>
