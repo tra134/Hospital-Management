@@ -1,0 +1,26 @@
+# Backend only. The database is the external Supabase PostgreSQL configured in backend/.env.
+# Usage: docker compose up --build
+#        SPRING_PROFILES_ACTIVE=dev docker compose up --build   (dev profile)
+services:
+  backend:
+    build:
+      context: ./backend
+    image: hospital-management-backend:local
+    env_file:
+      - path: ./backend/.env
+        required: true
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+    ports:
+      - "8080:8080"
+    # To use Firebase, mount the credentials file and set FIREBASE_CREDENTIALS_PATH=file:/run/secrets/firebase.json
+    # volumes:
+    #   - ./backend/src/main/resources/firebase-service-account.json:/run/secrets/firebase.json:ro
+    healthcheck:
+      # No actuator dependency: check that the HTTP port accepts connections.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped

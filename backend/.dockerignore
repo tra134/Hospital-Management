@@ -1,0 +1,9 @@
+# Keep secrets and build output out of the image build context.
+.env
+.env.*
+**/firebase-service-account.json
+target/
+*.iml
+.idea/
+.vscode/
+*.log

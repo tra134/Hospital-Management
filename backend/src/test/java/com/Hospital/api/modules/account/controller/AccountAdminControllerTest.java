@@ -13,12 +13,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -114,12 +118,13 @@ class AccountAdminControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/admin/accounts/otp-test/{phone} - returns the service result")
-    void otpTest_success() throws Exception {
-        when(accountServices.otpTest("0900000000")).thenReturn("123456");
-
-        mockMvc.perform(get("/api/admin/accounts/otp-test/{phone}", "0900000000"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data", is("123456")));
+    @DisplayName("The always-on admin controller has no OTP test mapping (it lives in AccountAdminDevController)")
+    void otpTest_notMappedHere() {
+        boolean mapped = Arrays.stream(AccountAdminController.class.getDeclaredMethods())
+                .map(m -> m.getAnnotation(GetMapping.class))
+                .filter(Objects::nonNull)
+                .flatMap(g -> Arrays.stream(g.value()))
+                .anyMatch(path -> path.contains("otp-test"));
+        assertFalse(mapped);
     }
 }
