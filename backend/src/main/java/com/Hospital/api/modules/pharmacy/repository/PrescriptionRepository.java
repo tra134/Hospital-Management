@@ -1,7 +1,10 @@
 package com.Hospital.api.modules.pharmacy.repository;
 
+import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.pharmacy.entity.Prescription;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -44,5 +47,20 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, UUID
     List<Prescription> findByPatientProfileAndPrescriptionCode(
             @Param("patientProfile") PatientProfile patientProfile,
             @Param("prescriptionCode") String prescriptionCode
+    );
+
+    // Waiting for a pharmacist: not dispensed, has a live item, and the examination (if any) is done.
+    @Query(value = "SELECT p FROM Prescription p LEFT JOIN p.medicalExaminationRecord r " +
+            "WHERE p.pharmacist IS NULL AND p.deleted = false " +
+            "AND (r IS NULL OR r.state = :doneState) " +
+            "AND EXISTS (SELECT i FROM PrescriptionItem i WHERE i.prescription = p AND i.deleted = false) " +
+            "ORDER BY p.createdAt ASC",
+            countQuery = "SELECT COUNT(p) FROM Prescription p LEFT JOIN p.medicalExaminationRecord r " +
+                    "WHERE p.pharmacist IS NULL AND p.deleted = false " +
+                    "AND (r IS NULL OR r.state = :doneState) " +
+                    "AND EXISTS (SELECT i FROM PrescriptionItem i WHERE i.prescription = p AND i.deleted = false)")
+    Page<Prescription> findPendingForDispense(
+            @Param("doneState") MedicalExamState doneState,
+            Pageable pageable
     );
 }
