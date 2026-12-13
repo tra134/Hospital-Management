@@ -12,6 +12,8 @@ import {
   validatePassword,
   validatePhone,
   validateRequired,
+  parseNumber,
+  validateNumber,
 } from '../../src/utils/validation';
 
 describe('removeDiacritics', () => {
@@ -135,5 +137,38 @@ describe('toIsoDate / validateDateOfBirth', () => {
     expect(validateDateOfBirth('23/11/2026', today)).toBe('Ngày sinh không được ở tương lai');
     expect(validateDateOfBirth('22/11/2026', today)).toBe('');
     expect(validateDateOfBirth('05/01/1990', today)).toBe('');
+  });
+});
+
+describe('parseNumber', () => {
+  it('parses plain non-negative numbers only', () => {
+    expect(parseNumber('150000')).toBe(150000);
+    expect(parseNumber(' 2.5 ')).toBe(2.5);
+    expect(parseNumber('')).toBeNull();
+    expect(parseNumber('-1')).toBeNull();
+    expect(parseNumber('1e3')).toBeNull();
+    expect(parseNumber('12abc')).toBeNull();
+  });
+});
+
+describe('validateNumber', () => {
+  it('requires a value', () => {
+    expect(validateNumber(' ', { min: 0 }, 'Giá')).toBe('Vui lòng nhập giá');
+  });
+  it('rejects text and negative numbers', () => {
+    expect(validateNumber('abc', { min: 0 }, 'Giá')).toBe('Giá phải là số hợp lệ');
+    expect(validateNumber('-5', { min: 0 }, 'Giá')).toBe('Giá phải là số hợp lệ');
+  });
+  it('accepts zero for an inclusive minimum (@PositiveOrZero)', () => {
+    expect(validateNumber('0', { min: 0 }, 'Giá')).toBe('');
+  });
+  it('rejects zero for an exclusive minimum (@DecimalMin inclusive = false)', () => {
+    expect(validateNumber('0', { min: 0, exclusive: true }, 'Giá')).toBe('Giá phải lớn hơn 0');
+    expect(validateNumber('0.5', { min: 0, exclusive: true }, 'Giá')).toBe('');
+  });
+  it('checks integers and the minimum', () => {
+    expect(validateNumber('1.5', { min: 1, integer: true }, 'Sức chứa')).toBe('Sức chứa phải là số nguyên');
+    expect(validateNumber('0', { min: 1, integer: true }, 'Sức chứa')).toBe('Sức chứa không được nhỏ hơn 1');
+    expect(validateNumber('20', { min: 1, integer: true }, 'Sức chứa')).toBe('');
   });
 });

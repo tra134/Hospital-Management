@@ -222,6 +222,145 @@ export interface DepartmentRevenuePoint {
   admission: number;
 }
 
+/** One page of an admin list; `total` counts all matching items. */
+export interface AdminPage<T> { items: T[]; total: number; }
+
+/** Role enum of the backend (account.constant.Role). */
+export type BackendRole =
+  | 'ADMIN'
+  | 'DOCTOR'
+  | 'NURSE'
+  | 'PHARMACIST'
+  | 'CASHIER'
+  | 'LABORATORY_TECHNICIAN'
+  | 'PATIENT'
+  | 'SUPPORT_AGENT';
+
+/** GET /admin/accounts/filtered item. `role` is a Vietnamese label. */
+export interface AdminAccount {
+  userId: string;
+  fullName: string;
+  phoneNumber: string;
+  departmentName: string | null;
+  email: string | null;
+  role: string;
+  headOfDepartment: boolean;
+  deleted: boolean;
+}
+
+/** GET /admin/staffs/filtered item. `role` is a Vietnamese label. */
+export interface AdminStaff {
+  staffId: string;
+  fullName: string;
+  phoneNumber: string;
+  identityNumber: string | null;
+  role: string;
+  email: string | null;
+  departmentName: string | null;
+  dateOfBirth: string | null;
+  headOfDepartment: boolean;
+  degree: string | null;
+  nurseType: string | null;
+  deleted: boolean;
+}
+
+/** GET /admin/departments/filtered and /admin/departments/{id}. */
+export interface AdminDepartment {
+  departmentId: number;
+  departmentName: string;
+  description: string | null;
+  headDoctorId: string | null;
+  headDoctorName: string | null;
+  headNurseId: string | null;
+  headNurseName: string | null;
+  totalDoctors: number;
+  deleted: boolean;
+}
+
+/** Fields read from the Doctor / Nurse objects of the department endpoints. */
+export interface DepartmentMember {
+  staffId: string;
+  fullName: string;
+  phoneNumber?: string | null;
+  headOfDepartment?: boolean;
+}
+
+export type RoomType =
+  | 'EXAMINATION_ROOM'
+  | 'TREATMENT_ROOM_STANDARD'
+  | 'TREATMENT_ROOM_VIP'
+  | 'LABORATORY_ROOM_NORMAL'
+  | 'LABORATORY_ROOM_ADMISSION'
+  | 'MEETING_ROOM';
+
+export interface AdminRoom {
+  roomId: number;
+  roomName: string;
+  description: string | null;
+  roomType: RoomType;
+  departmentName: string | null;
+  medicalServiceName: string | null;
+  capacity: number;
+  beingUsed: number;
+  deleted: boolean;
+}
+
+/** Body of POST /admin/rooms and PUT /admin/rooms/{id}. */
+export interface RoomForm {
+  roomName: string;
+  description: string;
+  departmentId: number;
+  roomType: RoomType;
+  medicalServiceId?: number;
+  capacity: number;
+}
+
+export type ServiceType = 'MedicalExamination' | 'MedicalTest' | 'Other';
+
+/** The backend does not return a deleted flag for services. */
+export interface AdminService {
+  serviceId: number;
+  serviceName: string;
+  description: string | null;
+  serviceType: ServiceType;
+  price: number;
+  departmentName: string | null;
+}
+
+export type MedicineUnit = 'TUBE' | 'BOTTLE' | 'BOX' | 'BAG' | 'PIECE' | 'CAPSULE';
+
+export interface AdminMedicine {
+  medicineId: number;
+  medicineName: string;
+  price: number;
+  quantity: number;
+  unit: MedicineUnit;
+  deleted: boolean;
+}
+
+/** Body of POST /admin/medicines and PUT /admin/medicines/{id}. */
+export interface MedicineForm {
+  medicineName: string;
+  price: number;
+  quantity: number;
+  unit: MedicineUnit;
+}
+
+/** GET /admin/doctor-schedules/room item. */
+export interface AdminDoctorSchedule {
+  doctorScheduleId: string;
+  scheduleSession: DoctorScheduleItem['scheduleSession'];
+  scheduleType: 'EXAMINATION' | 'INPATIENT_EXAMINATION';
+  doctorName: string | null;
+  doctorDegree: string | null;
+  departmentName: string | null;
+  serviceName: string | null;
+  roomName: string | null;
+  numberOfBookings: number;
+  slot: number;
+  date: string;
+}
+
 export type RootStackParamList = {
   Home: undefined;
   Login: undefined;
@@ -248,6 +387,14 @@ export type RootStackParamList = {
   PaymentResult: { transactionId?: string };
   BookingList: undefined;
   AdminStatistics: undefined;
+  AdminAccounts: undefined;
+  AdminStaffs: undefined;
+  AdminDepartments: undefined;
+  AdminDepartmentDetail: { departmentId: number };
+  AdminRooms: undefined;
+  AdminServices: undefined;
+  AdminMedicines: undefined;
+  AdminSchedules: undefined;
 } & StaffStackParamList;
 
 export type RootNavigation = NativeStackNavigationProp<RootStackParamList>;

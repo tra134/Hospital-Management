@@ -26,6 +26,13 @@ type TileRoute =
   | 'Account'
   | 'Assistant'
   | 'AdminStatistics'
+  | 'AdminAccounts'
+  | 'AdminStaffs'
+  | 'AdminDepartments'
+  | 'AdminRooms'
+  | 'AdminServices'
+  | 'AdminMedicines'
+  | 'AdminSchedules'
   | StaffEntryScreen;
 
 const MAX_WIDTH = 1100;
@@ -69,6 +76,13 @@ const commonTiles: { title: string; description: string; icon: IconName; route: 
 // Tiles shown only to admins.
 const adminTiles: { title: string; description: string; icon: IconName; route: TileRoute }[] = [
   { title: 'Thống kê', description: 'Doanh thu, lượt đặt khám và theo từng khoa', icon: 'bar-chart-outline', route: 'AdminStatistics' },
+  { title: 'Tài khoản', description: 'Tìm, khoá và khôi phục tài khoản', icon: 'people-outline', route: 'AdminAccounts' },
+  { title: 'Nhân viên', description: 'Bác sĩ, điều dưỡng và các vai trò khác', icon: 'id-card-outline', route: 'AdminStaffs' },
+  { title: 'Khoa', description: 'Khoa, trưởng khoa, bác sĩ và điều dưỡng', icon: 'business-outline', route: 'AdminDepartments' },
+  { title: 'Phòng', description: 'Phòng khám, điều trị và xét nghiệm', icon: 'bed-outline', route: 'AdminRooms' },
+  { title: 'Dịch vụ', description: 'Dịch vụ khám, xét nghiệm và giá', icon: 'pricetags-outline', route: 'AdminServices' },
+  { title: 'Thuốc', description: 'Danh mục thuốc, giá và tồn kho', icon: 'medkit-outline', route: 'AdminMedicines' },
+  { title: 'Lịch khám', description: 'Lịch bác sĩ theo phòng và ngày', icon: 'calendar-outline', route: 'AdminSchedules' },
 ];
 
 const healthTips = [
