@@ -1,4 +1,18 @@
 import type {
+  AdminAccount,
+  AdminDepartment,
+  AdminDoctorSchedule,
+  AdminMedicine,
+  AdminPage,
+  AdminRoom,
+  AdminService,
+  AdminStaff,
+  BackendRole,
+  DepartmentMember,
+  MedicineForm,
+  RoomForm,
+  RoomType,
+  ServiceType,
   AssistantAnswer,
   AssistantImage,
   AssistantMessage,
@@ -87,6 +101,26 @@ async function apiRequest<T>(
     unauthorizedHandler?.();
   }
   return body;
+}
+
+/** Returns `data`, or throws the backend message when `success` is false. */
+export function unwrap<T>(response: ApiResponse<T>): T {
+  if (!response.success) throw new ApiError(response.message || 'Đã có lỗi xảy ra', response.statusCode);
+  return response.data;
+}
+
+type QueryValue = string | number | boolean | (string | number | boolean)[] | undefined;
+
+/** Builds `?a=1&b=x&b=y`. Arrays repeat the key; undefined values and empty arrays are left out. */
+export function toQuery(params: Record<string, QueryValue>): string {
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    for (const v of Array.isArray(value) ? value : [value]) {
+      parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`);
+    }
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
 }
 
 export const authApi = {
@@ -268,4 +302,121 @@ export const assistantApi = {
       // JSON.stringify drops undefined keys, so `image` is omitted when absent.
       body: JSON.stringify({ question, history, medicalExaminationId, image }),
     }),
+};
+
+/** Shared filters of the admin `/filtered` endpoints. `page` is 0-based. */
+export interface AdminListQuery {
+  search: string;
+  page: number;
+  limit: number;
+  /** Values of the `deleted` column to include; undefined means both. */
+  deleted?: boolean[];
+}
+
+const ADMIN = '/admin';
+
+async function adminPage<T, K extends string>(
+  endpoint: string,
+  key: K,
+  params: Record<string, QueryValue>
+): Promise<AdminPage<T>> {
+  const data = unwrap(
+    await apiRequest<Record<K, T[]> & { total: number }>(`${endpoint}${toQuery(params)}`)
+  );
+  return { items: data[key] ?? [], total: data.total ?? 0 };
+}
+
+const send = (endpoint: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) =>
+  apiRequest<unknown>(endpoint, {
+    method,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).then(unwrap);
+
+export const adminApi = {
+  accounts: (q: AdminListQuery, roles?: BackendRole[]) =>
+    adminPage<AdminAccount, 'accounts'>(`${ADMIN}/accounts/filtered`, 'accounts', {
+      search: q.search, page: q.page, limit: q.limit, accountRole: roles, accountStatus: q.deleted,
+    }),
+  deleteAccount: (userId: string) => send(`${ADMIN}/accounts/${userId}`, 'DELETE'),
+  restoreAccount: (userId: string) => send(`${ADMIN}/accounts/${userId}/restore`, 'PUT'),
+
+  staffs: (q: AdminListQuery, roles?: BackendRole[]) =>
+    adminPage<AdminStaff, 'staffs'>(`${ADMIN}/staffs/filtered`, 'staffs', {
+      search: q.search, page: q.page, limit: q.limit, staffRole: roles, staffStatus: q.deleted,
+    }),
+  deleteStaff: (staffId: string) => send(`${ADMIN}/staffs/${staffId}`, 'DELETE'),
+  restoreStaff: (staffId: string) => send(`${ADMIN}/staffs/${staffId}/restore`, 'PUT'),
+
+  departments: (q: AdminListQuery) =>
+    adminPage<AdminDepartment, 'departments'>(`${ADMIN}/departments/filtered`, 'departments', {
+      search: q.search, page: q.page, limit: q.limit,
+    }),
+  department: async (departmentId: number) =>
+    unwrap(await apiRequest<AdminDepartment>(`${ADMIN}/departments/${departmentId}`)),
+  createDepartment: (departmentName: string, description: string) =>
+    send(`${ADMIN}/departments`, 'POST', { departmentName, description }),
+  /** The backend requires name and description; head ids are optional. */
+  updateDepartment: (
+    departmentId: number,
+    body: { departmentName: string; description: string; headDoctorId?: string; headNurseId?: string }
+  ) => send(`${ADMIN}/departments/${departmentId}`, 'PUT', body),
+  deleteDepartment: (departmentId: number) => send(`${ADMIN}/departments/${departmentId}`, 'DELETE'),
+  restoreDepartment: (departmentId: number) =>
+    send(`${ADMIN}/departments/${departmentId}/restore`, 'PUT'),
+
+  departmentDoctors: async (departmentId: number) =>
+    unwrap(await apiRequest<DepartmentMember[]>(`${ADMIN}/departments/${departmentId}/doctors`)),
+  departmentNurses: async (departmentId: number) =>
+    unwrap(await apiRequest<DepartmentMember[]>(`${ADMIN}/departments/${departmentId}/nurses`)),
+  doctorsWithoutDepartment: async () =>
+    unwrap(await apiRequest<DepartmentMember[]>(`${ADMIN}/doctors/not-in-department`)),
+  nursesWithoutDepartment: async () =>
+    unwrap(await apiRequest<DepartmentMember[]>(`${ADMIN}/nurses/not-in-department`)),
+  addDepartmentMember: (departmentId: number, kind: 'doctors' | 'nurses', staffId: string) =>
+    send(`${ADMIN}/departments/${departmentId}/${kind}/${staffId}`, 'PUT'),
+  removeDepartmentMember: (departmentId: number, kind: 'doctors' | 'nurses', staffId: string) =>
+    send(`${ADMIN}/departments/${departmentId}/${kind}/${staffId}`, 'DELETE'),
+
+  rooms: (q: AdminListQuery, roomTypes?: RoomType[]) =>
+    adminPage<AdminRoom, 'rooms'>(`${ADMIN}/rooms/filtered`, 'rooms', {
+      search: q.search, page: q.page, limit: q.limit, roomType: roomTypes, status: q.deleted,
+    }),
+  allRooms: async () => unwrap(await apiRequest<AdminRoom[]>(`${ADMIN}/rooms`)),
+  createRoom: (form: RoomForm) => send(`${ADMIN}/rooms`, 'POST', form),
+  updateRoom: (roomId: number, form: RoomForm) => send(`${ADMIN}/rooms/${roomId}`, 'PUT', form),
+  deleteRoom: (roomId: number) => send(`${ADMIN}/rooms/${roomId}`, 'DELETE'),
+  restoreRoom: (roomId: number) => send(`${ADMIN}/rooms/${roomId}/restore`, 'PUT'),
+
+  services: (q: AdminListQuery, serviceTypes?: ServiceType[]) =>
+    adminPage<AdminService, 'medicalServices'>(`${ADMIN}/services/filtered`, 'medicalServices', {
+      search: q.search, page: q.page, limit: q.limit, serviceTypes,
+    }),
+  activeTests: async () => unwrap(await apiRequest<AdminService[]>(`${ADMIN}/services/active-tests`)),
+  createService: (body: { serviceName: string; price: number; serviceType: ServiceType; departmentId: number }) =>
+    send(`${ADMIN}/services`, 'POST', body),
+  /** Only the price can be changed. */
+  updateServicePrice: (serviceId: number, price: number) =>
+    send(`${ADMIN}/services/${serviceId}`, 'PUT', { price }),
+  deleteService: (serviceId: number) => send(`${ADMIN}/services/${serviceId}`, 'DELETE'),
+  restoreService: (serviceId: number) => send(`${ADMIN}/services/${serviceId}/restore`, 'PUT'),
+
+  medicines: (q: AdminListQuery) =>
+    adminPage<AdminMedicine, 'medicines'>(`${ADMIN}/medicines/filtered`, 'medicines', {
+      search: q.search, page: q.page, limit: q.limit,
+    }),
+  createMedicine: (form: MedicineForm) => send(`${ADMIN}/medicines`, 'POST', form),
+  updateMedicine: (medicineId: number, form: MedicineForm) =>
+    send(`${ADMIN}/medicines/${medicineId}`, 'PUT', form),
+  deleteMedicine: (medicineId: number) => send(`${ADMIN}/medicines/${medicineId}`, 'DELETE'),
+  restoreMedicine: (medicineId: number) => send(`${ADMIN}/medicines/${medicineId}/restore`, 'PUT'),
+
+  /** date is yyyy-MM-dd. */
+  roomSchedules: async (roomId: number, date: string) =>
+    unwrap(
+      await apiRequest<AdminDoctorSchedule[]>(
+        `${ADMIN}/doctor-schedules/room${toQuery({ roomId, date })}`
+      )
+    ),
+  roomScheduleDates: async (roomId: number) =>
+    unwrap(await apiRequest<string[]>(`${ADMIN}/doctor-schedules/room/${roomId}/date-has-schedule`)),
 };
