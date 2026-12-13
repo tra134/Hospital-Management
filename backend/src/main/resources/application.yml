@@ -8,10 +8,10 @@ spring:
   config:
     import: optional:file:.env[.properties]
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: dummy@gmail.com
-    password: dummy-password
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:dummy@gmail.com}
+    password: ${MAIL_PASSWORD:dummy-password}
     properties:
       mail:
         smtp:
@@ -19,9 +19,9 @@ spring:
           starttls:
             enable: true
   datasource:
-    url: jdbc:postgresql://localhost:5432/hospital_management
-    username: postgres
-    password: postgres
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/hospital_management}
+    username: ${DB_USERNAME:dummy-user}
+    password: ${DB_PASSWORD:dummy-password}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -35,6 +35,7 @@ spring:
     enabled: false
 
 security:
+  # No defaults on purpose: the app must not start with a guessable signing key or OTP-login password.
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: 604800000
@@ -44,24 +45,37 @@ security:
 
 settings:
   fcm:
-    token: dummy-fcm-token
+    token: ${FCM_TOKEN:dummy-fcm-token}
 
 firebase:
+  enabled: ${FIREBASE_ENABLED:false}
   credentials:
-    path: classpath:firebase-dummy.json
+    path: ${FIREBASE_CREDENTIALS_PATH:classpath:firebase-dummy.json}
 
 mail:
-  from-address: dummy@gmail.com
+  from-address: ${MAIL_FROM_ADDRESS:dummy@gmail.com}
 
 ms:
   graph:
-    client-id: dummy
-    tenant-id: dummy
-    secret: dummy
-    license-sku-id: dummy
+    client-id: ${MS_GRAPH_CLIENT_ID:dummy}
+    tenant-id: ${MS_GRAPH_TENANT_ID:dummy}
+    secret: ${MS_GRAPH_SECRET:dummy}
+    license-sku-id: ${MS_GRAPH_LICENSE_SKU_ID:dummy}
 
 cloudinary:
-  url: cloudinary://dummy:dummy@dummy
+  url: ${CLOUDINARY_URL:cloudinary://dummy:dummy@dummy}
+
+# The owner's .env may set these properties directly (payment.vnpay.*, payment.momo.*,
+# firebase.enabled); .env is imported above, so those direct keys override the defaults here.
+payment:
+  vnpay:
+    pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+    tmn-code: ${VNPAY_TMN_CODE:DUMMY_TMN_CODE}
+    secret-key: ${VNPAY_SECRET_KEY:dummy-vnpay-secret}
+  momo:
+    partner-code: ${MOMO_PARTNER_CODE:DUMMY_PARTNER_CODE}
+    access-key: ${MOMO_ACCESS_KEY:dummy-momo-access-key}
+    secret-key: ${MOMO_SECRET_KEY:dummy-momo-secret-key}
 
 assistant:
   llm:
@@ -70,6 +84,10 @@ assistant:
     api-key: ${ASSISTANT_LLM_API_KEY:}
 
 app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8081,http://localhost}
+  frontend:
+    url: ${APP_FRONTEND_URL:http://localhost:8081}
   mobile:
     scheme: ${APP_MOBILE_SCHEME:hospitalmanagement://app}
   payment:

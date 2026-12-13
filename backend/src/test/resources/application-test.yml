@@ -1,0 +1,61 @@
+# Test profile (@ActiveProfiles("test")). Dummy values only: no real database or external service.
+# The datasource points at a local throwaway name; no test may use a shared or Supabase database.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hospital_test
+    username: test
+    password: test
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+  mail:
+    username: test@example.com
+    password: test-password
+
+server:
+  callback:
+    url: http://localhost:8080
+
+security:
+  jwt:
+    secret: test-jwt-secret-that-is-at-least-32-bytes-long-0123456789
+  secret:
+    password: test-secret-password
+    hash: test-secret-hash
+
+settings:
+  fcm:
+    token: test-fcm-token
+
+firebase:
+  enabled: false
+  credentials:
+    path: classpath:firebase-dummy.json
+
+mail:
+  from-address: test@example.com
+
+ms:
+  graph:
+    client-id: test
+    tenant-id: test
+    secret: test
+    license-sku-id: test
+
+cloudinary:
+  url: cloudinary://test:test@test
+
+payment:
+  vnpay:
+    pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+    tmn-code: TEST_TMN_CODE
+    secret-key: test-vnpay-secret
+  momo:
+    partner-code: TEST_PARTNER_CODE
+    access-key: test-momo-access-key
+    secret-key: test-momo-secret-key
+
+assistant:
+  llm:
+    api-key: ""

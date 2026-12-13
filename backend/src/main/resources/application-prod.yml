@@ -1,0 +1,50 @@
+# Production profile: SPRING_PROFILES_ACTIVE=prod.
+# Secrets have no default here, so the app fails at startup if one is missing.
+# payment.vnpay.*, payment.momo.* and firebase.enabled are not repeated here on purpose: a
+# profile file would override the same keys set directly in .env. Set them (or MOMO_*, VNPAY_*,
+# FIREBASE_ENABLED) in the environment; see .env.example.
+server:
+  callback:
+    url: ${SERVER_CALLBACK_URL}
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  mail:
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+  secret:
+    password: ${SECURITY_SECRET_PASSWORD}
+    hash: ${SECURITY_SECRET_HASH}
+
+settings:
+  fcm:
+    token: ${FCM_TOKEN}
+
+firebase:
+  credentials:
+    path: ${FIREBASE_CREDENTIALS_PATH}
+
+mail:
+  from-address: ${MAIL_FROM_ADDRESS}
+
+cloudinary:
+  url: ${CLOUDINARY_URL}
+
+logging:
+  level:
+    root: INFO
+    com.Hospital.api: INFO
+    org.hibernate.SQL: WARN
+    org.springframework.security: WARN
