@@ -59,10 +59,11 @@ Blue steps are done by the patient. Purple steps are done by hospital staff.
 | Part | State |
 |---|---|
 | Backend API | Feature-complete for the planned scope: 15 modules, 46 controllers, about 237 endpoints |
-| Backend tests | 403 unit tests, plus a 31-assertion auth API script run against a local database |
-| External services | Not configured yet. Payments, push, SMS, email and file upload need real credentials |
-| Frontend | In progress. Home, login, register, forgot password, signed-in overview, patient booking and payment (MoMo, VNPay, hospital wallet), patient account and profiles, medical records, the assistant and admin statistics are built. Staff screens are planned and not built yet |
-| Docker | `Dockerfile` and `docker-compose.yml` are empty placeholders |
+| Backend tests | 432 unit tests (`./mvnw test`), plus a 31-assertion auth API script run against a local database |
+| Frontend tests | 74 Jest tests: 69 for API clients and types in `frontend/frontend_test`, 5 for the assistant chat box |
+| External services | Every setting is read from environment variables (`backend/.env.example`). MoMo and VNPay sandboxes work with real sandbox keys; push, SMS, email and file upload still need real credentials |
+| Frontend | In progress. Patient screens, the assistant and admin statistics are built (see [Frontend](#frontend)). Other admin screens and staff screens are planned and not built yet |
+| Docker | `backend/Dockerfile` (multi-stage, non-root) and `docker-compose.yml` for the backend; the database stays external |
 
 ## Screens
 
@@ -469,9 +470,19 @@ code. The later steps follow the enum order.
 
 One Expo codebase serves web, Android and iOS.
 
-Built now: top bar, home, login, register, forgot password, a basic signed-in overview,
-navigation with web URLs, and login persistence (the token is kept on the device and checked at
-app start). Patient booking, patient account, admin and staff screens are planned and not built yet.
+Built now (20 screens in `frontend/src/screens`):
+
+| Area | Screens |
+|---|---|
+| Sign in | Home, login, register, forgot password, signed-in overview |
+| Booking | Departments, doctors, doctor schedule, my bookings, payment (MoMo, VNPay, hospital wallet), payment result |
+| Account | Account, change password, patient profiles (list, add, form) |
+| Records | Medical records, medical record detail (with ICD-10 codes) |
+| Assistant | Assistant chat |
+| Admin | Statistics |
+
+The token is kept on the device and checked at app start. Other admin screens and the staff
+screens (doctor, nurse, cashier, support) are planned and not built yet.
 
 The frontend is being built in this order.
 
@@ -484,12 +495,16 @@ flowchart LR
 
     classDef done fill:#E3F6EA,stroke:#2ECC71,color:#1B1B1B
     classDef next fill:#F0F7FA,stroke:#8899AA,color:#1B1B1B
-    class F1 done
-    class F2,F3,F4,F5 next
+    classDef partial fill:#FFF6E0,stroke:#E0A800,color:#1B1B1B
+    class F1,F2 done
+    class F3,F4 partial
+    class F5 next
 ```
 
-Signed-out users see Home, Login, Register and Forgot password. Signed-in users land on the
-overview and can open Home. The route set switches when the login state changes.
+Patient account (F3) is built except bills and chat, and admin (F4) has only the statistics
+screen. Signed-out users see Home, Login, Register and Forgot password. Signed-in users land on the
+overview, which links to the screens above. The route set switches when the login state changes.
+The diagram below shows the sign-in routes only.
 
 ```mermaid
 flowchart LR
@@ -559,15 +574,35 @@ Code is grouped by business function first and technical layer second.
 ### Prerequisites
 
 - Java 21
-- Docker, for a local PostgreSQL
+- Docker, for a local PostgreSQL or to run the backend in a container
 - Node.js, for the frontend
 
 Maven is included through `./mvnw`.
 
+### Environment variables
+
+All settings come from environment variables. Copy `backend/.env.example` to `backend/.env` and
+fill in your values. The API loads `backend/.env` when it is started from the `backend` folder, and
+`docker-compose.yml` passes it to the container. Never commit `.env`; check with
+`git check-ignore backend/.env`.
+
+- Three secrets have no default, so the API does not start without them: `JWT_SECRET` (at least
+  32 characters, for example `openssl rand -base64 48`), `SECURITY_SECRET_HASH` and
+  `SECURITY_SECRET_PASSWORD`. Changing `JWT_SECRET` signs everyone out.
+- Without a profile (or with `dev`), every other key has a safe dummy default: the datasource
+  (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`), mail, Firebase, Cloudinary, MS Graph, MoMo and VNPay.
+- The `prod` profile (`application-prod.yml`) removes the defaults for the database, mail,
+  `SERVER_CALLBACK_URL`, `FCM_TOKEN`, `CLOUDINARY_URL` and the three secrets, so a missing value
+  stops the start-up instead of running on a dummy. It also turns SQL logging off.
+- MoMo, VNPay and Firebase can be set with the property names (`payment.momo.*`, `payment.vnpay.*`,
+  `firebase.enabled`) or the `MOMO_*`, `VNPAY_*`, `FIREBASE_ENABLED` names.
+- The test profile (`src/test/resources/application-test.yml`) uses dummy values only.
+
 ### Run the backend on a local database
 
-Always pass your own database settings when running locally. `application.yml` has a default
-datasource, and `ddl-auto: update` changes the schema of whichever database the app connects to.
+Always pass your own database settings when running locally. `backend/.env` may point `DB_URL` at
+the shared Supabase database, and `ddl-auto: update` changes the schema of whichever database the
+app connects to. Command-line arguments override `.env`.
 
 Start a disposable PostgreSQL:
 
@@ -576,17 +611,6 @@ docker run -d --rm --name hospital-local-db --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_PASSWORD=localonly -e POSTGRES_DB=hospital_local \
   -p 127.0.0.1:55432:5432 postgres:16-alpine
 ```
-
-The API needs three secrets as environment variables. It does not start without them. Put them in
-`backend/.env`, which the API loads when it is started from the `backend` folder, and never commit that file:
-
-```bash
-JWT_SECRET=<at least 32 characters, for example the output of: openssl rand -base64 48>
-SECURITY_SECRET_HASH=<any random string>
-SECURITY_SECRET_PASSWORD=<any random string>
-```
-
-Changing `JWT_SECRET` signs everyone out.
 
 Start the API on port 8080:
 
@@ -600,8 +624,9 @@ cd backend
 --firebase.enabled=false"
 ```
 
-The `dev` profile adds `GET /api/auth/otp-test`, which returns stored OTPs so you can sign up
-without SMS. Never enable it in production.
+The `dev` profile adds `GET /api/auth/otp-test` and the admin-only
+`GET /api/admin/accounts/otp-test/{phone}`, which return stored OTPs so you can sign up without
+SMS. Both exist only in the `dev` and `test` profiles. Never enable them in production.
 
 Stop the database with `docker stop hospital-local-db`. Its data is removed with it.
 
@@ -634,6 +659,29 @@ Every account uses the password `Test@123`. Sign in with the phone number or the
 These accounts are for local disposable databases only. Never load them into a shared or
 production database.
 
+### Run the backend with Docker
+
+The image builds the jar with Maven on Temurin 21 and runs it on a JRE as a non-root user. The
+database is external (Supabase), so Compose starts only the backend. Fill in `backend/.env` first.
+
+```bash
+docker compose up --build                              # prod profile (default)
+SPRING_PROFILES_ACTIVE=dev docker compose up --build   # dev profile
+```
+
+Or without Compose:
+
+```bash
+docker build -t hospital-management-backend ./backend
+docker run --rm -p 8080:8080 --env-file backend/.env -e SPRING_PROFILES_ACTIVE=prod hospital-management-backend
+```
+
+The health check only tests that port 8080 accepts connections (there is no actuator). Secrets
+and `firebase-service-account.json` are kept out of the image by `backend/.dockerignore`; to use
+Firebase, mount the file and set `FIREBASE_CREDENTIALS_PATH=file:/run/secrets/firebase.json`
+(see the comment in `docker-compose.yml`). With the `prod` profile the app connects to the database
+in `DB_URL`, and `ddl-auto: update` can change its schema.
+
 ### Run the frontend
 
 ```bash
@@ -647,8 +695,9 @@ npm start
 | Property | Purpose | Default |
 |---|---|---|
 | `app.scheduling.enabled` | Runs the midnight booking cleanup and the 5-minute medicine reminder push | off |
-| `app.cors.allowed-origins` | Comma-separated allowed origins | `http://localhost:8081,http://localhost:19006` |
-| `firebase.enabled` | Sends real push messages and OTPs | set it to `false` locally |
+| `CORS_ALLOWED_ORIGINS` (`app.cors.allowed-origins`) | Comma-separated allowed origins | `http://localhost:8081,http://localhost` |
+| `APP_FRONTEND_URL` (`app.frontend.url`) | Where the payment gateways send the user back to | `http://localhost:8081` |
+| `firebase.enabled` / `FIREBASE_ENABLED` | Sends real push messages and OTPs | `false` |
 
 ## Tests
 
@@ -666,6 +715,13 @@ bash tests/api/test_auth_api.sh
 
 CI builds the backend and runs the unit tests. The API script is skipped there because CI has no
 database.
+
+Frontend tests:
+
+```bash
+cd frontend/frontend_test && npx jest                     # 69 tests: API clients and types
+cd frontend && npx jest frontend_test/AssistantChatBox.test.tsx   # 5 tests: assistant chat box
+```
 
 ### Load tests
 
