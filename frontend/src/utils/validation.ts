@@ -114,3 +114,27 @@ export const validateDateOfBirth = (value: string, today: Date = new Date()) => 
   if (dob.getTime() > startOfToday.getTime()) return 'Ngày sinh không được ở tương lai';
   return '';
 };
+
+/** Parses a non-negative number typed as digits with an optional decimal part; otherwise null. */
+export const parseNumber = (value: string) => {
+  const v = value.trim();
+  return /^\d+(\.\d+)?$/.test(v) ? Number(v) : null;
+};
+
+export interface NumberRule {
+  min: number;
+  /** When true the value must be greater than `min`, not equal to it. */
+  exclusive?: boolean;
+  integer?: boolean;
+}
+
+/** Required number field, e.g. a price (@PositiveOrZero) or a capacity (@Positive). */
+export const validateNumber = (value: string, rule: NumberRule, label: string) => {
+  if (!value.trim()) return `Vui lòng nhập ${label.toLowerCase()}`;
+  const n = parseNumber(value);
+  if (n === null) return `${label} phải là số hợp lệ`;
+  if (rule.integer && !Number.isInteger(n)) return `${label} phải là số nguyên`;
+  if (rule.exclusive ? n <= rule.min : n < rule.min)
+    return rule.exclusive ? `${label} phải lớn hơn ${rule.min}` : `${label} không được nhỏ hơn ${rule.min}`;
+  return '';
+};
