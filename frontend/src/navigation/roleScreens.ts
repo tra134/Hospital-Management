@@ -1,4 +1,5 @@
 import type { RootStackParamList } from '../types';
+import { staffRoleScreens } from './staffRoles';
 
 export type ScreenName = keyof RootStackParamList;
 
@@ -39,14 +40,15 @@ export const roleScreens: Record<string, ScreenName[]> = {
     'AdminMedicines',
     'AdminSchedules',
   ],
-  Doctor: [],
-  HeadDoctor: [],
-  Nurse: [],
-  HeadNurse: [],
-  Cashier: [],
-  Pharmacist: [],
-  LaboratoryTechnician: [],
-  SupportAgent: [],
+  // Staff lists live in staffRoles.ts next to the staff screens.
+  Doctor: staffRoleScreens.Doctor,
+  HeadDoctor: staffRoleScreens.HeadDoctor,
+  Nurse: staffRoleScreens.Nurse,
+  HeadNurse: staffRoleScreens.HeadNurse,
+  Cashier: staffRoleScreens.Cashier,
+  Pharmacist: staffRoleScreens.Pharmacist,
+  LaboratoryTechnician: staffRoleScreens.LaboratoryTechnician,
+  SupportAgent: staffRoleScreens.SupportAgent,
 };
 
 /** Signed-in screens for a role, common screens first, without duplicates. */

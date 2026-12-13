@@ -1,5 +1,6 @@
 import type { LinkingOptions } from '@react-navigation/native';
 import type { RootStackParamList } from '../types';
+import { staffLinking } from './staffRoles';
 
 export const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ['hospitalmanagement://'],
@@ -33,6 +34,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       AdminServices: 'admin/services',
       AdminMedicines: 'admin/medicines',
       AdminSchedules: 'admin/schedules',
+      ...staffLinking,
     },
   },
 };

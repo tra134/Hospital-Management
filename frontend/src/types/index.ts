@@ -1,4 +1,5 @@
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { StaffStackParamList } from './staff';
 
 export interface User {
   userId: string;
@@ -394,6 +395,6 @@ export type RootStackParamList = {
   AdminServices: undefined;
   AdminMedicines: undefined;
   AdminSchedules: undefined;
-};
+} & StaffStackParamList;
 
 export type RootNavigation = NativeStackNavigationProp<RootStackParamList>;

@@ -93,3 +93,16 @@ describe('linking', () => {
     for (const name of all) expect(paths).toHaveProperty(name);
   });
 });
+
+describe('staff screens in the shared role table', () => {
+  it('lets each staff role open its own screens and no other role', () => {
+    expect(canAccess('Pharmacist', 'PharmacistPrescriptions')).toBe(true);
+    expect(canAccess('Doctor', 'DoctorExam')).toBe(true);
+    expect(canAccess('HeadNurse', 'NurseCheckIn')).toBe(true);
+    expect(canAccess('Cashier', 'CashierPayment')).toBe(true);
+    expect(canAccess('SupportAgent', 'SupportChat')).toBe(true);
+    expect(canAccess('User', 'PharmacistPrescriptions')).toBe(false);
+    expect(canAccess('Doctor', 'CashierPayment')).toBe(false);
+    expect(canAccess('Admin', 'DoctorExam')).toBe(false);
+  });
+});

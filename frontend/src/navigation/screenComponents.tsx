@@ -28,6 +28,7 @@ import { AdminRoomsScreen } from '../screens/admin/AdminRoomsScreen';
 import { AdminServicesScreen } from '../screens/admin/AdminServicesScreen';
 import { AdminMedicinesScreen } from '../screens/admin/AdminMedicinesScreen';
 import { AdminSchedulesScreen } from '../screens/admin/AdminSchedulesScreen';
+import { staffScreenComponents } from './staffScreens';
 
 /**
  * Component for every route. Which routes a role may open is decided in `roleScreens.ts`;
@@ -67,4 +68,7 @@ export const screenComponents: Record<ScreenName, React.ComponentType<any>> = {
   AdminServices: AdminServicesScreen,
   AdminMedicines: AdminMedicinesScreen,
   AdminSchedules: AdminSchedulesScreen,
+
+  // Staff
+  ...staffScreenComponents,
 };
