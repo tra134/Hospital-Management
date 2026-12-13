@@ -10,8 +10,8 @@ spring:
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:dummy@gmail.com}
-    password: ${MAIL_PASSWORD:dummy-password}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
     properties:
       mail:
         smtp:
@@ -19,9 +19,9 @@ spring:
           starttls:
             enable: true
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/hospital_management}
-    username: ${DB_USERNAME:dummy-user}
-    password: ${DB_PASSWORD:dummy-password}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -34,8 +34,8 @@ spring:
   flyway:
     enabled: false
 
+# Secrets have no default: the app refuses to start until they are set in backend/.env.
 security:
-  # No defaults on purpose: the app must not start with a guessable signing key or OTP-login password.
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: 604800000
@@ -45,37 +45,37 @@ security:
 
 settings:
   fcm:
-    token: ${FCM_TOKEN:dummy-fcm-token}
+    token: ${FCM_TOKEN:}
 
 firebase:
   enabled: ${FIREBASE_ENABLED:false}
   credentials:
-    path: ${FIREBASE_CREDENTIALS_PATH:classpath:firebase-dummy.json}
+    path: ${FIREBASE_CREDENTIALS_PATH:}
 
 mail:
-  from-address: ${MAIL_FROM_ADDRESS:dummy@gmail.com}
+  from-address: ${MAIL_FROM_ADDRESS}
 
 ms:
   graph:
-    client-id: ${MS_GRAPH_CLIENT_ID:dummy}
-    tenant-id: ${MS_GRAPH_TENANT_ID:dummy}
-    secret: ${MS_GRAPH_SECRET:dummy}
-    license-sku-id: ${MS_GRAPH_LICENSE_SKU_ID:dummy}
+    client-id: ${MS_GRAPH_CLIENT_ID:}
+    tenant-id: ${MS_GRAPH_TENANT_ID:}
+    secret: ${MS_GRAPH_SECRET:}
+    license-sku-id: ${MS_GRAPH_LICENSE_SKU_ID:}
 
 cloudinary:
-  url: ${CLOUDINARY_URL:cloudinary://dummy:dummy@dummy}
+  url: ${CLOUDINARY_URL}
 
-# The owner's .env may set these properties directly (payment.vnpay.*, payment.momo.*,
-# firebase.enabled); .env is imported above, so those direct keys override the defaults here.
+# backend/.env may also set payment.vnpay.*, payment.momo.* and firebase.enabled directly;
+# it is imported above, so those keys take precedence over the lines below.
 payment:
   vnpay:
     pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-    tmn-code: ${VNPAY_TMN_CODE:DUMMY_TMN_CODE}
-    secret-key: ${VNPAY_SECRET_KEY:dummy-vnpay-secret}
+    tmn-code: ${VNPAY_TMN_CODE}
+    secret-key: ${VNPAY_SECRET_KEY}
   momo:
-    partner-code: ${MOMO_PARTNER_CODE:DUMMY_PARTNER_CODE}
-    access-key: ${MOMO_ACCESS_KEY:dummy-momo-access-key}
-    secret-key: ${MOMO_SECRET_KEY:dummy-momo-secret-key}
+    partner-code: ${MOMO_PARTNER_CODE}
+    access-key: ${MOMO_ACCESS_KEY}
+    secret-key: ${MOMO_SECRET_KEY}
 
 assistant:
   llm:
