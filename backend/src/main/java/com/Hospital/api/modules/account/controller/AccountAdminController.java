@@ -71,16 +71,4 @@ public class AccountAdminController {
                         .build()
         );
     }
-
-    // TODO: this endpoint returns OTP details to any admin; see work_on_improvement.md (OTP test endpoint).
-    @GetMapping("/otp-test/{phone}")
-    public ResponseEntity<?> otpTest(@PathVariable String phone) {
-        return ResponseEntity.ok(
-                GeneralResponse.builder()
-                        .success(true)
-                        .message("OTP test successfully")
-                        .data(accountServices.otpTest(phone))
-                        .build()
-        );
-    }
 }
