@@ -2,6 +2,7 @@ package com.Hospital.api.modules.patient.service;
 
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.modules.patient.dto.request.SendOTPPatientProfileRequest;
 import com.Hospital.api.common.exception.StatusCodeException;
 import com.Hospital.api.integration.firebase.IFirebaseServices;
 import com.Hospital.api.modules.account.entity.Account;
@@ -196,5 +197,33 @@ class PatientProfileServiceTest {
         assertThat(newOwner.getNumberOfProfile()).isEqualTo(1);
         assertThat(account.getNumberOfProfile()).isZero();
         assertThat(profile.getAccount()).isSameAs(newOwner);
+    }
+
+    @Test
+    @DisplayName("Send OTP gives the same answer for an unknown profile and a wrong phone number")
+    void sendOtp_uniformFailure() {
+        UUID unknownId = UUID.randomUUID();
+        when(patientProfileRepository.findById(unknownId)).thenReturn(java.util.Optional.empty());
+        when(patientProfileRepository.findById(profile.getPatientProfileId())).thenReturn(java.util.Optional.of(profile));
+
+        var unknown = org.assertj.core.api.Assertions.catchThrowableOfType(BadRequestException.class,
+                () -> service.sendOTP(new SendOTPPatientProfileRequest(unknownId, "0900000000")));
+        var wrongPhone = org.assertj.core.api.Assertions.catchThrowableOfType(BadRequestException.class,
+                () -> service.sendOTP(new SendOTPPatientProfileRequest(profile.getPatientProfileId(), "0900000000")));
+
+        assertThat(unknown).isNotNull();
+        assertThat(wrongPhone).isNotNull();
+        assertThat(unknown.getMessage()).isEqualTo(wrongPhone.getMessage());
+        assertThat(unknown.getStatusCode()).isEqualTo(wrongPhone.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(otpServices);
+    }
+
+    @Test
+    @DisplayName("Searching an unknown patient code returns an empty list, not a 404")
+    void searchByPatientCode_unknownCode() {
+        when(patientServices.findPatientByPatientCode("BN0"))
+                .thenThrow(new com.Hospital.api.common.exception.NotFoundException("Can't find Patient"));
+
+        assertThat(service.patientSearchByPatientCode("BN0")).isEmpty();
     }
 }

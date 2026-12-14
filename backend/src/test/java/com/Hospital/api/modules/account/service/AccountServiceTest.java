@@ -7,6 +7,9 @@ import com.Hospital.api.modules.account.repository.AccountRepository;
 import com.Hospital.api.modules.account.service.impl.AccountServicesImpl;
 import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.staff.repository.StaffRepository;
+import com.Hospital.api.security.CustomUserDetails;
+import com.Hospital.api.security.JwtTokenProvider;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -43,8 +48,24 @@ class AccountServiceTest {
     @Mock
     private IOTPServices otpServices;
 
+    @Mock
+    private IDeviceServices deviceServices;
+    @Mock
+    private JwtTokenProvider tokenProvider;
+
     @InjectMocks
     private AccountServicesImpl service;
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private void signInAs(Account account) {
+        CustomUserDetails principal = new CustomUserDetails(account, "x");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+    }
 
     private ForgetPasswordDataRequest forget(String newPassword, String confirm) {
         return new ForgetPasswordDataRequest("123456", "0912345678", newPassword, confirm);
@@ -112,5 +133,91 @@ class AccountServiceTest {
         assertThat(captor.getValue()).isEqualTo(PageRequest.of(0, 1));
         assertThat(result.page()).isZero();
         assertThat(result.limit()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Password login reads the account once and returns it")
+    void authenticateWithPassword_readsAccountOnce() {
+        Account account = new Account();
+        account.setPassword("hash");
+        when(accountRepository.findAccountByPhoneNumberAndDeletedIsFalse("0912345678")).thenReturn(account);
+        when(passwordEncoder.matches("pw", "hash")).thenReturn(true);
+
+        assertThat(service.authenticateWithPassword("0912345678", "pw")).isSameAs(account);
+
+        verify(accountRepository, org.mockito.Mockito.times(1)).findAccountByPhoneNumberAndDeletedIsFalse("0912345678");
+    }
+
+    @Test
+    @DisplayName("Password login with a wrong password returns null, and the boolean form stays false")
+    void authenticateWithPassword_wrongPassword() {
+        Account account = new Account();
+        account.setPassword("hash");
+        when(accountRepository.findAccountByPhoneNumberAndDeletedIsFalse("0912345678")).thenReturn(account);
+        when(passwordEncoder.matches("bad", "hash")).thenReturn(false);
+
+        assertThat(service.authenticateWithPassword("0912345678", "bad")).isNull();
+        assertThat(service.loginWithPassword("0912345678", "bad")).isFalse();
+    }
+
+    @Test
+    @DisplayName("OTP login with a blank OTP returns null without checking it")
+    void authenticateWithOtp_blank() {
+        when(accountRepository.findAccountByPhoneNumberAndDeletedIsFalse("0912345678")).thenReturn(new Account());
+
+        assertThat(service.authenticateWithOtp("0912345678", " ")).isNull();
+        verify(otpServices, never()).verifyOTP(any(Account.class), anyString());
+    }
+
+    @Test
+    @DisplayName("check-token and check-info build their answer from the given account without any lookup")
+    void checkTokenAndInfo_useGivenAccount() {
+        Account account = new Account();
+        account.setFullName("An");
+
+        var token = service.checkToken(account);
+        var info = service.checkInfo(account);
+
+        assertThat(token.valid()).isTrue();
+        assertThat(token.fullName()).isEqualTo("An");
+        assertThat(token.role()).isEqualTo("User");
+        assertThat(info).containsEntry("fullName", "An").containsEntry("role", "User");
+        org.mockito.Mockito.verifyNoInteractions(accountRepository, tokenProvider);
+    }
+
+    @Test
+    @DisplayName("check-token without an account says the token is invalid, check-info returns null")
+    void checkTokenAndInfo_noAccount() {
+        assertThat(service.checkToken(null).valid()).isFalse();
+        assertThat(service.checkInfo(null)).isNull();
+    }
+
+    @Test
+    @DisplayName("Listing devices uses the account already in the security context")
+    void getDevices_usesPrincipalAccount() {
+        Account account = new Account();
+        account.setUserId(UUID.randomUUID());
+        signInAs(account);
+        when(tokenProvider.getTokenIdFromJwt("jwt")).thenReturn("tid");
+
+        service.getDevices("Bearer jwt");
+
+        verify(deviceServices).getDevicesByAccount(account, "tid");
+        verify(accountRepository, never()).findAccountByUserIdAndDeletedIsFalse(any());
+    }
+
+    @Test
+    @DisplayName("Without a principal the account is still looked up by token")
+    void getDevices_fallsBackToTokenLookup() {
+        Account account = new Account();
+        UUID userId = UUID.randomUUID();
+        when(tokenProvider.validateToken("jwt")).thenReturn(true);
+        when(tokenProvider.getUserIdFromJwt("jwt")).thenReturn(userId.toString());
+        when(tokenProvider.getTokenIdFromJwt("jwt")).thenReturn("tid");
+        when(accountRepository.findAccountByUserIdAndDeletedIsFalse(userId)).thenReturn(account);
+
+        service.getDevices("Bearer jwt");
+
+        verify(deviceServices).getDevicesByAccount(account, "tid");
     }
 }

@@ -66,6 +66,11 @@ public class JwtTokenProvider {
         return true;
     }
 
+    /** Verifies the signature and expiry and returns the claims, so callers parse a token once. */
+    public Claims parseToken(String token) {
+        return parseClaims(token);
+    }
+
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey)

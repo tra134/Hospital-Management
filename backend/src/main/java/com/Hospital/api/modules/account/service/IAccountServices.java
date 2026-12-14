@@ -26,13 +26,20 @@ public interface IAccountServices {
     boolean loginWithOtp(String emailOrPhone,
                          String otp);
 
+    /** Same check as {@link #loginWithPassword}, but returns the account so login reads it once; null when it fails. */
+    Account authenticateWithPassword(String emailOrPhone, String password);
+
+    /** Same check as {@link #loginWithOtp}, but returns the account so login reads it once; null when it fails. */
+    Account authenticateWithOtp(String emailOrPhone, String otp);
+
     boolean checkAccountExistAndSendOtp(String emailOrPhone) throws FirebaseMessagingException;
 
     Account register(RegisterRequest request);
 
     boolean sendOTP(String emailOrPhone) throws FirebaseMessagingException;
 
-    CheckTokenResponse checkToken(String token);
+    /** Builds the response from the account the JWT filter already loaded; null means no valid account. */
+    CheckTokenResponse checkToken(Account account);
 
     Account findAccountByToken(String token);
 
@@ -50,7 +57,8 @@ public interface IAccountServices {
 
     AccountResponse restoreAccount(UUID userId);
 
-    Map<String, String> checkInfo(String token);
+    /** Reads the account the JWT filter already loaded; null in, null out. */
+    Map<String, String> checkInfo(Account account);
 
     String otpTest(String phone);
 

@@ -154,10 +154,10 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
     @Override
     public DoctorSchedule getDoctorScheduleByIdForBooking(UUID doctorScheduleId) {
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
-                .orElseThrow(() -> new BadRequestException("Doctor schedule not found"));
+                .orElseThrow(() -> new NotFoundException("Doctor schedule not found"));
 
         if (doctorSchedule.isDeleted()) {
-            throw new BadRequestException("Doctor schedule not found");
+            throw new NotFoundException("Doctor schedule not found");
         }
         if (doctorSchedule.getDate().isBefore(LocalDate.now(ZONE))) {
             throw new BadRequestException("Doctor schedule is not available");
@@ -171,7 +171,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         DoctorSchedule doctorSchedule = timeSlot.getDoctorSchedule();
 
         if (timeSlot.isDeleted() || doctorSchedule.isDeleted()) {
-            throw new BadRequestException("Time slot not found");
+            throw new NotFoundException("Time slot not found");
         }
         if (doctorSchedule.getDate().isBefore(LocalDate.now(ZONE))) {
             throw new BadRequestException("Doctor schedule is not available");
@@ -393,10 +393,10 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
 
     private DoctorSchedule getDoctorScheduleById(UUID doctorScheduleId) {
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
-                .orElseThrow(() -> new BadRequestException("Doctor schedule not found"));
+                .orElseThrow(() -> new NotFoundException("Doctor schedule not found"));
 
         if (doctorSchedule.isDeleted()) {
-            throw new BadRequestException("Doctor schedule not found");
+            throw new NotFoundException("Doctor schedule not found");
         }
         if (doctorSchedule.getDate().isBefore(LocalDate.now(ZONE))) {
             throw new BadRequestException("Doctor schedule is not available");
@@ -674,10 +674,10 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
                                                 UUID doctorScheduleId) {
         Doctor doctor = doctorServices.getDoctorByToken(authorization);
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
-                .orElseThrow(() -> new BadRequestException("Doctor schedule not found"));
+                .orElseThrow(() -> new NotFoundException("Doctor schedule not found"));
 
         if (doctorSchedule.isDeleted()) {
-            throw new BadRequestException("Doctor schedule not found");
+            throw new NotFoundException("Doctor schedule not found");
         }
         if (!doctorSchedule.getDoctor().getStaffId().equals(doctor.getStaffId())) {
             throw new BadRequestException("Doctor schedule is not yours");
@@ -704,7 +704,7 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         Department department = headDoctor.getDepartment();
 
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(scheduleId)
-                .orElseThrow(() -> new BadRequestException("Doctor schedule not found"));
+                .orElseThrow(() -> new NotFoundException("Doctor schedule not found"));
 
         List<Doctor> activeDoctors;
         if (isExamination) {

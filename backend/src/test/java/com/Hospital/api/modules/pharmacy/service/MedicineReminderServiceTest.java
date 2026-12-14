@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.pharmacy.service;
 
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import com.Hospital.api.common.util.DateCommon;
 import com.Hospital.api.integration.firebase.IFirebaseServices;
@@ -189,7 +190,7 @@ class MedicineReminderServiceTest {
 
         assertThatThrownBy(() -> service.patientCreateMedicineReminder(TOKEN,
                 request(today, 2f, dose(8, 0, 1f, 0))))
-                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getStatusCode()).isEqualTo(10024));
+                .isInstanceOfSatisfying(NotFoundException.class, e -> assertThat(e.getErrorCode()).isEqualTo(10024));
         verify(reminderRepository, never()).save(any());
     }
 
@@ -201,7 +202,7 @@ class MedicineReminderServiceTest {
 
         assertThatThrownBy(() -> service.patientCreateMedicineReminder(TOKEN,
                 request(today, 2f, dose(8, 0, 1f, 0))))
-                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getStatusCode()).isEqualTo(10024));
+                .isInstanceOfSatisfying(NotFoundException.class, e -> assertThat(e.getErrorCode()).isEqualTo(10024));
     }
 
     @Test
@@ -335,7 +336,7 @@ class MedicineReminderServiceTest {
                 .thenReturn(Optional.of(ended));
         assertThatThrownBy(() -> service.patientUpdateMedicineReminder(TOKEN, ended.getMedicineReminderId(),
                 request(today.minusDays(3), 3f, dose(10, 0, 1f, 0))))
-                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getStatusCode()).isEqualTo(10027));
+                .isInstanceOfSatisfying(NotFoundException.class, e -> assertThat(e.getErrorCode()).isEqualTo(10027));
     }
 
     @Test
@@ -364,7 +365,7 @@ class MedicineReminderServiceTest {
         when(reminderRepository.findByAccountAndId(account, id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.deleteMedicineReminder(TOKEN, id))
-                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getStatusCode()).isEqualTo(10027));
+                .isInstanceOfSatisfying(NotFoundException.class, e -> assertThat(e.getErrorCode()).isEqualTo(10027));
     }
 
     @Test
@@ -413,7 +414,7 @@ class MedicineReminderServiceTest {
         when(detailRepository.findByIdAndDeletedFalse(d.getMedicineReminderDetailId())).thenReturn(Optional.of(d));
 
         assertThatThrownBy(() -> service.confirmReceivedMedicineReminder(d.getMedicineReminderDetailId(), UUID.randomUUID()))
-                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getStatusCode()).isEqualTo(10025));
+                .isInstanceOfSatisfying(NotFoundException.class, e -> assertThat(e.getErrorCode()).isEqualTo(10025));
         assertThat(d.isReceived()).isFalse();
     }
 
@@ -434,7 +435,7 @@ class MedicineReminderServiceTest {
         when(detailRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.confirmReceivedMedicineReminder(id, UUID.randomUUID()))
-                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getStatusCode()).isEqualTo(10025));
+                .isInstanceOfSatisfying(NotFoundException.class, e -> assertThat(e.getErrorCode()).isEqualTo(10025));
         verify(detailRepository, never()).save(any());
     }
 
@@ -579,6 +580,6 @@ class MedicineReminderServiceTest {
                 .singleElement()
                 .satisfies(p -> assertThat(p.prescriptionId()).isEqualTo(newest.getPrescriptionId()));
         assertThatThrownBy(() -> service.searchPrescriptionByCode(TOKEN, profile.getPatientProfileId(), "NONE"))
-                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getStatusCode()).isEqualTo(10026));
+                .isInstanceOfSatisfying(NotFoundException.class, e -> assertThat(e.getErrorCode()).isEqualTo(10026));
     }
 }

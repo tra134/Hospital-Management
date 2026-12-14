@@ -22,6 +22,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -57,9 +58,10 @@ class RatingControllerTest {
     void addRating_success() throws Exception {
         AddRatingRequest request = new AddRatingRequest(5, "Great doctor", "BN12345678", bookingId);
 
-        when(ratingServices.addRating(any(AddRatingRequest.class))).thenReturn(ratingResponse);
+        when(ratingServices.addRating(eq("Bearer t"), any(AddRatingRequest.class))).thenReturn(ratingResponse);
 
         mockMvc.perform(post("/api/rating")
+                        .header("Authorization", "Bearer t")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -69,7 +71,7 @@ class RatingControllerTest {
                 .andExpect(jsonPath("$.data.rating", is(5.0)))
                 .andExpect(jsonPath("$.data.review", is("Great doctor")));
 
-        verify(ratingServices).addRating(any(AddRatingRequest.class));
+        verify(ratingServices).addRating(eq("Bearer t"), any(AddRatingRequest.class));
     }
 
     @Test
@@ -85,11 +87,12 @@ class RatingControllerTest {
                 """.formatted(bookingId);
 
         mockMvc.perform(post("/api/rating")
+                        .header("Authorization", "Bearer t")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidRequest))
                 .andExpect(status().isBadRequest());
 
-        verify(ratingServices, never()).addRating(any());
+        verify(ratingServices, never()).addRating(any(), any());
     }
 
     @Test
@@ -104,11 +107,12 @@ class RatingControllerTest {
                 """.formatted(bookingId);
 
         mockMvc.perform(post("/api/rating")
+                        .header("Authorization", "Bearer t")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidRequest))
                 .andExpect(status().isBadRequest());
 
-        verify(ratingServices, never()).addRating(any());
+        verify(ratingServices, never()).addRating(any(), any());
     }
 
     @Test
@@ -123,11 +127,12 @@ class RatingControllerTest {
                 """;
 
         mockMvc.perform(post("/api/rating")
+                        .header("Authorization", "Bearer t")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidRequest))
                 .andExpect(status().isBadRequest());
 
-        verify(ratingServices, never()).addRating(any());
+        verify(ratingServices, never()).addRating(any(), any());
     }
 
     @Test
