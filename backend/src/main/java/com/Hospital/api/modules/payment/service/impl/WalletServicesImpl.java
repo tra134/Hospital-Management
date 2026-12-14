@@ -22,8 +22,11 @@ import com.Hospital.api.modules.payment.service.IWalletServices;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -41,17 +44,23 @@ public class WalletServicesImpl implements IWalletServices {
     private final IPaymentServices paymentServices;
     private final PasswordEncoder passwordEncoder;
     private final TransactionRepository transactionRepository;
+    // Calling the Account overload through "this" skips the Spring proxy, so its REQUIRES_NEW would
+    // never apply on the token path. The template opens the new transaction explicitly instead.
+    private final TransactionTemplate newTransaction;
 
     public WalletServicesImpl(
             IAccountServices accountServices,
             IPaymentServices paymentServices,
             PasswordEncoder passwordEncoder,
-            TransactionRepository transactionRepository
+            TransactionRepository transactionRepository,
+            PlatformTransactionManager transactionManager
     ) {
         this.accountServices = accountServices;
         this.paymentServices = paymentServices;
         this.passwordEncoder = passwordEncoder;
         this.transactionRepository = transactionRepository;
+        this.newTransaction = new TransactionTemplate(transactionManager);
+        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Override
@@ -106,7 +115,8 @@ public class WalletServicesImpl implements IWalletServices {
 
     @Override
     public boolean checkWalletCode(String authorization, String code) {
-        return checkWalletCode(accountServices.findAccountByToken(authorization), code);
+        Account account = accountServices.findAccountByToken(authorization);
+        return Boolean.TRUE.equals(newTransaction.execute(status -> checkWalletCode(account, code)));
     }
 
     @Override
@@ -153,7 +163,7 @@ public class WalletServicesImpl implements IWalletServices {
                 account.getPhoneNumber(),
                 account.getFullName(),
                 account.getWalletCreatedAt(),
-                account.getBalance(),
+                account.getBalance() == null ? BigDecimal.ZERO : account.getBalance(),
                 totalThisMonth == null ? BigDecimal.ZERO : totalThisMonth,
                 last5Transactions
         );
@@ -184,7 +194,7 @@ public class WalletServicesImpl implements IWalletServices {
         }
 
         return new WalletStatisticResponse(
-                account.getBalance(),
+                account.getBalance() == null ? BigDecimal.ZERO : account.getBalance(),
                 month,
                 year,
                 paymentTypeCount.entrySet().stream()

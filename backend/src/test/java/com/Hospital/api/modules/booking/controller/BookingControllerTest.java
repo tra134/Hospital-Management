@@ -18,6 +18,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -86,5 +87,24 @@ class BookingControllerTest {
 
         verify(walletServices, never()).checkWalletCode(anyString(), any());
         verify(bookingServices).createBookingAndPayment("Bearer t", request, null);
+    }
+
+    @Test
+    @DisplayName("The VNPay IPN returns the RspCode body from the service")
+    void vnPayIpn_returnsServiceBody() {
+        java.util.Map<String, String> params = java.util.Map.of("vnp_ResponseCode", "00");
+        when(paymentServices.handleVNPayIpn(params))
+                .thenReturn(java.util.Map.of("RspCode", "00", "Message", "Confirm Success"));
+
+        assertThat(bookingController.callBackVNPayIpn(params)).containsEntry("RspCode", "00");
+    }
+
+    @Test
+    @DisplayName("An unexpected error in the VNPay IPN answers 99 so that VNPay retries")
+    void vnPayIpn_unknownError() {
+        when(paymentServices.handleVNPayIpn(any())).thenThrow(new IllegalStateException("db down"));
+
+        assertThat(bookingController.callBackVNPayIpn(java.util.Map.of()))
+                .containsEntry("RspCode", "99");
     }
 }

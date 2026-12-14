@@ -95,7 +95,7 @@ export const SelectSheet: React.FC<SelectSheetProps> = ({
         {loading && !open ? (
           <ActivityIndicator size="small" color={colors.primary} />
         ) : (
-          <Ionicons name="chevron-down" size={20} color={colors.textLight} />
+          <Ionicons name="chevron-down-outline" size={20} color={colors.textLight} />
         )}
       </Pressable>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -122,11 +122,11 @@ export const SelectSheet: React.FC<SelectSheetProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="Đóng"
               >
-                <Ionicons name="close" size={24} color={colors.textSecondary} />
+                <Ionicons name="close-outline" size={24} color={colors.textSecondary} />
               </Pressable>
             </View>
             <View style={styles.search}>
-              <Ionicons name="search" size={18} color={colors.textLight} />
+              <Ionicons name="search-outline" size={18} color={colors.textLight} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
@@ -154,7 +154,7 @@ export const SelectSheet: React.FC<SelectSheetProps> = ({
                       style={[styles.row, active && styles.rowActive]}
                     >
                       <Text style={[styles.rowText, active && styles.rowTextActive]}>{item.label}</Text>
-                      {active ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : null}
+                      {active ? <Ionicons name="checkmark-outline" size={20} color={colors.primary} /> : null}
                     </Pressable>
                   );
                 }}
@@ -181,13 +181,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: colors.surfaceAlt,
-    borderRadius: borderRadius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderRadius: borderRadius.full,
     paddingVertical: spacing.md - 2,
     paddingHorizontal: spacing.md,
   },
-  errorBorder: { borderColor: colors.error },
+  errorBorder: { backgroundColor: colors.errorSoft },
   disabled: { opacity: 0.5 },
   value: { flex: 1, ...typography.body, color: colors.text },
   placeholder: { color: colors.textLight },
@@ -219,9 +217,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.surfaceAlt,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: borderRadius.full,
   },
   searchInput: { flex: 1, paddingVertical: spacing.sm + 2, ...typography.body, color: colors.text },
   list: { flexGrow: 0 },
@@ -231,10 +227,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: spacing.md - 4,
     paddingHorizontal: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
   },
-  rowActive: { backgroundColor: colors.surfaceAlt },
+  rowActive: { backgroundColor: colors.surfaceAlt, borderRadius: borderRadius.full },
   rowText: { ...typography.body, color: colors.text, flex: 1 },
   rowTextActive: { color: colors.primary, fontWeight: '600' },
   state: { marginVertical: spacing.lg },

@@ -18,7 +18,7 @@ public interface IStaffServices {
 
     Staff updateStaff(UUID staffId, UpdateStaffRequest request);
 
-    List<StaffResponse> getAllStaffs();
+    List<StaffResponse> getAllStaffs(int page, int limit);
 
     boolean deleteStaff(UUID staffId);
 

@@ -23,17 +23,26 @@ import {
 
 // ── Options ───────────────────────────────────────────────────────────
 export const options = {
-  stages: [
-    { duration: '30s', target: 20 },   // ramp up
-    { duration: '60s', target: 20 },   // steady state
-    { duration: '30s', target: 0 },    // ramp down
-  ],
+  scenarios: {
+    // Cold start (JVM, first database connections) is measured here but no threshold applies to it.
+    warmup: { executor: 'constant-vus', vus: 5, duration: '15s', exec: 'default' },
+    main: {
+      executor: 'ramping-vus',
+      startTime: '15s',
+      startVUs: 0,
+      stages: [
+        { duration: '30s', target: 20 },   // ramp up
+        { duration: '60s', target: 20 },   // steady state
+        { duration: '30s', target: 0 },    // ramp down
+      ],
+    },
+  },
   thresholds: {
-    http_req_duration: ['p(95)<500', 'p(99)<1000'],
-    http_req_failed:   ['rate<0.05'],
-    error_rate:        ['rate<0.05'],
-    login_duration:    ['p(95)<400'],
-    logout_duration:   ['p(95)<300'],
+    'http_req_duration{scenario:main}': ['p(95)<500', 'p(99)<1000'],
+    'http_req_failed{scenario:main}':   ['rate<0.05'],
+    'error_rate{scenario:main}':        ['rate<0.05'],
+    'login_duration{scenario:main}':    ['p(95)<400'],
+    'logout_duration{scenario:main}':   ['p(95)<300'],
   },
 };
 

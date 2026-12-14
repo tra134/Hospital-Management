@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.examination.service.impl;
 
 import com.Hospital.api.common.dto.PaginationResponse;
+import com.Hospital.api.common.exception.AccessDeniedException;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
@@ -48,13 +49,13 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -159,9 +160,17 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     @Override
-    public PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String medicalTestCode) {
+    public PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String authorization, String medicalTestCode) {
+        Account account = accountServices.findAccountByToken(authorization);
         MedicalTest medicalTest = medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse(medicalTestCode)
-                .orElseThrow(() -> new BadRequestException("Not found medical test", 10010));
+                .orElseThrow(() -> new NotFoundException("Not found medical test", 10010));
+
+        // Only the owner of the profile or a staff member may see the test
+        Account owner = patientProfileOf(medicalTest).getAccount();
+        boolean isOwner = owner != null && owner.getUserId().equals(account.getUserId());
+        if (!isOwner && account.getStaff() == null) {
+            throw new AccessDeniedException("Medical test does not belong to this account");
+        }
 
         if (isPaid(medicalTest)) {
             throw new BadRequestException("This medical test has been paid", 10011);
@@ -178,7 +187,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         }
         Account account = accountServices.findAccountByToken(authorization);
         MedicalTest medicalTest = medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse(request.referenceCode())
-                .orElseThrow(() -> new BadRequestException("Not found medical test", 10010));
+                .orElseThrow(() -> new NotFoundException("Not found medical test", 10010));
         Account owner = patientProfileOf(medicalTest).getAccount();
         if (owner == null || !owner.getUserId().equals(account.getUserId())) {
             throw new BadRequestException("Medical test does not belong to this account", 403);
@@ -188,8 +197,8 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     @Override
-    public List<MedicalServiceResponse> patientGetMedicalTests() {
-        return medicalServiceServices.doctorGetAllMedicalTests();
+    public List<MedicalServiceResponse> patientGetMedicalTests(int page, int limit) {
+        return medicalServiceServices.doctorGetAllMedicalTests(page, limit);
     }
 
     @Override
@@ -210,13 +219,8 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
             throw new BadRequestException("Medical test results not belong to this account");
         }
 
-        Comparator<MedicalTest> byDate = Comparator.comparing(MedicalTest::getDate);
-        return patient.getMedicalExaminationRecords().stream()
-                .flatMap(record -> record.getMedicalTest().stream())
-                .filter(test -> !test.isDeleted())
-                .filter(test -> !test.getDate().isBefore(fromDate) && !test.getDate().isAfter(toDate))
-                .filter(test -> serviceId == -1 || test.getMedicalService().getServiceId() == serviceId)
-                .sorted("ASC".equals(sort) ? byDate : byDate.reversed())
+        Sort order = Sort.by("ASC".equals(sort) ? Sort.Direction.ASC : Sort.Direction.DESC, "date");
+        return medicalTestRepository.findResultsByPatient(patient, fromDate, toDate, serviceId, order).stream()
                 .map(MedicalTestResultResponse::from)
                 .toList();
     }

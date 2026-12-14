@@ -36,6 +36,7 @@ public class SecurityConfig {
             // Only has a handler when app.demo.enabled=true; otherwise it returns 404.
             "/api/auth/demo-login",
             "/api/booking/callback/vnPay",
+            "/api/booking/callback/vnPay-ipn",
             "/api/booking/callback/momo"
     };
     @Autowired
@@ -72,7 +73,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
-                                           JwtAuthenticationFilter jwtAuthenticationFilter)
+                                           JwtAuthenticationFilter jwtAuthenticationFilter,
+                                           RestAuthenticationEntryPoint authenticationEntryPoint)
             throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -80,6 +82,7 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .anyRequest().authenticated()
                 )
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint))
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -17,8 +17,10 @@ import com.Hospital.api.modules.organization.dto.response.FilteredDepartmentsRes
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.organization.service.IDepartmentServices;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -192,21 +194,18 @@ public class DepartmentServicesImpl implements IDepartmentServices {
     public FilteredDepartmentsResponse getPaginationFilteredDepartments(String search,
                                                                         int page,
                                                                         int limit) {
-        List<Department> departments = departmentRepository.findByDepartmentNameContaining(search);
-
-        Pageable pageable = PageRequest.of(page, limit);
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), departments.size());
-        List<Department> pageContent = start <= end ? departments.subList(start, end) : List.of();
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.max(limit, 1),
+                Sort.by("departmentName", "departmentId"));
+        Page<Department> departments = departmentRepository.findByDepartmentNameContaining(search, pageable);
 
         List<DepartmentResponse> response = new ArrayList<>();
-        for (Department department : pageContent) {
+        for (Department department : departments.getContent()) {
             long totalDoctors = doctorRepository.countByDeletedFalseAndDepartment(department);
             response.add(DepartmentResponse.from(department, getHeadDoctor(department), getHeadNurse(department),
                     totalDoctors));
         }
 
-        return new FilteredDepartmentsResponse(response, departments.size(), page, limit);
+        return new FilteredDepartmentsResponse(response, (int) departments.getTotalElements(), page, limit);
     }
 
     @Override

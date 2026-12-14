@@ -13,14 +13,18 @@ import com.Hospital.api.modules.organization.repository.DepartmentRepository;
 import com.Hospital.api.modules.organization.repository.MedicalServiceRepository;
 import com.Hospital.api.modules.organization.service.IDepartmentServices;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
 public class MedicalServiceServicesImpl implements IMedicalServiceServices {
+
+    static final int MAX_LIST_LIMIT = 200;
 
     private final IDepartmentServices departmentServices;
     private final MedicalServiceRepository medicalServiceRepository;
@@ -92,22 +96,20 @@ public class MedicalServiceServicesImpl implements IMedicalServiceServices {
     ) {
         List<Department> departments = departmentRepository.findByDepartmentNameContaining(search);
 
-        List<MedicalService> services = medicalServiceRepository.findByServiceNameAndServiceTypeOrDepartment(
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.max(limit, 1),
+                Sort.by("serviceName", "serviceId"));
+        Page<MedicalService> services = medicalServiceRepository.findByServiceNameAndServiceTypeOrDepartment(
                 search,
                 serviceTypes,
-                departments
+                departments,
+                pageable
         );
 
-        Pageable pageable = PageRequest.of(page, limit);
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), services.size());
-        List<MedicalService> pageContent = start <= end ? services.subList(start, end) : List.of();
-
-        List<MedicalServiceResponse> response = pageContent.stream()
+        List<MedicalServiceResponse> response = services.getContent().stream()
                 .map(MedicalServiceResponse::from)
                 .toList();
 
-        return new FilteredMedicalServicesResponse(response, services.size(), page, limit);
+        return new FilteredMedicalServicesResponse(response, (int) services.getTotalElements(), page, limit);
     }
 
     @Override
@@ -142,6 +144,16 @@ public class MedicalServiceServicesImpl implements IMedicalServiceServices {
         MedicalService service = findEntityById(serviceId);
         service.setPrice(request.price());
         return MedicalServiceResponse.from(medicalServiceRepository.save(service));
+    }
+
+    @Override
+    public List<MedicalServiceResponse> doctorGetAllMedicalTests(int page, int limit) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(limit, 1), MAX_LIST_LIMIT),
+                Sort.by("serviceName", "serviceId"));
+        return medicalServiceRepository.findByServiceTypeAndDeletedIsFalse(ServiceType.MedicalTest, pageable)
+                .stream()
+                .map(MedicalServiceResponse::from)
+                .toList();
     }
 
     @Override

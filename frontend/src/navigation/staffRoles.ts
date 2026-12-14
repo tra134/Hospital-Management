@@ -4,8 +4,24 @@ import type { StaffStackParamList } from '../types/staff';
 
 export type StaffScreenName = keyof StaffStackParamList;
 
-const DOCTOR: StaffScreenName[] = ['DoctorToday', 'DoctorPatients', 'DoctorExam', 'DoctorPrescription'];
-const NURSE: StaffScreenName[] = ['NurseCheckIn', 'NurseCounterBooking'];
+const DOCTOR: StaffScreenName[] = [
+  'DoctorToday',
+  'DoctorPatients',
+  'DoctorExam',
+  'DoctorPrescription',
+  'DoctorTests',
+  'DoctorAdmission',
+  'DoctorHistory',
+];
+// Inpatient screens are open to every nurse: the backend checks the room schedule of the account.
+const NURSE: StaffScreenName[] = [
+  'NurseCheckIn',
+  'NurseCounterBooking',
+  'NurseQueue',
+  'InpatientRooms',
+  'InpatientBeds',
+  'InpatientPatient',
+];
 
 /**
  * Staff screens per role, keyed by the role string from /auth/check-info. Same shape as
@@ -13,13 +29,13 @@ const NURSE: StaffScreenName[] = ['NurseCheckIn', 'NurseCounterBooking'];
  */
 export const staffRoleScreens: Record<string, StaffScreenName[]> = {
   Doctor: DOCTOR,
-  HeadDoctor: DOCTOR,
+  HeadDoctor: [...DOCTOR, 'HeadDoctorSchedule'],
   Nurse: NURSE,
-  HeadNurse: NURSE,
+  HeadNurse: [...NURSE, 'HeadNurseSchedule'],
   Cashier: ['CashierPayment'],
   Pharmacist: ['PharmacistPrescriptions', 'PharmacistPrescriptionDetail', 'PharmacistMedicines'],
   SupportAgent: ['SupportConversations', 'SupportChat'],
-  LaboratoryTechnician: [],
+  LaboratoryTechnician: ['LabQueue', 'LabComplete'],
 };
 
 /** Web paths for `linking.config.screens`. */
@@ -36,6 +52,17 @@ export const staffLinking: Record<StaffScreenName, string> = {
   PharmacistMedicines: 'staff/pharmacist/medicines',
   SupportConversations: 'staff/support',
   SupportChat: 'staff/support/:conversationId',
+  LabQueue: 'staff/lab',
+  LabComplete: 'staff/lab/tests/:medicalTestId',
+  InpatientRooms: 'staff/inpatient',
+  InpatientBeds: 'staff/inpatient/beds',
+  InpatientPatient: 'staff/inpatient/stays/:hospitalizationId',
+  NurseQueue: 'staff/nurse/queue',
+  DoctorTests: 'staff/doctor/exams/:medicalExaminationId/tests',
+  DoctorAdmission: 'staff/doctor/exams/:medicalExaminationId/admission',
+  DoctorHistory: 'staff/doctor/exams/:medicalExaminationId/history/:historyId',
+  HeadDoctorSchedule: 'staff/head-doctor/schedule',
+  HeadNurseSchedule: 'staff/head-nurse/schedule',
 };
 
 export const staffScreensForRole = (role: string | null | undefined): StaffScreenName[] =>
@@ -52,7 +79,13 @@ export type StaffEntryScreen =
   | 'CashierPayment'
   | 'PharmacistPrescriptions'
   | 'PharmacistMedicines'
-  | 'SupportConversations';
+  | 'SupportConversations'
+  | 'LabQueue'
+  | 'InpatientRooms'
+  | 'InpatientBeds'
+  | 'NurseQueue'
+  | 'HeadDoctorSchedule'
+  | 'HeadNurseSchedule';
 
 export interface StaffTile {
   title: string;
@@ -66,6 +99,12 @@ const STAFF_TILES: StaffTile[] = [
   { title: 'Lịch khám hôm nay', description: 'Ca khám, bệnh nhân chờ và đang khám', icon: 'medkit-outline', route: 'DoctorToday' },
   { title: 'Tiếp nhận bệnh nhân', description: 'Kiểm tra mã đặt lịch và tạo hồ sơ khám', icon: 'clipboard-outline', route: 'NurseCheckIn' },
   { title: 'Đặt lịch tại quầy', description: 'Đặt lịch khám hôm nay cho bệnh nhân', icon: 'calendar-outline', route: 'NurseCounterBooking' },
+  { title: 'Gọi số', description: 'Gọi số thứ tự tiếp theo của ca khám', icon: 'megaphone-outline', route: 'NurseQueue' },
+  { title: 'Phòng điều trị', description: 'Bệnh nhân nội trú, theo dõi và ra viện', icon: 'bed-outline', route: 'InpatientRooms' },
+  { title: 'Xếp giường', description: 'Xếp bệnh nhân nhập viện vào phòng điều trị', icon: 'enter-outline', route: 'InpatientBeds' },
+  { title: 'Hàng chờ xét nghiệm', description: 'Nhận mẫu và tải kết quả xét nghiệm', icon: 'flask-outline', route: 'LabQueue' },
+  { title: 'Lịch trực bác sĩ', description: 'Xem lịch trực của khoa (chỉ đọc)', icon: 'calendar-number-outline', route: 'HeadDoctorSchedule' },
+  { title: 'Lịch trực điều dưỡng', description: 'Xem lịch trực của khoa (chỉ đọc)', icon: 'people-outline', route: 'HeadNurseSchedule' },
   { title: 'Thu ngân', description: 'Tra cứu mã thanh toán và thu tiền mặt', icon: 'cash-outline', route: 'CashierPayment' },
   { title: 'Đơn thuốc chờ cấp', description: 'Xem đơn và xác nhận đã cấp thuốc', icon: 'bandage-outline', route: 'PharmacistPrescriptions' },
   { title: 'Tra cứu thuốc', description: 'Tên thuốc, đơn vị, giá và tồn kho', icon: 'search-outline', route: 'PharmacistMedicines' },

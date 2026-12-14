@@ -33,7 +33,10 @@ import com.Hospital.api.modules.account.dto.response.FilteredAccountsResponse;
 import com.Hospital.api.common.exception.AccessDeniedException;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
+import com.Hospital.api.security.CustomUserDetails;
 import com.Hospital.api.security.JwtTokenProvider;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -81,24 +84,36 @@ public class AccountServicesImpl implements IAccountServices {
     @Override
     public boolean loginWithPassword(String emailOrPhone,
                                      String password) {
-        Account account = findAccount(emailOrPhone);
-        if (account == null) {
-            return false;
-        }
-        return passwordEncoder.matches(password, account.getPassword());
+        return authenticateWithPassword(emailOrPhone, password) != null;
     }
 
     @Override
     public boolean loginWithOtp(String emailOrPhone,
                                 String otp) {
+        return authenticateWithOtp(emailOrPhone, otp) != null;
+    }
+
+    @Override
+    public Account authenticateWithPassword(String emailOrPhone,
+                                            String password) {
         Account account = findAccount(emailOrPhone);
         if (account == null) {
-            return false;
+            return null;
+        }
+        return passwordEncoder.matches(password, account.getPassword()) ? account : null;
+    }
+
+    @Override
+    public Account authenticateWithOtp(String emailOrPhone,
+                                       String otp) {
+        Account account = findAccount(emailOrPhone);
+        if (account == null) {
+            return null;
         }
         if (otp == null || otp.isBlank()) {
-            return false;
+            return null;
         }
-        return otpServices.verifyOTP(account, otp);
+        return otpServices.verifyOTP(account, otp) ? account : null;
     }
 
     @Override
@@ -199,13 +214,7 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public CheckTokenResponse checkToken(String token) {
-        Account account = null;
-        try {
-            account = findAccountByToken(token);
-        } catch (Exception ignored) {
-        }
-
+    public CheckTokenResponse checkToken(Account account) {
         if (account == null) {
             return CheckTokenResponse.builder()
                     .valid(false)
@@ -234,6 +243,19 @@ public class AccountServicesImpl implements IAccountServices {
                 .build();
     }
 
+    /**
+     * The account of the request in progress. The JWT filter already validated the token and loaded
+     * the account into the security context, so reuse it and only fall back to the token lookup when
+     * there is none (for example outside a web request).
+     */
+    private Account currentAccount(String token) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails principal) {
+            return principal.getAccount();
+        }
+        return findAccountByToken(token);
+    }
+
     @Override
     public Account findAccountByToken(String token) {
         token = token.substring(7); // Remove "Bearer " prefix
@@ -257,8 +279,7 @@ public class AccountServicesImpl implements IAccountServices {
     }
 
     @Override
-    public Map<String, String> checkInfo(String token) {
-        Account account = findAccountByToken(token);
+    public Map<String, String> checkInfo(Account account) {
         if (account == null) {
             return null;
         }
@@ -515,7 +536,7 @@ public class AccountServicesImpl implements IAccountServices {
     @Override
     public boolean updateDeviceInfo(String token,
                                     UpdateDeviceInfoRequest request) {
-        Account account = findAccountByToken(token);
+        Account account = currentAccount(token);
         return deviceServices.updateDeviceInfo(request, account, tokenProvider.getTokenIdFromJwt(token.substring(7)));
     }
 
@@ -527,7 +548,7 @@ public class AccountServicesImpl implements IAccountServices {
 
     @Override
     public List<DeviceResponse> getDevices(String token) {
-        Account account = findAccountByToken(token);
+        Account account = currentAccount(token);
         String tokenId = tokenProvider.getTokenIdFromJwt(token.substring(7));
         return deviceServices.getDevicesByAccount(account, tokenId);
     }
@@ -535,13 +556,13 @@ public class AccountServicesImpl implements IAccountServices {
     @Override
     public boolean remoteLogout(String logoutTokenId,
                                 String token) {
-        Account account = findAccountByToken(token);
+        Account account = currentAccount(token);
         return deviceServices.remoteLogout(account, logoutTokenId);
     }
 
     @Override
     public boolean remoteLogoutAll(String token) {
-        Account account = findAccountByToken(token);
+        Account account = currentAccount(token);
         String tokenId = tokenProvider.getTokenIdFromJwt(token.substring(7));
         return deviceServices.remoteLogoutAll(account, tokenId);
     }

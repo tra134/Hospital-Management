@@ -38,6 +38,9 @@ class PaymentRoomFeeTest {
     @Mock
     private ITreatmentMedicineServices treatmentMedicineServices;
 
+    @Mock
+    private com.Hospital.api.modules.examination.repository.MedicalTestRepository medicalTestRepository;
+
     @InjectMocks
     private PaymentServicesImpl service;
 

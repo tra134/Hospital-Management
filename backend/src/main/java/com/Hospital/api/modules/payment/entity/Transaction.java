@@ -26,7 +26,11 @@ import java.util.UUID;
 import static java.time.Instant.now;
 
 @Entity
-@Table(name = "transactions")
+@Table(name = "transactions", indexes = {
+        @Index(name = "idx_transactions_account_id", columnList = "account_user_id"),
+        @Index(name = "idx_transactions_hospital_admission_id", columnList = "hospital_admission_hospital_admission_id"),
+        @Index(name = "idx_transactions_status_expires_at", columnList = "status, expires_at")
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -64,6 +68,12 @@ public class Transaction {
 
     @Column(length = 32)
     private String failureReason;
+
+    // Optimistic lock: two concurrent notifications for one transaction cannot both be applied.
+    // The default fills rows that existed before this column was added.
+    @Version
+    @Column(columnDefinition = "bigint default 0")
+    private Long version;
 
     // --- Relationships ---
     @OneToMany(mappedBy = "transaction")

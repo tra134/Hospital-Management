@@ -48,9 +48,9 @@ describe('staff role screens', () => {
   });
 
   it('dashboard tiles point only at screens the role can open', () => {
-    expect(staffTilesForRole('Nurse').map((t) => t.route)).toEqual(['NurseCheckIn', 'NurseCounterBooking']);
+    expect(staffTilesForRole('Nurse').map((t) => t.route)).toEqual(['NurseCheckIn', 'NurseCounterBooking', 'NurseQueue', 'InpatientRooms', 'InpatientBeds']);
     expect(staffTilesForRole('Pharmacist').map((t) => t.route)).toEqual(['PharmacistPrescriptions', 'PharmacistMedicines']);
-    expect(staffTilesForRole('LaboratoryTechnician')).toEqual([]);
+    expect(staffTilesForRole('LaboratoryTechnician').map((t) => t.route)).toEqual(['LabQueue']);
     for (const role of Object.keys(staffRoleScreens)) {
       for (const tile of staffTilesForRole(role)) expect(canOpenStaffScreen(role, tile.route)).toBe(true);
     }
@@ -86,10 +86,11 @@ describe('staff helpers', () => {
     expect(validateAddMedicine({ ...form, note: 'x'.repeat(501) })).not.toBe('');
   });
 
-  it('paymentCodeKind reads the MT / HA / DI prefix', () => {
+  it('paymentCodeKind reads the MT / HA / DI / RX prefix', () => {
     expect(paymentCodeKind('MT123')).toBe('Xét nghiệm');
     expect(paymentCodeKind(' ha9 ')).toBe('Tạm ứng nhập viện');
     expect(paymentCodeKind('DI9')).toBe('Xuất viện');
+    expect(paymentCodeKind('rxABC')).toBe('Tiền thuốc');
     expect(paymentCodeKind('BK1')).toBeNull();
   });
 

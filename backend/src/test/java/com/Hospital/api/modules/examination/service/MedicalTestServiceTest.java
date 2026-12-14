@@ -1,6 +1,9 @@
 package com.Hospital.api.modules.examination.service;
 
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.modules.staff.entity.Cashier;
+import com.Hospital.api.common.exception.NotFoundException;
+import com.Hospital.api.common.exception.AccessDeniedException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.service.IAccountServices;
@@ -44,6 +47,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -56,6 +60,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.spy;
@@ -219,10 +225,53 @@ class MedicalTestServiceTest {
         test.setMedicalService(new MedicalService());
         test.setHospitalAdmission(admission);
         when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1")).thenReturn(Optional.of(test));
+        when(accountServices.findAccountByToken("t")).thenReturn(owner);
 
-        var result = service.patientGetMedicalTestDetails("MT1");
+        var result = service.patientGetMedicalTestDetails("t", "MT1");
 
         assertThat(result.patientProfile().fullName()).isEqualTo("Nguyen Van A");
+    }
+
+    private MedicalTest testOwnedBy(Account owner) {
+        HospitalAdmission admission = new HospitalAdmission();
+        admission.setPatientProfile(profile(owner, false));
+        MedicalTest test = new MedicalTest();
+        test.setMedicalService(new MedicalService());
+        test.setHospitalAdmission(admission);
+        return test;
+    }
+
+    @Test
+    @DisplayName("A patient cannot read another patient's medical test")
+    void patientDetails_otherAccountDenied() {
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1"))
+                .thenReturn(Optional.of(testOwnedBy(account())));
+        when(accountServices.findAccountByToken("t")).thenReturn(account());
+
+        assertThatThrownBy(() -> service.patientGetMedicalTestDetails("t", "MT1"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("A staff member can read any medical test")
+    void patientDetails_staffAllowed() {
+        Account staffAccount = account();
+        staffAccount.setStaff(new Cashier());
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1"))
+                .thenReturn(Optional.of(testOwnedBy(account())));
+        when(accountServices.findAccountByToken("t")).thenReturn(staffAccount);
+
+        assertThat(service.patientGetMedicalTestDetails("t", "MT1")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("An unknown medical test code is a 404, not a 400")
+    void patientDetails_unknownCode() {
+        when(accountServices.findAccountByToken("t")).thenReturn(account());
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("NOPE")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.patientGetMedicalTestDetails("t", "NOPE"))
+                .isInstanceOf(NotFoundException.class);
     }
 
     @Test
@@ -352,29 +401,27 @@ class MedicalTestServiceTest {
     }
 
     @Test
-    @DisplayName("Patient test results exclude deleted tests")
-    void patientResults_excludesDeleted() {
-        LocalDate day = LocalDate.of(2026, 1, 10);
-        MedicalTest kept = new MedicalTest();
-        kept.setDate(day);
-        kept.setTestResult("kept");
-        MedicalTest deleted = new MedicalTest();
-        deleted.setDate(day);
-        deleted.setTestResult("deleted");
-        deleted.setDeleted(true);
-        MedicalExaminationRecord record = new MedicalExaminationRecord();
-        record.setMedicalTest(List.of(kept, deleted));
+    @DisplayName("Patient test results come from one filtered query, sorted by date in the database")
+    void patientResults_usesOneQuery() {
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 1, 31);
+        MedicalTest test = new MedicalTest();
+        test.setDate(LocalDate.of(2026, 1, 10));
+        test.setTestResult("kept");
         Patient patient = new Patient();
-        patient.setMedicalExaminationRecords(List.of(record));
         Account owner = account();
         patient.setPatientProfiles(List.of(profile(owner, false)));
         when(accountServices.findAccountByToken("t")).thenReturn(owner);
         when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
+        when(medicalTestRepository.findResultsByPatient(eq(patient), eq(from), eq(to), eq(7), any(Sort.class)))
+                .thenReturn(List.of(test));
 
-        var results = service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1);
+        var results = service.patientGetMedicalTestResults("t", "P1", from, to, "DESC", 7);
 
-        assertThat(results).hasSize(1);
-        assertThat(results.get(0).testResult()).isEqualTo("kept");
+        assertThat(results).extracting(r -> r.testResult()).containsExactly("kept");
+        ArgumentCaptor<Sort> sort = ArgumentCaptor.forClass(Sort.class);
+        verify(medicalTestRepository).findResultsByPatient(eq(patient), eq(from), eq(to), eq(7), sort.capture());
+        assertThat(sort.getValue().getOrderFor("date").isDescending()).isTrue();
     }
 
     @Test
@@ -384,14 +431,13 @@ class MedicalTestServiceTest {
         MedicalTest test = new MedicalTest();
         test.setDate(day);
         test.setTestResult("mine");
-        MedicalExaminationRecord record = new MedicalExaminationRecord();
-        record.setMedicalTest(List.of(test));
         Patient patient = new Patient();
-        patient.setMedicalExaminationRecords(List.of(record));
         Account owner = account();
         patient.setPatientProfiles(List.of(profile(account(), false), profile(owner, false)));
         when(accountServices.findAccountByToken("t")).thenReturn(owner);
         when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
+        when(medicalTestRepository.findResultsByPatient(eq(patient), eq(day), eq(day), eq(-1), any(Sort.class)))
+                .thenReturn(List.of(test));
 
         var results = service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1);
 
@@ -412,7 +458,7 @@ class MedicalTestServiceTest {
 
         assertThatThrownBy(() -> service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1))
                 .isInstanceOf(BadRequestException.class);
-        verify(patient, never()).getMedicalExaminationRecords();
+        verify(medicalTestRepository, never()).findResultsByPatient(any(), any(), any(), anyInt(), any());
     }
 
     private void givenOutpatientTest(Account owner) {

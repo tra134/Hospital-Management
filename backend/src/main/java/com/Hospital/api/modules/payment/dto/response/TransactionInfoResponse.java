@@ -11,6 +11,8 @@ import java.util.UUID;
 public record TransactionInfoResponse(
         UUID transactionId,
         BigDecimal amount,
+        // Gateway fee charged on top of the amount; the gateway received amount + fee
+        BigDecimal fee,
         PaymentType paymentType,
         String paymentMethod,
         TransactionStatus status,
@@ -20,6 +22,7 @@ public record TransactionInfoResponse(
         return new TransactionInfoResponse(
                 transaction.getTransactionId(),
                 transaction.getAmount(),
+                transaction.getFee() == null ? BigDecimal.ZERO : transaction.getFee(),
                 transaction.getPaymentType(),
                 transaction.getPaymentMethod(),
                 transaction.getStatus(),

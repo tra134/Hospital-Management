@@ -17,12 +17,15 @@ import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.payment.repository.TransactionRepository;
 import com.Hospital.api.modules.payment.service.ITransactionServices;
 import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -73,8 +76,10 @@ public class TransactionServicesImpl implements ITransactionServices {
                 .findByPaymentMethodInAndStatusInAndPaymentTypeInOrderByCreatedAtDesc(
                         methods, statuses, types, PageRequest.of(safePage, safeLimit));
 
+        Map<UUID, Booking> refundedBookings = refundedBookingsOf(transactionPage.getContent());
+        Map<UUID, Long> queueCounts = new HashMap<>();
         List<TransactionResponse> responses = transactionPage.getContent().stream()
-                .map(this::toResponse)
+                .map(transaction -> toResponse(transaction, refundedBookings, queueCounts))
                 .toList();
 
         return new FilteredTransactionsResponse(responses, transactionPage.getTotalElements(), safePage, safeLimit);
@@ -84,25 +89,42 @@ public class TransactionServicesImpl implements ITransactionServices {
     public TransactionResponse getTransactionByIdAdmin(UUID transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new NotFoundException("Transaction not found"));
-        return toResponse(transaction);
+        return toResponse(transaction, refundedBookingsOf(List.of(transaction)), new HashMap<>());
     }
 
-    private TransactionResponse toResponse(Transaction transaction) {
+    // One query for the refunded bookings of all REFUND transactions on the page
+    private Map<UUID, Booking> refundedBookingsOf(List<Transaction> transactions) {
+        List<UUID> refundIds = transactions.stream()
+                .filter(transaction -> transaction.getPaymentType() == PaymentType.REFUND)
+                .map(Transaction::getTransactionId)
+                .toList();
+        if (refundIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Booking> byTransaction = new HashMap<>();
+        bookingRepository.findByRefundedTransactionIdIn(refundIds)
+                .forEach(booking -> byTransaction.putIfAbsent(booking.getRefundedTransactionId(), booking));
+        return byTransaction;
+    }
+
+    private TransactionResponse toResponse(Transaction transaction,
+                                           Map<UUID, Booking> refundedBookings,
+                                           Map<UUID, Long> queueCounts) {
         List<BookingResponse> bookings = transaction.getPaymentType() == PaymentType.BOOKING
-                ? toBookingResponses(transaction.getBookings()) : List.of();
+                ? toBookingResponses(transaction.getBookings(), queueCounts) : List.of();
 
         Booking refundedBooking = transaction.getPaymentType() == PaymentType.REFUND
-                ? bookingRepository.findByRefundedTransactionId(transaction.getTransactionId()).orElse(null)
+                ? refundedBookings.get(transaction.getTransactionId())
                 : null;
 
         return TransactionResponse.from(transaction, bookings, refundedBooking);
     }
 
-    private List<BookingResponse> toBookingResponses(List<Booking> bookings) {
+    private List<BookingResponse> toBookingResponses(List<Booking> bookings, Map<UUID, Long> queueCounts) {
         return bookings.stream().map(booking -> {
-            long numberOfBookings = bookingRepository
-                    .countByTimeSlot_DoctorScheduleAndDeletedIsFalseAndQueueNumberGreaterThan(
-                            booking.getTimeSlot().getDoctorSchedule(), -1);
+            DoctorSchedule schedule = booking.getTimeSlot().getDoctorSchedule();
+            long numberOfBookings = queueCounts.computeIfAbsent(schedule.getDoctorScheduleId(), id -> bookingRepository
+                    .countByTimeSlot_DoctorScheduleAndDeletedIsFalseAndQueueNumberGreaterThan(schedule, -1));
             return BookingResponse.from(
                     booking,
                     PatientProfileResponse.detailed(booking.getPatientProfile()),

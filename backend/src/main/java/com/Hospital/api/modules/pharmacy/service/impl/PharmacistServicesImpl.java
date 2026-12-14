@@ -7,6 +7,7 @@ import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.pharmacy.dto.response.PharmacistPrescriptionResponse;
 import com.Hospital.api.modules.pharmacy.entity.Medicine;
 import com.Hospital.api.modules.pharmacy.entity.Prescription;
@@ -84,6 +85,12 @@ public class PharmacistServicesImpl implements IPharmacistServices {
         MedicalExaminationRecord record = prescription.getMedicalExaminationRecord();
         if (record != null && record.getState() != MedicalExamState.DONE) {
             throw new BadRequestException("Medical examination is not completed");
+        }
+        // An outpatient prescription is paid at the cashier (or online) before the medicine is given
+        if (record != null && prescription.getTotalCost() > 0
+                && (prescription.getTransaction() == null
+                || prescription.getTransaction().getStatus() != TransactionStatus.SUCCESS)) {
+            throw new BadRequestException("Prescription has not been paid");
         }
         List<PrescriptionItem> items = prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription);
         if (items.isEmpty()) {

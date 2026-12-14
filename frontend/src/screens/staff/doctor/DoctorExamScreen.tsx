@@ -140,9 +140,14 @@ export const DoctorExamScreen: React.FC = () => {
                 <>
                   <Text style={[s.strong, { marginTop: 8 }]}>Lần khám trước cùng khoa</Text>
                   {record.history.map((h) => (
-                    <Text key={h.medicalRecordId} style={s.secondary}>
-                      {formatDay(h.date)} · {h.departmentName ?? ''}
-                    </Text>
+                    <TouchableOpacity
+                      key={h.medicalRecordId}
+                      onPress={() => navigation.navigate('DoctorHistory', { medicalExaminationId, historyId: h.medicalRecordId })}
+                    >
+                      <Text style={s.secondary}>
+                        {formatDay(h.date)} · {h.departmentName ?? ''} (xem)
+                      </Text>
+                    </TouchableOpacity>
                   ))}
                 </>
               ) : null}
@@ -200,6 +205,16 @@ export const DoctorExamScreen: React.FC = () => {
                       patientName: patient?.fullName ?? '',
                     })
                   }
+                />
+                <Button
+                  title="Xét nghiệm"
+                  variant="outline"
+                  onPress={() => navigation.navigate('DoctorTests', { medicalExaminationId })}
+                />
+                <Button
+                  title="Nhập viện"
+                  variant="outline"
+                  onPress={() => navigation.navigate('DoctorAdmission', { medicalExaminationId })}
                 />
                 <Button title="Hoàn tất khám" variant="secondary" onPress={complete} loading={completing} />
               </View>

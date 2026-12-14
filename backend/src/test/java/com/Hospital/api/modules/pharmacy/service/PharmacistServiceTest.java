@@ -288,4 +288,64 @@ class PharmacistServiceTest {
                 .isInstanceOf(NotFoundException.class);
         verify(prescriptionRepository, never()).findById(any());
     }
+
+    @Test
+    @DisplayName("An outpatient prescription with a cost is not dispensed before it is paid")
+    void dispense_unpaid_rejected() {
+        givenPharmacistToken();
+        givenLockedPrescription();
+        prescription.setTotalCost(4000);
+
+        assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("not been paid");
+        verify(medicineRepository, never()).save(any());
+        verify(prescriptionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A pending or failed payment does not count as paid")
+    void dispense_pendingPayment_rejected() {
+        givenPharmacistToken();
+        givenLockedPrescription();
+        prescription.setTotalCost(4000);
+        com.Hospital.api.modules.payment.entity.Transaction pending = new com.Hospital.api.modules.payment.entity.Transaction();
+        pending.setStatus(com.Hospital.api.modules.payment.constant.TransactionStatus.PENDING);
+        prescription.setTransaction(pending);
+
+        assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("A paid outpatient prescription is dispensed")
+    void dispense_paid_ok() {
+        givenPharmacistToken();
+        givenLockedPrescription();
+        givenLockedMedicine(medicine);
+        prescription.setTotalCost(4000);
+        com.Hospital.api.modules.payment.entity.Transaction paid = new com.Hospital.api.modules.payment.entity.Transaction();
+        paid.setStatus(com.Hospital.api.modules.payment.constant.TransactionStatus.SUCCESS);
+        prescription.setTransaction(paid);
+        when(prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription)).thenReturn(List.of(item));
+
+        service.dispensePrescription("Bearer t", prescription.getPrescriptionId());
+
+        assertThat(prescription.getPharmacist()).isSameAs(pharmacist);
+        assertThat(medicine.getQuantity()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("A prescription without a medical examination (inpatient) needs no outpatient payment")
+    void dispense_inpatientPrescription_noPaymentNeeded() {
+        givenPharmacistToken();
+        givenLockedPrescription();
+        givenLockedMedicine(medicine);
+        prescription.setMedicalExaminationRecord(null);
+        prescription.setTotalCost(4000);
+        when(prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription)).thenReturn(List.of(item));
+
+        service.dispensePrescription("Bearer t", prescription.getPrescriptionId());
+
+        assertThat(prescription.getPharmacist()).isSameAs(pharmacist);
+    }
 }

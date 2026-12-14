@@ -22,6 +22,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
@@ -33,6 +36,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -139,5 +143,34 @@ class StaffServiceTest {
         when(staffRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> staffServices.getStaffById(id)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Staff search uses the accent-free name pattern plus the raw text for exact fields")
+    void filteredStaffs_usesNormalizedPattern() {
+        when(staffRepository.findStaffPage(any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(new Staff()), PageRequest.of(1, 5), 11));
+
+        var result = staffServices.getPaginationFilteredStaffs(" Nguyễn Đức ", 1, 5, null, List.of(false));
+
+        verify(staffRepository).findStaffPage(eq("%nguyen duc%"), eq("Nguyễn Đức"), eq(List.of(false)), any(),
+                any(Pageable.class));
+        assertThat(result.total()).isEqualTo(11);
+        assertThat(result.page()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The unfiltered staff list is one capped page, not the whole table")
+    void getAllStaffs_isPaged() {
+        when(staffRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(new Staff())));
+
+        var result = staffServices.getAllStaffs(2, 5000);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(staffRepository).findAll(captor.capture());
+        assertThat(captor.getValue().getPageNumber()).isEqualTo(2);
+        assertThat(captor.getValue().getPageSize()).isEqualTo(200);
+        assertThat(result).hasSize(1);
     }
 }

@@ -60,7 +60,7 @@ export const PharmacistPrescriptionsScreen: React.FC = () => {
               <Card style={s.card}>
                 <View style={s.spread}>
                   <Text style={s.title}>{p.patientName ?? '-'}</Text>
-                  <Text style={s.strong}>#{p.prescriptionCode}</Text>
+                  <Text style={s.strong}>#RX{p.prescriptionCode}</Text>
                 </View>
                 <Text style={s.secondary}>
                   {formatDay(p.createdAt)} · {p.departmentName ?? ''} · BS. {p.doctorName ?? '-'}

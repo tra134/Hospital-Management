@@ -32,7 +32,14 @@ import java.util.UUID;
 import static java.time.Instant.now;
 
 @Entity
-@Table(name = "hospital_admission")
+@Table(name = "hospital_admission", indexes = {
+        @Index(name = "idx_hospital_admission_patient_profile_id", columnList = "patient_profile_patient_profile_id"),
+        @Index(name = "idx_hospital_admission_doctor_id", columnList = "doctor_staff_id"),
+        @Index(name = "idx_hospital_admission_nurse_id", columnList = "nurse_staff_id"),
+        @Index(name = "idx_hospital_admission_department_id", columnList = "department_department_id"),
+        @Index(name = "idx_hospital_admission_room_id", columnList = "room_room_id"),
+        @Index(name = "idx_hospital_admission_state", columnList = "state")
+})
 @Getter
 @Setter
 @NoArgsConstructor

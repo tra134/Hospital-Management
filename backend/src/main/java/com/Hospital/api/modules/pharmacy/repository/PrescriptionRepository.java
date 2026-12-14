@@ -25,6 +25,8 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, UUID
     @Query("SELECT p FROM Prescription p WHERE p.prescriptionId = :prescriptionId")
     Optional<Prescription> findByIdForUpdate(@Param("prescriptionId") UUID prescriptionId);
 
+    Optional<Prescription> findByPrescriptionCodeAndDeletedIsFalse(String prescriptionCode);
+
     @Query("SELECT p FROM Prescription p " +
             "WHERE p.medicalExaminationRecord.patientProfile = :patientProfile " +
             "AND p.prescriptionId = :prescriptionId " +

@@ -20,12 +20,15 @@ public class RatingController {
     }
 
     @PostMapping
-    public ResponseEntity<?> addRating(@RequestBody @Valid AddRatingRequest request) {
+    public ResponseEntity<?> addRating(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody @Valid AddRatingRequest request
+    ) {
         return ResponseEntity.ok(
                 GeneralResponse.builder()
                         .success(true)
                         .message("Rated successfully")
-                        .data(ratingServices.addRating(request))
+                        .data(ratingServices.addRating(authorization, request))
                         .build()
         );
     }

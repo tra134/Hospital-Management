@@ -4,7 +4,10 @@ import com.Hospital.api.modules.rating.dto.request.AddRatingRequest;
 import com.Hospital.api.modules.rating.dto.response.RatingResponse;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
+import com.Hospital.api.modules.account.entity.Account;
+import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.rating.entity.Rating;
 import com.Hospital.api.common.exception.AccessDeniedException;
 import com.Hospital.api.common.exception.BadRequestException;
@@ -26,24 +29,34 @@ public class RatingServicesImpl implements IRatingServices {
     private final DoctorRepository doctorRepository;
     private final BookingRepository bookingRepository;
     private final IPatientServices patientServices;
+    private final IAccountServices accountServices;
 
     public RatingServicesImpl(
             RatingRepository ratingRepository,
             DoctorRepository doctorRepository,
             BookingRepository bookingRepository,
-            IPatientServices patientServices
+            IPatientServices patientServices,
+            IAccountServices accountServices
     ) {
         this.ratingRepository = ratingRepository;
         this.doctorRepository = doctorRepository;
         this.bookingRepository = bookingRepository;
         this.patientServices = patientServices;
+        this.accountServices = accountServices;
     }
 
     @Override
     @Transactional
-    public RatingResponse addRating(AddRatingRequest request) {
+    public RatingResponse addRating(String authorization, AddRatingRequest request) {
+        Account account = accountServices.findAccountByToken(authorization);
         Booking booking = bookingRepository.findById(request.bookingId())
                 .orElseThrow(() -> new NotFoundException("Phiếu đặt khám không tồn tại"));
+        // Only the account that owns the booked profile may rate it.
+        PatientProfile bookedProfile = booking.getPatientProfile();
+        if (bookedProfile == null || bookedProfile.getAccount() == null
+                || !bookedProfile.getAccount().getUserId().equals(account.getUserId())) {
+            throw new AccessDeniedException("Phiếu đặt khám không thuộc về tài khoản này");
+        }
         if (booking.isRated()) {
             throw new BadRequestException("Phiếu đặt khám đã được đánh giá");
         }

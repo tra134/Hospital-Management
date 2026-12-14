@@ -20,7 +20,7 @@ export const CashierPaymentScreen: React.FC = () => {
   const lookUp = async () => {
     setBill(null);
     setPaid(false);
-    if (!paymentCodeKind(paymentCode)) return setError('Mã thanh toán bắt đầu bằng MT, HA hoặc DI');
+    if (!paymentCodeKind(paymentCode)) return setError('Mã thanh toán bắt đầu bằng MT, HA, DI hoặc RX');
     setError('');
     setBusy(true);
     try {
@@ -55,7 +55,7 @@ export const CashierPaymentScreen: React.FC = () => {
           <Card style={s.card}>
             <Input
               label="Mã thanh toán"
-              placeholder="MT..., HA... hoặc DI..."
+              placeholder="MT..., HA..., DI... hoặc RX..."
               value={code}
               onChangeText={setCode}
               autoCapitalize="characters"

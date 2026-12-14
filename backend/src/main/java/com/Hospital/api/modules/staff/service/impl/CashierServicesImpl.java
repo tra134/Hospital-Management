@@ -13,6 +13,8 @@ import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.staff.entity.Staff;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
+import com.Hospital.api.modules.pharmacy.repository.PrescriptionRepository;
 import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.payment.dto.request.CashierPaymentRequest;
@@ -41,6 +43,7 @@ public class CashierServicesImpl implements ICashierServices {
     private final HospitalAdmissionRepository hospitalAdmissionRepository;
     private final IPaymentServices paymentServices;
     private final IAccountServices accountServices;
+    private final PrescriptionRepository prescriptionRepository;
     private final InpatientServicesImpl inpatientServices;
 
     public CashierServicesImpl(
@@ -48,8 +51,10 @@ public class CashierServicesImpl implements ICashierServices {
             HospitalAdmissionRepository hospitalAdmissionRepository,
             IPaymentServices paymentServices,
             IAccountServices accountServices,
+            PrescriptionRepository prescriptionRepository,
             InpatientServicesImpl inpatientServices
     ) {
+        this.prescriptionRepository = prescriptionRepository;
         this.medicalTestRepository = medicalTestRepository;
         this.hospitalAdmissionRepository = hospitalAdmissionRepository;
         this.paymentServices = paymentServices;
@@ -83,11 +88,32 @@ public class CashierServicesImpl implements ICashierServices {
             } else {
                 patientProfile = medicalExaminationRecord.getPatientProfile();
             }
+            // An inpatient test already charged on the discharge bill is paid too
+            if (medicalTest.getHospitalAdmission() != null
+                    && Boolean.TRUE.equals(medicalTest.getHospitalAdmission().getPaidDischargeFee())) {
+                throw new BadRequestException("Medical test has been paid", 10011);
+            }
             id = medicalTest.getMedicalTestId();
             amount = medicalTest.getPrice();
             date = medicalTest.getDate();
             note = medicalTest.getNote();
             paymentType = PaymentType.MEDICAL_TEST;
+        } else if (paymentCode.startsWith("RX")) {
+            Prescription prescription = prescriptionRepository
+                    .findByPrescriptionCodeAndDeletedIsFalse(paymentCode.substring(2))
+                    .orElseThrow(() -> new NotFoundException("Prescription not found"));
+            if (prescription.getMedicalExaminationRecord() == null || prescription.getTotalCost() <= 0) {
+                throw new BadRequestException("This prescription does not need a payment", 10012);
+            }
+            if (prescription.getPharmacist() != null || (prescription.getTransaction() != null
+                    && prescription.getTransaction().getStatus() == TransactionStatus.SUCCESS)) {
+                throw new BadRequestException("Prescription has been paid", 10011);
+            }
+            patientProfile = prescription.getMedicalExaminationRecord().getPatientProfile();
+            id = prescription.getPrescriptionId();
+            amount = BigDecimal.valueOf(prescription.getTotalCost());
+            date = LocalDate.ofInstant(prescription.getCreatedAt(), ZONE);
+            paymentType = PaymentType.PRESCRIPTION;
         } else if (paymentCode.startsWith("HA")) {
             Optional<HospitalAdmission> optional = hospitalAdmissionRepository
                     .findByHospitalAdmissionCodeAndDeletedIsFalse(paymentCode);
@@ -176,6 +202,12 @@ public class CashierServicesImpl implements ICashierServices {
                     payMedicalTestRequest, origin, cashier);
 
             return paymentServices.createMedicalTestPaymentUrl(transaction, payMedicalTestRequest);
+
+        } else if (paymentCode.startsWith("RX")) {
+            Transaction transaction = paymentServices.createPrescriptionTransaction(
+                    payMedicalTestRequest, origin, cashier);
+
+            return paymentServices.createPrescriptionPaymentUrl(transaction, payMedicalTestRequest);
 
         } else if (paymentCode.startsWith("HA")) {
             HospitalAdmission hospitalAdmission = hospitalAdmissionRepository

@@ -17,9 +17,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -172,12 +177,31 @@ class DepartmentServiceTest {
     @Test
     @DisplayName("getPaginationFilteredDepartments: page past the end returns empty list with correct total")
     void pagination_pastEnd() {
-        when(departmentRepository.findByDepartmentNameContaining("")).thenReturn(List.of(department));
+        when(departmentRepository.findByDepartmentNameContaining(eq(""), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(5, 10), 1));
 
         FilteredDepartmentsResponse response = departmentServices.getPaginationFilteredDepartments("", 5, 10);
 
         assertThat(response.departments()).isEmpty();
         assertThat(response.total()).isEqualTo(1);
         assertThat(response.page()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("getPaginationFilteredDepartments: the page is cut by the database and sorted by name")
+    void pagination_usesPageable() {
+        when(departmentRepository.findByDepartmentNameContaining(eq("Tim"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(department), PageRequest.of(1, 1), 3));
+
+        FilteredDepartmentsResponse response = departmentServices.getPaginationFilteredDepartments("Tim", 1, 1);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(departmentRepository).findByDepartmentNameContaining(eq("Tim"), captor.capture());
+        assertThat(captor.getValue().getPageNumber()).isEqualTo(1);
+        assertThat(captor.getValue().getPageSize()).isEqualTo(1);
+        assertThat(captor.getValue().getSort().getOrderFor("departmentName")).isNotNull();
+        assertThat(response.departments()).hasSize(1);
+        assertThat(response.total()).isEqualTo(3);
+        verify(departmentRepository, never()).findByDepartmentNameContaining("Tim");
     }
 }

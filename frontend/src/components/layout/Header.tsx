@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography } from '../../theme';
+import { colors, spacing, typography, borderRadius } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 import type { RootNavigation } from '../../types';
 
@@ -60,7 +60,7 @@ export const Header: React.FC = () => {
             accessibilityLabel="Mở menu"
             accessibilityRole="button"
           >
-            <Ionicons name="menu" size={26} color={colors.text} />
+            <Ionicons name="menu-outline" size={26} color={colors.text} />
           </TouchableOpacity>
         )}
       </View>
@@ -79,9 +79,7 @@ export const Header: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.background,
   },
   bar: {
     flexDirection: 'row',
@@ -90,9 +88,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
-  brand: { ...typography.h3, color: colors.text },
+  brand: { ...typography.h3, fontWeight: '800', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   link: { ...typography.body, color: colors.text },
-  list: { borderTopWidth: 1, borderTopColor: colors.border },
+  list: { backgroundColor: colors.surfaceAlt, borderRadius: borderRadius.lg, marginHorizontal: spacing.md, marginBottom: spacing.sm },
   item: { paddingHorizontal: spacing.md, paddingVertical: spacing.md },
 });

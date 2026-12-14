@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.patient.service.impl;
 
+import com.Hospital.api.common.util.SearchText;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
@@ -198,7 +199,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
     @Override
     public List<PatientProfileItemResponse> searchPatientProfiles(String patientName, String identityNumber) {
         return patientProfileRepository
-                .findPatientProfiles(patientName.trim(), identityNumber.trim())
+                .findPatientProfiles(SearchText.likePattern(patientName), identityNumber.trim())
                 .stream()
                 .map(PatientProfileItemResponse::unmasked)
                 .toList();
@@ -251,7 +252,13 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
 
     @Override
     public List<PatientProfileItemResponse> patientSearchByPatientCode(String patientCode) {
-        Patient patient = patientServices.findPatientByPatientCode(patientCode);
+        Patient patient;
+        try {
+            patient = patientServices.findPatientByPatientCode(patientCode);
+        } catch (NotFoundException unknownCode) {
+            // Same answer as a patient with no profiles, so codes cannot be probed one by one
+            return List.of();
+        }
         return patient.getPatientProfiles().stream()
                 .filter(patientProfile -> !patientProfile.isDeleted())
                 .map(PatientProfileItemResponse::from)
@@ -269,7 +276,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
 
         PatientProfile patientProfile = patientProfileRepository.findById(request.patientProfileId())
                 .filter(profile -> !profile.isDeleted())
-                .orElseThrow(() -> new BadRequestException("Patient Profile not found", 10006));
+                .orElseThrow(() -> new NotFoundException("Patient Profile not found", 10006));
 
         if (patientProfile.getAccount() != null
                 && patientProfile.getAccount().getUserId().equals(account.getUserId())) {
@@ -303,7 +310,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
 
         return patientProfileRepository
                 .findPatientProfilesByInfo(
-                        request.fullName().trim(),
+                        SearchText.likePattern(request.fullName()),
                         request.yearOfBirth(),
                         province.getProvinceId(),
                         request.gender()
@@ -315,13 +322,12 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
 
     @Override
     public boolean sendOTP(SendOTPPatientProfileRequest request) {
+        // An unknown profile and a wrong phone number get the same answer, so profile ids cannot be probed
         PatientProfile patientProfile = patientProfileRepository.findById(request.patientProfileId())
                 .filter(profile -> !profile.isDeleted())
-                .orElseThrow(() -> new BadRequestException("Patient profile not found", 10006));
-
-        if (!patientProfile.getPhoneNumber().equals(request.phoneNumber())) {
-            throw new BadRequestException("Phone number not valid", 10007);
-        }
+                .filter(profile -> request.phoneNumber() != null
+                        && request.phoneNumber().equals(profile.getPhoneNumber()))
+                .orElseThrow(() -> new BadRequestException("Phone number not valid", 10007));
 
         String otp = otpServices.generateOTP(patientProfile);
         String message = "Mã xác nhận của bạn là: " + otp;

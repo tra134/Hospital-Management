@@ -11,6 +11,11 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Map;
@@ -39,13 +44,37 @@ public class GlobalExceptionHandler {
                 .body(GeneralResponse.builder()
                         .success(false)
                         .message(ex.getMessage())
+                        .data(errorCodeData(ex.getErrorCode()))
                         .statusCode(404)
                         .build());
     }
 
-    @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<GeneralResponse> handleNoResource(NoResourceFoundException ex) {
-        log.warn("No resource: {}", ex.getResourcePath());
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<GeneralResponse> handleConflict(ConflictException ex) {
+        log.warn("Conflict: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .data(errorCodeData(ex.getErrorCode()))
+                        .statusCode(409)
+                        .build());
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<GeneralResponse> handleLockTimeout(PessimisticLockingFailureException ex) {
+        log.warn("Row lock not acquired: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message("The resource is busy, please try again")
+                        .statusCode(409)
+                        .build());
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<GeneralResponse> handleNoResource(Exception ex) {
+        log.warn("No route: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(GeneralResponse.builder()
                         .success(false)
@@ -140,6 +169,28 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<GeneralResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        log.warn("Method not supported: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message("Method not allowed")
+                        .statusCode(405)
+                        .build());
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<GeneralResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
+        log.warn("Media type not supported: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(GeneralResponse.builder()
+                        .success(false)
+                        .message("Unsupported media type")
+                        .statusCode(415)
+                        .build());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<GeneralResponse> handleIllegalArgument(IllegalArgumentException ex) {
         log.warn("Illegal argument: {}", ex.getMessage());
@@ -160,5 +211,9 @@ public class GlobalExceptionHandler {
                         .message("Internal server error")
                         .statusCode(500)
                         .build());
+    }
+
+    private static Map<String, Object> errorCodeData(Integer errorCode) {
+        return errorCode == null ? null : Map.of("errorCode", errorCode);
     }
 }

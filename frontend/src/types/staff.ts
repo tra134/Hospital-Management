@@ -145,7 +145,7 @@ export interface BillDetails {
   phoneNumber: string | null;
   issuedDate: string | null;
   amount: number;
-  paymentType: 'MEDICAL_TEST' | 'ADVANCE_FEE' | 'DISCHARGE' | string;
+  paymentType: 'MEDICAL_TEST' | 'ADVANCE_FEE' | 'DISCHARGE' | 'PRESCRIPTION' | string;
   note: string | null;
 }
 
@@ -200,6 +200,260 @@ export interface ChatMessages {
 }
 
 /** Routes of the staff screens. Entry screens take no params, so the dashboard can open them. */
+export type MedicalTestState = 'WAITING' | 'PROCESSING' | 'DONE';
+
+/** LabRoomResponse (GET /doctor/medical-tests/lab-rooms) */
+export interface LabRoom {
+  roomId: number;
+  roomName: string;
+  serviceName: string | null;
+  current: number;
+  total: number;
+}
+
+/** SearchMedicalTestResponse */
+export interface LabQueueItem {
+  medicalTestId: string;
+  patientName: string;
+  patientCode: string | null;
+  note: string | null;
+  serviceName: string;
+  queueNumber: number;
+  state: MedicalTestState;
+  paid: boolean;
+}
+
+/** MedicalTestRecordResponse */
+export interface LabTestRecord {
+  medicalTestId: string;
+  patientName: string;
+  patientGender: Gender | null;
+  patientDateOfBirth: string | null;
+  patientCode: string | null;
+  patientAddress: string | null;
+  patientPhoneNumber: string | null;
+  note: string | null;
+  serviceName: string | null;
+  queueNumber: number;
+  state: MedicalTestState;
+}
+
+/** A file picked on the web for the multipart complete request. */
+export interface LabResultFile { name: string; file: Blob }
+
+/** MedicalServiceResponse */
+export interface TestService {
+  serviceId: number;
+  serviceName: string;
+  price: number;
+}
+
+/** DoctorMedicalTestResponse */
+export interface DoctorTest {
+  medicalTestId: string;
+  medicalTestCode: string | null;
+  serviceName: string;
+  note: string | null;
+  date: string | null;
+  price: number | null;
+  resultUrl: string | null;
+  testResult: string | null;
+  queueNumber: number;
+  roomName: string | null;
+}
+
+/** HospitalAdmissionRequest */
+export interface AdmissionForm {
+  admissionDate: string;
+  diagnosis: string;
+  symptom: string;
+  underlyingDisease?: string;
+  historyOfAllergy?: string;
+  icd10Code?: string;
+}
+
+/** HistoryMedicalRecordResponse */
+export interface HistoryRecord {
+  createdAt: string | null;
+  symptom: string | null;
+  diagnosis: string | null;
+  date: string | null;
+  doctorName: string | null;
+  medicalTests: DoctorTest[];
+  prescriptionItems: { prescriptionItemId: string; medicineName: string | null; quantity: number; dosageInstruction: string | null }[] | null;
+  reExaminationDate: string | null;
+}
+
+/** QueueBookingResponse */
+export interface QueueInfo {
+  currentQueueNumber: number;
+  maxQueueNumber: number;
+  leftQueueNumber: number;
+  roomName: string | null;
+  departmentName: string | null;
+  queueBookingItems: { queueNumber: number; fullName: string }[];
+}
+
+/** RoomResponse */
+export interface StaffRoom {
+  roomId: number;
+  roomName: string;
+  description: string | null;
+  capacity: number;
+  beingUsed: number;
+}
+
+/** InpatientPatientResponse */
+export interface InpatientPatient {
+  hospitalAdmissionId: string;
+  patientCode: string | null;
+  patientName: string | null;
+  admissionDate: string | null;
+}
+
+/** TreatmentRoomDetailsResponse */
+export interface TreatmentRoom {
+  roomId: number;
+  roomName: string;
+  roomDescription: string | null;
+  capacity: number;
+  beingUsed: number;
+}
+
+/** HospitalAdmissionDetailsRequest (GET /nurse/hospital-admissions/{code}) */
+export interface AdmissionDetails {
+  hospitalAdmissionId: string;
+  hospitalAdmissionCode: string;
+  patientName: string | null;
+  patientCode: string | null;
+  doctorName: string | null;
+  diagnosis: string | null;
+  symptom: string | null;
+  admissionDate: string | null;
+  /** True while the patient waits for a bed. */
+  paid: boolean;
+}
+
+/** HospitalAdmissionResponse (general-info) */
+export interface AdmissionInfo {
+  hospitalAdmissionId: string;
+  hospitalAdmissionCode: string;
+  admissionDate: string | null;
+  patientName: string | null;
+  patientCode: string | null;
+  underlyingDisease: string | null;
+  allergy: string | null;
+  departmentName: string | null;
+  roomName: string | null;
+  dischargePaid: boolean;
+  dischargeSummary: string | null;
+}
+
+/** HospitalizationDetailResponse */
+export interface DailyDetail {
+  hospitalizationDate: string | null;
+  bloodPressure: string | null;
+  diagnosis: string | null;
+  diseaseProgression: string | null;
+  heartRate: string | null;
+  symptom: string | null;
+  temperature: string | null;
+  doctorId: string | null;
+  doctorName: string | null;
+}
+
+/** UpdateDailyHospitalAdmissionDetailsRequest */
+export interface DailyDetailForm {
+  date: string;
+  symptom?: string;
+  diseaseProgression?: string;
+  diagnosis?: string;
+  temperature?: string;
+  bloodPressure?: string;
+  heartRate?: string;
+  doctorId?: string;
+}
+
+/** TreatmentMedicineResponse */
+export interface TreatmentMedicine {
+  treatmentMedicineId: string;
+  medicineName: string;
+  quantityPerTime: number;
+  quantity: number;
+  note: string | null;
+  morning: boolean;
+  afternoon: boolean;
+  evening: boolean;
+  night: boolean;
+  usageDate: string | null;
+}
+
+/** CreateTreatmentMedicineRequest */
+export interface TreatmentMedicineForm {
+  medicineId: number;
+  note?: string;
+  quantityPerTime: number;
+  morning: boolean;
+  afternoon: boolean;
+  evening: boolean;
+  night: boolean;
+  date: string;
+}
+
+/** DischargeDetailsResponse and UpdateDischargeDetailsRequest */
+export interface DischargeDetails {
+  dischargeSummary: string | null;
+  treatments: string | null;
+  note: string | null;
+  dischargeDate: string | null;
+  reExaminationDate: string | null;
+  doctorId: string | null;
+  doctorName: string | null;
+}
+
+export interface DischargeForm {
+  dischargeSummary: string;
+  treatments?: string;
+  note?: string;
+  reExaminationDate?: string;
+  doctorId?: string;
+}
+
+/** DoctorDetailsRequest */
+export interface StaffDoctor { doctorId: string; doctorName: string | null }
+
+/** PrescriptionItemResponse */
+export interface DischargeMedicine {
+  prescriptionItemId: string;
+  medicineName: string | null;
+  quantity: number;
+  dosageInstruction: string | null;
+}
+
+/** ScheduleRoomItemResponse; `doctor` is the Doctor entity. */
+export interface HeadDoctorSlot {
+  doctorScheduleId: string | null;
+  slot: number;
+  doctor: { fullName?: string | null } | null;
+  numberOfBookings: number;
+}
+
+export interface HeadDoctorDaySchedule {
+  morning: HeadDoctorSlot | null;
+  afternoon: HeadDoctorSlot | null;
+  evening: HeadDoctorSlot | null;
+  night: HeadDoctorSlot | null;
+}
+
+/** ExaminationNurseScheduleResponse */
+export interface HeadNurseSchedule {
+  nurseScheduleId: string;
+  nurseName: string | null;
+  dayOfWeek: number;
+  roomName: string | null;
+  scheduleSession: ScheduleSession;
+}
+
 export type StaffStackParamList = {
   DoctorToday: undefined;
   DoctorPatients: { doctorScheduleId: string; title: string };
@@ -213,4 +467,15 @@ export type StaffStackParamList = {
   PharmacistMedicines: undefined;
   SupportConversations: undefined;
   SupportChat: { conversationId: string; userName: string };
+  LabQueue: undefined;
+  LabComplete: { medicalTestId: string };
+  InpatientRooms: undefined;
+  InpatientBeds: undefined;
+  InpatientPatient: { hospitalizationId: string; patientName: string };
+  NurseQueue: undefined;
+  DoctorTests: { medicalExaminationId: string };
+  DoctorAdmission: { medicalExaminationId: string };
+  DoctorHistory: { medicalExaminationId: string; historyId: string };
+  HeadDoctorSchedule: undefined;
+  HeadNurseSchedule: undefined;
 };

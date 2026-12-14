@@ -29,12 +29,15 @@ public class MedicalTestController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllMedicalTests() {
+    public ResponseEntity<?> getAllMedicalTests(
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "100") int limit
+    ) {
         return ResponseEntity.ok(
                 GeneralResponse.builder()
                         .success(true)
                         .message("Success")
-                        .data(medicalServiceServices.doctorGetAllMedicalTests())
+                        .data(medicalServiceServices.doctorGetAllMedicalTests(page, limit))
                         .build()
         );
     }

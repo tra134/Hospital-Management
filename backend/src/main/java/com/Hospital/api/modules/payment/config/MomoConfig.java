@@ -22,6 +22,12 @@ public class MomoConfig {
     private String partnerCode;
     private String accessKey;
     private String secretKey;
+    // Base URL of the MoMo gateway (sandbox by default)
+    private String endpoint = "https://test-payment.momo.vn";
+    // When true, create and refund calls are faked and MoMo is never contacted (load tests)
+    private boolean mock;
+    // When true and scheduling is enabled, a job refunds late payments by itself
+    private boolean autoRefund;
 
     public String hashSignature(String data) throws Exception {
         Mac mac = Mac.getInstance(HMAC_SHA256);
