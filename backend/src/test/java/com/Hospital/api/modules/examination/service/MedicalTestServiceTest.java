@@ -9,7 +9,12 @@ import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
 import com.Hospital.api.modules.examination.service.impl.MedicalTestServicesImpl;
+import com.Hospital.api.modules.examination.dto.request.CompleteMedicalTestRequest;
+import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
+import com.Hospital.api.modules.organization.entity.MedicalService;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
+import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.patient.entity.Patient;
@@ -29,6 +34,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -78,9 +84,10 @@ class MedicalTestServiceTest {
     }
 
     @Test
-    @DisplayName("Accepting a waiting test assigns the technician and starts processing")
+    @DisplayName("Accepting a paid waiting test assigns the technician and starts processing")
     void accept_waiting() {
         MedicalTest test = test(MedicalTestState.WAITING);
+        test.setTransaction(transaction(TransactionStatus.SUCCESS));
         LaboratoryTechnician technician = new LaboratoryTechnician();
         when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician);
         when(medicalTestRepository.save(test)).thenReturn(test);
@@ -99,6 +106,146 @@ class MedicalTestServiceTest {
         assertThatThrownBy(() -> service.acceptMedicalTest("t", test.getMedicalTestId()))
                 .isInstanceOf(BadRequestException.class);
         verify(medicalTestRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("An unpaid outpatient test cannot be accepted")
+    void accept_unpaid() {
+        MedicalTest test = test(MedicalTestState.WAITING);
+        test.setTransaction(transaction(TransactionStatus.PENDING));
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician());
+
+        assertThatThrownBy(() -> service.acceptMedicalTest("t", test.getMedicalTestId()))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(test.getState()).isEqualTo(MedicalTestState.WAITING);
+        verify(medicalTestRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("An unpaid test of an open admission can be accepted; it is billed at discharge")
+    void accept_openAdmission() {
+        MedicalTest test = test(MedicalTestState.WAITING);
+        HospitalAdmission admission = new HospitalAdmission();
+        admission.setState(HospitalAdmissionState.BEING_TREATED);
+        admission.setPaidDischargeFee(false);
+        test.setHospitalAdmission(admission);
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician());
+        when(medicalTestRepository.save(test)).thenReturn(test);
+
+        assertThat(service.acceptMedicalTest("t", test.getMedicalTestId()).getState())
+                .isEqualTo(MedicalTestState.PROCESSING);
+    }
+
+    @Test
+    @DisplayName("An unpaid test of an admission whose discharge fee is paid cannot be accepted")
+    void accept_closedAdmission() {
+        MedicalTest test = test(MedicalTestState.WAITING);
+        HospitalAdmission admission = new HospitalAdmission();
+        admission.setState(HospitalAdmissionState.BEING_TREATED);
+        admission.setPaidDischargeFee(true);
+        test.setHospitalAdmission(admission);
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician());
+
+        assertThatThrownBy(() -> service.acceptMedicalTest("t", test.getMedicalTestId()))
+                .isInstanceOf(BadRequestException.class);
+        verify(medicalTestRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Only a processing test can be completed")
+    void complete_notProcessing() {
+        MedicalTest test = test(MedicalTestState.WAITING);
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician());
+
+        assertThatThrownBy(() -> service.completeMedicalTest(
+                "t", test.getMedicalTestId(), new CompleteMedicalTestRequest(null, "ok")))
+                .isInstanceOf(BadRequestException.class);
+        verify(cloudinaryServices, never()).uploadFile(any(MultipartFile.class));
+        assertThat(test.getState()).isEqualTo(MedicalTestState.WAITING);
+    }
+
+    @Test
+    @DisplayName("A test taken by one technician cannot be completed by another")
+    void complete_otherTechnician() {
+        MedicalTest test = test(MedicalTestState.PROCESSING);
+        test.setLaboratoryTechnician(technician());
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician());
+
+        assertThatThrownBy(() -> service.completeMedicalTest(
+                "t", test.getMedicalTestId(), new CompleteMedicalTestRequest(null, "ok")))
+                .isInstanceOf(BadRequestException.class);
+        verify(cloudinaryServices, never()).uploadFile(any(MultipartFile.class));
+        assertThat(test.getState()).isEqualTo(MedicalTestState.PROCESSING);
+    }
+
+    @Test
+    @DisplayName("The technician who took a processing test can complete it")
+    void complete_ok() throws Exception {
+        MedicalTest test = test(MedicalTestState.PROCESSING);
+        LaboratoryTechnician technician = technician();
+        test.setLaboratoryTechnician(technician);
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician);
+        when(cloudinaryServices.uploadFile((MultipartFile) null)).thenReturn("url");
+
+        service.completeMedicalTest("t", test.getMedicalTestId(), new CompleteMedicalTestRequest(null, "ok"));
+
+        assertThat(test.getState()).isEqualTo(MedicalTestState.DONE);
+        assertThat(test.getResultFileUrl()).isEqualTo("url");
+    }
+
+    @Test
+    @DisplayName("Looking up an unpaid inpatient test reads the patient from the admission")
+    void patientDetails_inpatient() {
+        Account owner = account();
+        PatientProfile profile = profile(owner, false);
+        profile.setFullName("Nguyen Van A");
+        HospitalAdmission admission = new HospitalAdmission();
+        admission.setPatientProfile(profile);
+        MedicalTest test = new MedicalTest();
+        test.setMedicalService(new MedicalService());
+        test.setHospitalAdmission(admission);
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1")).thenReturn(Optional.of(test));
+
+        var result = service.patientGetMedicalTestDetails("MT1");
+
+        assertThat(result.patientProfile().fullName()).isEqualTo("Nguyen Van A");
+    }
+
+    @Test
+    @DisplayName("A patient cannot pay a medical test in cash")
+    void pay_cash() {
+        PayMedicalTestRequest request = payRequest(PaymentMethod.CASH);
+
+        assertThatThrownBy(() -> service.patientPayMedicalTest("t", request, "origin"))
+                .isInstanceOf(BadRequestException.class);
+        verify(paymentServices, never()).createMedicalTestTransaction(any(), any(), any());
+        verify(paymentServices, never()).createMedicalTestPaymentUrl(any(), any());
+    }
+
+    @Test
+    @DisplayName("A patient cannot pay a medical test of another account")
+    void pay_notOwner() {
+        givenOutpatientTest(account());
+        when(accountServices.findAccountByToken("t")).thenReturn(account());
+
+        assertThatThrownBy(() -> service.patientPayMedicalTest("t", payRequest(PaymentMethod.MOMO), "origin"))
+                .isInstanceOf(BadRequestException.class);
+        verify(paymentServices, never()).createMedicalTestTransaction(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("The owner can pay their medical test online")
+    void pay_owner() {
+        Account owner = account();
+        givenOutpatientTest(owner);
+        when(accountServices.findAccountByToken("t")).thenReturn(owner);
+        PayMedicalTestRequest request = payRequest(PaymentMethod.MOMO);
+        Transaction transaction = new Transaction();
+        when(paymentServices.createMedicalTestTransaction(request, "origin", null)).thenReturn(transaction);
+
+        service.patientPayMedicalTest("t", request, "origin");
+
+        verify(paymentServices).createMedicalTestPaymentUrl(transaction, request);
     }
 
     @Test
@@ -252,6 +399,30 @@ class MedicalTestServiceTest {
         assertThatThrownBy(() -> service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1))
                 .isInstanceOf(BadRequestException.class);
         verify(patient, never()).getMedicalExaminationRecords();
+    }
+
+    private void givenOutpatientTest(Account owner) {
+        MedicalExaminationRecord record = new MedicalExaminationRecord();
+        record.setPatientProfile(profile(owner, false));
+        MedicalTest test = new MedicalTest();
+        test.setMedicalExaminationRecord(record);
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1")).thenReturn(Optional.of(test));
+    }
+
+    private PayMedicalTestRequest payRequest(PaymentMethod method) {
+        return PayMedicalTestRequest.builder().referenceCode("MT1").paymentMethod(method).build();
+    }
+
+    private Transaction transaction(TransactionStatus status) {
+        Transaction transaction = new Transaction();
+        transaction.setStatus(status);
+        return transaction;
+    }
+
+    private LaboratoryTechnician technician() {
+        LaboratoryTechnician technician = new LaboratoryTechnician();
+        technician.setStaffId(UUID.randomUUID());
+        return technician;
     }
 
     private Account account() {

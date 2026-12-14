@@ -30,12 +30,14 @@ public interface IMedicalTestServices {
 
     MedicalTestRecordResponse getMedicalTestRecordById(UUID medicalTestId);
 
-    boolean completeMedicalTest(UUID medicalTestId,
+    boolean completeMedicalTest(String authorization,
+                                UUID medicalTestId,
                                 CompleteMedicalTestRequest request) throws IOException;
 
     PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String medicalTestCode);
 
-    PaymentResponse patientPayMedicalTest(PayMedicalTestRequest request,
+    PaymentResponse patientPayMedicalTest(String authorization,
+                                          PayMedicalTestRequest request,
                                           String origin);
 
     List<MedicalServiceResponse> patientGetMedicalTests();

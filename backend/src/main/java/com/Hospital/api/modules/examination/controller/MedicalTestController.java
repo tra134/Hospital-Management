@@ -130,6 +130,7 @@ public class MedicalTestController {
 
     @PutMapping("/{medicalTestId}/complete")
     public ResponseEntity<?> completeMedicalTest(
+            @RequestHeader("Authorization") String authorization,
             @PathVariable UUID medicalTestId,
             @ModelAttribute("data") CompleteMedicalTestRequest request
     ) throws IOException {
@@ -137,7 +138,7 @@ public class MedicalTestController {
                 GeneralResponse.builder()
                         .success(true)
                         .message("Success")
-                        .data(medicalTestServices.completeMedicalTest(medicalTestId, request))
+                        .data(medicalTestServices.completeMedicalTest(authorization, medicalTestId, request))
                         .build()
         );
     }

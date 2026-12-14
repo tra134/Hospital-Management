@@ -17,6 +17,7 @@ import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.examination.entity.MedicalTest;
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
 import com.Hospital.api.modules.examination.service.IMedicalTestServices;
+import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.organization.constant.ServiceType;
@@ -28,7 +29,9 @@ import com.Hospital.api.modules.organization.repository.RoomRepository;
 import com.Hospital.api.modules.organization.service.IMedicalServiceServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
 import com.Hospital.api.modules.patient.entity.Patient;
+import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.patient.service.IPatientServices;
+import com.Hospital.api.modules.payment.constant.PaymentMethod;
 import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.payment.dto.request.PayMedicalTestRequest;
 import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
@@ -99,6 +102,14 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         if (medicalTest.getState() != MedicalTestState.WAITING) {
             throw new BadRequestException("Invalid medical test state", 400);
         }
+        // Outpatient tests are paid first; inpatient tests are billed at discharge.
+        HospitalAdmission admission = medicalTest.getHospitalAdmission();
+        boolean openAdmission = admission != null
+                && admission.getState() != HospitalAdmissionState.DISCHARGED
+                && !Boolean.TRUE.equals(admission.getPaidDischargeFee());
+        if (!isPaid(medicalTest) && !openAdmission) {
+            throw new BadRequestException("Medical test is not paid", 400);
+        }
 
         medicalTest.setLaboratoryTechnician(technician);
         return updateStateMedicalTest(medicalTest, MedicalTestState.PROCESSING);
@@ -115,8 +126,17 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     @Override
-    public boolean completeMedicalTest(UUID medicalTestId, CompleteMedicalTestRequest request) throws IOException {
+    public boolean completeMedicalTest(String authorization, UUID medicalTestId, CompleteMedicalTestRequest request)
+            throws IOException {
+        LaboratoryTechnician technician = laboratoryTechnicianServices.getLaboratoryTechnicianByToken(authorization);
         MedicalTest medicalTest = getMedicalTestById(medicalTestId);
+        if (medicalTest.getState() != MedicalTestState.PROCESSING) {
+            throw new BadRequestException("Invalid medical test state", 400);
+        }
+        if (medicalTest.getLaboratoryTechnician() != null
+                && !medicalTest.getLaboratoryTechnician().getStaffId().equals(technician.getStaffId())) {
+            throw new BadRequestException("Medical test is handled by another technician", 403);
+        }
         // Uploaded in the request thread: a multipart file is gone once the request ends.
         String url = cloudinaryServices.uploadFile(request.file());
 
@@ -135,15 +155,23 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         if (isPaid(medicalTest)) {
             throw new BadRequestException("This medical test has been paid", 10011);
         }
-        return PatientMedicalTestDetailsResponse.from(
-                medicalTest.getMedicalExaminationRecord().getPatientProfile(),
-                medicalTest
-        );
+        return PatientMedicalTestDetailsResponse.from(patientProfileOf(medicalTest), medicalTest);
     }
 
     @Override
     @Transactional
-    public PaymentResponse patientPayMedicalTest(PayMedicalTestRequest request, String origin) {
+    public PaymentResponse patientPayMedicalTest(String authorization, PayMedicalTestRequest request, String origin) {
+        // Cash is taken only at the cashier counter.
+        if (request.paymentMethod() == PaymentMethod.CASH) {
+            throw new BadRequestException("Payment method not supported", 10013);
+        }
+        Account account = accountServices.findAccountByToken(authorization);
+        MedicalTest medicalTest = medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse(request.referenceCode())
+                .orElseThrow(() -> new BadRequestException("Not found medical test", 10010));
+        Account owner = patientProfileOf(medicalTest).getAccount();
+        if (owner == null || !owner.getUserId().equals(account.getUserId())) {
+            throw new BadRequestException("Medical test does not belong to this account", 403);
+        }
         Transaction transaction = paymentServices.createMedicalTestTransaction(request, origin, null);
         return paymentServices.createMedicalTestPaymentUrl(transaction, request);
     }
@@ -319,6 +347,13 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     public List<MedicalTest> getMedicalTestsByHospitalAdmissionAndDate(HospitalAdmission hospitalAdmission, LocalDate date) {
         return medicalTestRepository.findByHospitalAdmissionAndDateBetweenAndDeletedIsFalse(
                 hospitalAdmission, date, date);
+    }
+
+    // An inpatient test has no examination record; its patient is on the admission.
+    private PatientProfile patientProfileOf(MedicalTest medicalTest) {
+        return medicalTest.getMedicalExaminationRecord() != null
+                ? medicalTest.getMedicalExaminationRecord().getPatientProfile()
+                : medicalTest.getHospitalAdmission().getPatientProfile();
     }
 
     private boolean isPaid(MedicalTest medicalTest) {
