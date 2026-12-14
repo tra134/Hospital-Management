@@ -79,7 +79,7 @@ export const LoginScreen: React.FC = () => {
             accessibilityRole="button"
             style={styles.back}
           >
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
+            <Ionicons name="arrow-back-outline" size={24} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.title}>Đăng nhập</Text>
           <Input

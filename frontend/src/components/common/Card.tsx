@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
-import { colors, borderRadius, spacing, shadows } from '../../theme';
+import { colors, borderRadius, spacing } from '../../theme';
 
 interface CardProps {
   children: React.ReactNode;
@@ -26,10 +26,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
   },
-  default: { ...shadows.sm },
-  elevated: { ...shadows.md },
-  outlined: {
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  default: {},
+  elevated: { backgroundColor: colors.surfaceAlt },
+  outlined: { backgroundColor: colors.surfaceAlt },
 });

@@ -16,23 +16,32 @@ import {
   loginWithPassword, logout, checkToken, checkInfo,
   extractToken, assertStatus,
   loginSuccess, loginFail,
-  loginDuration, logoutDuration, tokenCheckDuration,
+  loginDuration, logoutDuration, tokenCheckDuration, checkInfoDuration,
   setupAccount,
 } from './helpers.js';
 
 // ── Options ───────────────────────────────────────────────────────────
 export const options = {
-  stages: [
-    { duration: '30s', target: 10 },   // baseline
-    { duration: '30s', target: 50 },   // moderate load
-    { duration: '30s', target: 100 },  // heavy load
-    { duration: '30s', target: 150 },  // stress
-    { duration: '30s', target: 200 },  // extreme stress
-    { duration: '30s', target: 0 },    // cool down
-  ],
+  scenarios: {
+    // Cold start (JVM, first database connections) is measured here but no threshold applies to it.
+    warmup: { executor: 'constant-vus', vus: 5, duration: '15s', exec: 'default' },
+    main: {
+      executor: 'ramping-vus',
+      startTime: '15s',
+      startVUs: 0,
+      stages: [
+        { duration: '30s', target: 10 },   // baseline
+        { duration: '30s', target: 50 },   // moderate load
+        { duration: '30s', target: 100 },  // heavy load
+        { duration: '30s', target: 150 },  // stress
+        { duration: '30s', target: 200 },  // extreme stress
+        { duration: '30s', target: 0 },    // cool down
+      ],
+    },
+  },
   thresholds: {
-    http_req_duration: ['p(95)<2000', 'p(99)<5000'],
-    http_req_failed:   ['rate<0.10'],
+    'http_req_duration{scenario:main}': ['p(95)<2000', 'p(99)<5000'],
+    'http_req_failed{scenario:main}':   ['rate<0.10'],
   },
 };
 
@@ -71,7 +80,9 @@ export default function (data) {
     assertStatus(tokenRes, 200, 'check-token-stress');
 
     // ── Check Info ──
+    const t3 = Date.now();
     const infoRes = checkInfo(token);
+    checkInfoDuration.add(Date.now() - t3);
     assertStatus(infoRes, 200, 'check-info-stress');
 
     // ── Logout ──
@@ -121,6 +132,7 @@ function textSummary(data) {
     `  Login p95:          ${(m.login_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
     `  Logout p95:         ${(m.logout_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
     `  Token check p95:    ${(m.token_check_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Check info p95:     ${(m.check_info_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
     `  Login successes:    ${c('login_success')}`,
     `  Login failures:     ${c('login_fail')}`,
     '',

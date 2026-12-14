@@ -13,26 +13,35 @@
 import { sleep, group } from 'k6';
 import http from 'k6/http';
 import {
-  loginWithPassword, logout, checkToken,
+  loginWithPassword, logout, checkToken, checkInfo,
   extractToken, assertStatus,
   loginSuccess, loginFail,
-  loginDuration, logoutDuration,
+  loginDuration, logoutDuration, checkInfoDuration,
   setupAccount,
 } from './helpers.js';
 
 // ── Options ───────────────────────────────────────────────────────────
 export const options = {
-  stages: [
-    { duration: '15s', target: 5 },    // warm up
-    { duration: '5s',  target: 100 },  // SPIKE #1
-    { duration: '15s', target: 5 },    // recovery
-    { duration: '5s',  target: 100 },  // SPIKE #2
-    { duration: '20s', target: 5 },    // recovery
-    { duration: '15s', target: 0 },    // cool down
-  ],
+  scenarios: {
+    // Cold start (JVM, first database connections) is measured here but no threshold applies to it.
+    warmup: { executor: 'constant-vus', vus: 5, duration: '15s', exec: 'default' },
+    main: {
+      executor: 'ramping-vus',
+      startTime: '15s',
+      startVUs: 0,
+      stages: [
+        { duration: '15s', target: 5 },    // warm up
+        { duration: '5s',  target: 100 },  // SPIKE #1
+        { duration: '15s', target: 5 },    // recovery
+        { duration: '5s',  target: 100 },  // SPIKE #2
+        { duration: '20s', target: 5 },    // recovery
+        { duration: '15s', target: 0 },    // cool down
+      ],
+    },
+  },
   thresholds: {
-    http_req_duration: ['p(95)<1500'],
-    http_req_failed:   ['rate<0.10'],
+    'http_req_duration{scenario:main}': ['p(95)<1500'],
+    'http_req_failed{scenario:main}':   ['rate<0.10'],
   },
 };
 
@@ -67,6 +76,12 @@ export default function (data) {
     // Check token (quick validation)
     const tokenRes = checkToken(token);
     assertStatus(tokenRes, 200, 'check-token-spike');
+
+    // Check info
+    const t2 = Date.now();
+    const infoRes = checkInfo(token);
+    checkInfoDuration.add(Date.now() - t2);
+    assertStatus(infoRes, 200, 'check-info-spike');
 
     // Logout
     const t1 = Date.now();
@@ -114,6 +129,7 @@ function textSummary(data) {
     '  ── Custom Metrics ──',
     `  Login p95:          ${(m.login_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
     `  Logout p95:         ${(m.logout_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
+    `  Check info p95:     ${(m.check_info_duration?.values?.['p(95)'] || 0).toFixed(1)} ms`,
     `  Login successes:    ${c('login_success')}`,
     `  Login failures:     ${c('login_fail')}`,
     '',

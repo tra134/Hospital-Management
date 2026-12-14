@@ -14,6 +14,17 @@ import { PharmacistPrescriptionDetailScreen } from '../screens/staff/pharmacist/
 import { PharmacistMedicinesScreen } from '../screens/staff/pharmacist/PharmacistMedicinesScreen';
 import { SupportConversationsScreen } from '../screens/staff/support/SupportConversationsScreen';
 import { SupportChatScreen } from '../screens/staff/support/SupportChatScreen';
+import { LabQueueScreen } from '../screens/staff/lab/LabQueueScreen';
+import { LabCompleteScreen } from '../screens/staff/lab/LabCompleteScreen';
+import { InpatientRoomsScreen } from '../screens/staff/inpatient/InpatientRoomsScreen';
+import { InpatientBedsScreen } from '../screens/staff/inpatient/InpatientBedsScreen';
+import { InpatientPatientScreen } from '../screens/staff/inpatient/InpatientPatientScreen';
+import { NurseQueueScreen } from '../screens/staff/nurse/NurseQueueScreen';
+import { DoctorTestsScreen } from '../screens/staff/doctor/DoctorTestsScreen';
+import { DoctorAdmissionScreen } from '../screens/staff/doctor/DoctorAdmissionScreen';
+import { DoctorHistoryScreen } from '../screens/staff/doctor/DoctorHistoryScreen';
+import { HeadDoctorScheduleScreen } from '../screens/staff/head/HeadDoctorScheduleScreen';
+import { HeadNurseScheduleScreen } from '../screens/staff/head/HeadNurseScheduleScreen';
 
 export { staffRoleScreens, staffLinking, staffScreensForRole } from './staffRoles';
 export type { StaffScreenName } from './staffRoles';
@@ -31,4 +42,15 @@ export const staffScreenComponents: Record<StaffScreenName, React.ComponentType<
   PharmacistMedicines: PharmacistMedicinesScreen,
   SupportConversations: SupportConversationsScreen,
   SupportChat: SupportChatScreen,
+  LabQueue: LabQueueScreen,
+  LabComplete: LabCompleteScreen,
+  InpatientRooms: InpatientRoomsScreen,
+  InpatientBeds: InpatientBedsScreen,
+  InpatientPatient: InpatientPatientScreen,
+  NurseQueue: NurseQueueScreen,
+  DoctorTests: DoctorTestsScreen,
+  DoctorAdmission: DoctorAdmissionScreen,
+  DoctorHistory: DoctorHistoryScreen,
+  HeadDoctorSchedule: HeadDoctorScheduleScreen,
+  HeadNurseSchedule: HeadNurseScheduleScreen,
 };

@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.pharmacy.service.impl;
 
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.util.DateCommon;
 import com.Hospital.api.integration.firebase.IFirebaseServices;
 import com.Hospital.api.modules.account.entity.Account;
@@ -80,15 +81,15 @@ public class MedicineReminderServicesImpl implements IMedicineReminderServices {
         );
 
         PrescriptionItem prescriptionItem = prescriptionItemRepository.findById(request.prescriptionItemId())
-                .orElseThrow(() -> new BadRequestException("Prescription item not found", 10024));
+                .orElseThrow(() -> new NotFoundException("Prescription item not found", 10024));
 
         if (!isOwnedBy(prescriptionItem, patientProfile)) {
-            throw new BadRequestException("Prescription item not found", 10024);
+            throw new NotFoundException("Prescription item not found", 10024);
         }
 
         Medicine medicine = prescriptionItem.getMedicine();
         if (medicine == null) {
-            throw new BadRequestException("Prescription item not found", 10024);
+            throw new NotFoundException("Prescription item not found", 10024);
         }
 
         // Replace any active reminder of the same prescription item
@@ -133,12 +134,12 @@ public class MedicineReminderServicesImpl implements IMedicineReminderServices {
         Account account = accountServices.findAccountByToken(token);
         MedicineReminder medicineReminder = medicineReminderRepository
                 .findByAccountAndId(account, reminderId)
-                .orElseThrow(() -> new BadRequestException("Medicine reminder not found", 10027));
+                .orElseThrow(() -> new NotFoundException("Medicine reminder not found", 10027));
 
         LocalDate today = LocalDate.now(DateCommon.ZONE);
         // A reminder can still be updated on its last day
         if (medicineReminder.isDeleted() || medicineReminder.getEndDate().isBefore(today)) {
-            throw new BadRequestException("Medicine reminder not found", 10027);
+            throw new NotFoundException("Medicine reminder not found", 10027);
         }
 
         List<MedicineReminderDetail> currentDetails = medicineReminderDetailRepository
@@ -249,10 +250,10 @@ public class MedicineReminderServicesImpl implements IMedicineReminderServices {
     public boolean confirmReceivedMedicineReminder(UUID reminderId, UUID confirmId) {
         MedicineReminderDetail detail = medicineReminderDetailRepository
                 .findByIdAndDeletedFalse(reminderId)
-                .orElseThrow(() -> new BadRequestException("Medicine reminder detail not found", 10025));
+                .orElseThrow(() -> new NotFoundException("Medicine reminder detail not found", 10025));
 
         if (!detail.getConfirmationId().equals(confirmId)) {
-            throw new BadRequestException("Medicine reminder detail not found", 10025);
+            throw new NotFoundException("Medicine reminder detail not found", 10025);
         }
 
         detail.setReceived(true);
@@ -294,7 +295,7 @@ public class MedicineReminderServicesImpl implements IMedicineReminderServices {
 
         Prescription prescription = prescriptionRepository
                 .findByPatientProfileAndPrescriptionId(patientProfile, prescriptionId)
-                .orElseThrow(() -> new BadRequestException("Prescription not found", 10026));
+                .orElseThrow(() -> new NotFoundException("Prescription not found", 10026));
 
         List<PrescriptionItemForReminderResponse> reminded = new ArrayList<>();
         List<PrescriptionItemForReminderResponse> notReminded = new ArrayList<>();
@@ -339,7 +340,7 @@ public class MedicineReminderServicesImpl implements IMedicineReminderServices {
         Account account = accountServices.findAccountByToken(token);
         MedicineReminderDetail detail = medicineReminderDetailRepository
                 .findByReminderAndId(medicineReminderId, medicineReminderDetailId, account)
-                .orElseThrow(() -> new BadRequestException("Medicine reminder detail not found", 10025));
+                .orElseThrow(() -> new NotFoundException("Medicine reminder detail not found", 10025));
 
         MedicineReminder reminder = detail.getMedicineReminder();
 
@@ -372,7 +373,7 @@ public class MedicineReminderServicesImpl implements IMedicineReminderServices {
         Account account = accountServices.findAccountByToken(token);
         MedicineReminder reminder = medicineReminderRepository
                 .findByAccountAndId(account, medicineReminderId)
-                .orElseThrow(() -> new BadRequestException("Medicine reminder not found", 10027));
+                .orElseThrow(() -> new NotFoundException("Medicine reminder not found", 10027));
 
         softDeleteReminder(reminder);
         return true;
@@ -390,7 +391,7 @@ public class MedicineReminderServicesImpl implements IMedicineReminderServices {
                 .findByPatientProfileAndPrescriptionCode(patientProfile, prescriptionCode);
 
         if (prescriptions.isEmpty()) {
-            throw new BadRequestException("Prescription not found", 10026);
+            throw new NotFoundException("Prescription not found", 10026);
         }
 
         return List.of(PrescriptionResponse.from(prescriptions.get(0)));

@@ -1,5 +1,7 @@
 package com.Hospital.api.modules.rating.service;
 
+import com.Hospital.api.modules.account.entity.Account;
+import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
@@ -47,6 +49,9 @@ class RatingServiceTest {
     @Mock
     private IPatientServices patientServices;
 
+    @Mock
+    private IAccountServices accountServices;
+
     @InjectMocks
     private RatingServicesImpl ratingServices;
 
@@ -58,6 +63,7 @@ class RatingServiceTest {
     private UUID medicalExamRecordId;
 
     private Booking booking;
+    private Account caller;
     private Doctor doctor;
     private Patient patient;
     private DoctorSchedule doctorSchedule;
@@ -93,8 +99,13 @@ class RatingServiceTest {
         booking.setRated(false);
         booking.setMedicalExaminationRecord(medicalExaminationRecord);
 
+        caller = new Account();
+        caller.setUserId(UUID.randomUUID());
+        lenient().when(accountServices.findAccountByToken("Bearer t")).thenReturn(caller);
+
         PatientProfile patientProfile = new PatientProfile();
         patientProfile.setPatient(patient);
+        patientProfile.setAccount(caller);
         booking.setPatientProfile(patientProfile);
     }
 
@@ -105,7 +116,7 @@ class RatingServiceTest {
         booking.setRated(true);
         when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
 
-        assertThatThrownBy(() -> ratingServices.addRating(request))
+        assertThatThrownBy(() -> ratingServices.addRating("Bearer t", request))
                 .isInstanceOf(BadRequestException.class);
 
         verify(doctorRepository, never()).save(any());
@@ -119,7 +130,7 @@ class RatingServiceTest {
         booking.setMedicalExaminationRecord(null);
         when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
 
-        assertThatThrownBy(() -> ratingServices.addRating(request))
+        assertThatThrownBy(() -> ratingServices.addRating("Bearer t", request))
                 .isInstanceOf(NotFoundException.class);
 
         verify(doctorRepository, never()).save(any());
@@ -136,7 +147,7 @@ class RatingServiceTest {
         when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
         when(patientServices.findPatientByPatientCode("BN99999999")).thenReturn(other);
 
-        assertThatThrownBy(() -> ratingServices.addRating(request))
+        assertThatThrownBy(() -> ratingServices.addRating("Bearer t", request))
                 .isInstanceOf(AccessDeniedException.class);
 
         verify(doctorRepository, never()).save(any());
@@ -155,7 +166,7 @@ class RatingServiceTest {
         when(doctorRepository.save(any(Doctor.class))).thenReturn(doctor);
         when(ratingRepository.save(any(Rating.class))).thenReturn(new Rating());
 
-        RatingResponse response = ratingServices.addRating(request);
+        RatingResponse response = ratingServices.addRating("Bearer t", request);
 
         assertThat(response).isNotNull();
         assertThat(response.rated()).isTrue();
@@ -182,7 +193,7 @@ class RatingServiceTest {
         when(doctorRepository.save(any(Doctor.class))).thenReturn(doctor);
         when(ratingRepository.save(any(Rating.class))).thenReturn(new Rating());
 
-        ratingServices.addRating(request);
+        ratingServices.addRating("Bearer t", request);
 
         // Existing total = 4.0 * 3 = 12.0, new average = (12.0 + 4) / 4 = 4.0
         assertThat(doctor.getRating()).isEqualTo(4.0);
@@ -195,7 +206,7 @@ class RatingServiceTest {
 
         when(bookingRepository.findById(bookingId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> ratingServices.addRating(request))
+        assertThatThrownBy(() -> ratingServices.addRating("Bearer t", request))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Phiếu đặt khám không tồn tại");
 
@@ -215,7 +226,7 @@ class RatingServiceTest {
         when(doctorRepository.save(any(Doctor.class))).thenReturn(doctor);
         when(ratingRepository.save(any(Rating.class))).thenReturn(new Rating());
 
-        RatingResponse response = ratingServices.addRating(request);
+        RatingResponse response = ratingServices.addRating("Bearer t", request);
 
         assertThat(response).isNotNull();
         verify(ratingRepository).save(any(Rating.class));
@@ -274,5 +285,32 @@ class RatingServiceTest {
         assertThatThrownBy(() -> ratingServices.getRatingByBookingId(bookingId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Bệnh nhân chưa đánh giá");
+    }
+
+    @Test
+    @DisplayName("Rating a booking that belongs to another account is denied before anything is saved")
+    void addRating_callerIsNotOwner_throwsAccessDenied() {
+        AddRatingRequest request = new AddRatingRequest(5, "Not mine", "BN12345678", bookingId);
+        Account stranger = new Account();
+        stranger.setUserId(UUID.randomUUID());
+        when(accountServices.findAccountByToken("Bearer stranger")).thenReturn(stranger);
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> ratingServices.addRating("Bearer stranger", request))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(ratingRepository, never()).save(any());
+        verify(doctorRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Rating a booking whose profile has no account is denied")
+    void addRating_profileWithoutAccount_throwsAccessDenied() {
+        AddRatingRequest request = new AddRatingRequest(5, "Orphan", "BN12345678", bookingId);
+        booking.getPatientProfile().setAccount(null);
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> ratingServices.addRating("Bearer t", request))
+                .isInstanceOf(AccessDeniedException.class);
     }
 }

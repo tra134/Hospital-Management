@@ -87,15 +87,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surfaceAlt,
-    borderRadius: borderRadius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderRadius: borderRadius.full,
   },
-  focused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.white,
-  },
-  errorBorder: { borderColor: colors.error },
+  focused: { backgroundColor: colors.border },
+  errorBorder: { backgroundColor: colors.errorSoft },
   leftIcon: { marginLeft: spacing.md },
   input: {
     flex: 1,

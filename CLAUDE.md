@@ -26,23 +26,26 @@ name Claude or any other AI.
 ## 2. Ask before any change
 
 - Never create, edit, move, rename or delete a file without the owner's approval.
-- Before each batch, list every file affected and what will change in it, then wait for an explicit
-  "yes".
-- Approval covers only the batch shown. It does not carry over to later batches or phases.
+- Approval is given per task (owner, 2026-12-14). Before a task, say what it will change; once
+  the owner says "yes" to the task, edit the files it needs without asking again for each file.
+- Approval covers only the task approved. It does not carry over to later tasks or phases.
 - Silence or an ambiguous reply is not approval.
-- If the work turns out to need something outside the approved batch, stop and ask.
+- If the work turns out to need something outside the approved task, stop and ask.
 - Reading files and running compile or test commands needs no approval, except as limited in
   section 5.
 
 ## 3. Git
 
-- Commit or push only after the owner approves that specific commit or push.
+- Commit or push only within a task the owner approved.
+- One commit per finished task (owner, 2026-12-14): commit once the whole task is done and its tests
+  pass, not after each small step. Work on a branch, open a pull request, and merge it once CI and
+  `./mvnw test` pass.
 - Never force-push, rewrite history, reset, rebase, or discard changes.
 - Delete a branch only when it is merged into `main` and `./mvnw test` passes on `main`, and only
   after the owner approves that specific deletion. Use `git branch -d`, never `-D`.
 - Stage files by name. Never use `git add .` or `git add -A`.
 - Use `git mv` for moves so that file history is kept.
-- Keep commits small, one concern each. Never mix moves with logic changes.
+- Never mix file moves with logic changes in one commit.
 - Run `git status` before each batch. The owner may be editing at the same time, so never overwrite
   a change you did not make without asking.
 
@@ -71,13 +74,21 @@ name Claude or any other AI.
   ICD-10 fields in the medical record and hospital admission JSON, `@EnableAsync` with a discharge
   email event, and the ICD-10 display on the medical record detail screen. It adds no dependency
   and no change to existing columns.
+- Exceptions approved by the owner on 2026-12-13: environment-variable config, Docker files, the
+  admin screens (F4), the staff screens (F5), the pharmacist API, the opt-in demo login
+  (`POST /api/auth/demo-login`, off by default and never with the `prod` profile) and the sample
+  medical record PDFs.
+- Exception approved by the owner on 2026-12-14: finish everything listed in
+  `work_on_improvement.md`, including new endpoints, entities, columns, indexes and JSON fields
+  (department transfer, staff notifications, follow-up reminders, payment hardening, search and
+  pagination, auth performance). Still no new dependency.
 
 ## 5. Secrets and data
 
 - Never read, print, copy or commit `.env`, `backend/.env`, or a real Firebase credentials file.
 - Never ask the owner to paste a real secret into the chat. The owner enters secrets locally.
-- Most values in `application.yml` are dummies, but its PostgreSQL settings are real. Never print
-  them or put them in logs, docs or commit messages.
+- `application.yml` reads every secret from environment variables (`backend/.env`). Never print
+  their values or put them in logs, docs or commit messages.
 - Never run the app or tests against a shared or Supabase database without approval, because
   `ddl-auto: update` can change the real schema.
 - Never run destructive SQL.

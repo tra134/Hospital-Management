@@ -34,7 +34,7 @@ public interface IMedicalTestServices {
                                 UUID medicalTestId,
                                 CompleteMedicalTestRequest request) throws IOException;
 
-    PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String medicalTestCode);
+    PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String authorization, String medicalTestCode);
 
     PaymentResponse patientPayMedicalTest(String authorization,
                                           PayMedicalTestRequest request,

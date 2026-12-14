@@ -21,13 +21,16 @@ public class PatientMedicalTestController {
         this.medicalTestServices = medicalTestServices;
     }
 
+    // The class is limited to patients; staff may also open a test, and the service checks ownership.
     @GetMapping("/{medicalTestCode}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getMedicalTestDetails(
+            @RequestHeader("Authorization") String authorization,
             @PathVariable("medicalTestCode") String medicalTestCode
     ) {
         return ResponseEntity.ok(GeneralResponse.ok(
                 "Get medical test details successfully",
-                medicalTestServices.patientGetMedicalTestDetails(medicalTestCode)));
+                medicalTestServices.patientGetMedicalTestDetails(authorization, medicalTestCode)));
     }
 
     @PostMapping("/payment")
