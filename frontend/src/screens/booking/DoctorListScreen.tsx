@@ -64,7 +64,7 @@ export const DoctorAvatar: React.FC<{ uri: string | null; size?: number }> = ({
   if (!uri || failed) {
     return (
       <View style={[styles.avatarFallback, shape]}>
-        <Ionicons name="person" size={size * 0.55} color={colors.primary} />
+        <Ionicons name="person-outline" size={size * 0.55} color={colors.primary} />
       </View>
     );
   }
@@ -211,8 +211,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   ratingText: { ...typography.caption, color: colors.textSecondary, marginLeft: spacing.xs },
@@ -222,8 +220,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: spacing.md,
     paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
   },
   title: { ...typography.h3, color: colors.text },
   price: { ...typography.button, color: colors.primary },
