@@ -51,6 +51,8 @@ export interface DoctorExamRecord {
   icd10Group: string | null;
   history: { medicalRecordId: string; date: string | null; departmentName: string | null }[];
   dateOfReExamination: string | null;
+  /** DONE means the doctor finished the visit; the backend then refuses edits. */
+  state: MedicalExamState;
 }
 
 /** UpdateMedicalRecordRequest. dateOfReExamination is yyyy-MM-dd. */
@@ -454,6 +456,65 @@ export interface HeadNurseSchedule {
   scheduleSession: ScheduleSession;
 }
 
+export type DepartmentTransferState = 'REQUESTED' | 'ACCEPTED' | 'REJECTED';
+
+/** DepartmentTransferResponse */
+export interface DepartmentTransfer {
+  departmentTransferId: string;
+  hospitalAdmissionId: string;
+  hospitalAdmissionCode: string;
+  patientName: string | null;
+  state: DepartmentTransferState;
+  fromDepartmentId: number | null;
+  fromDepartmentName: string | null;
+  toDepartmentId: number | null;
+  toDepartmentName: string | null;
+  reason: string | null;
+  rejectReason: string | null;
+  requestedByName: string | null;
+  fromDoctorName: string | null;
+  toDoctorName: string | null;
+  fromRoomName: string | null;
+  toRoomName: string | null;
+  respondedByName: string | null;
+  requestedAt: string | null;
+  respondedAt: string | null;
+  transferDate: string | null;
+}
+
+/** AcceptDepartmentTransferRequest. doctorId may be left out by a head doctor (they take the patient). */
+export interface AcceptTransferForm { roomId: number; doctorId?: string }
+
+/** StaffNotificationType */
+export type StaffNotificationType =
+  | 'MEDICAL_TEST_ORDERED'
+  | 'MEDICAL_TEST_RESULT_READY'
+  | 'PRESCRIPTION_READY'
+  | 'DEPARTMENT_TRANSFER_REQUESTED'
+  | 'DEPARTMENT_TRANSFER_ACCEPTED'
+  | 'DEPARTMENT_TRANSFER_REJECTED'
+  | 'PAYMENT_REQUIRED';
+
+/** StaffNotificationResponse */
+export interface StaffNotification {
+  staffNotificationId: string;
+  type: StaffNotificationType;
+  title: string | null;
+  content: string | null;
+  /** MEDICAL_TEST, PRESCRIPTION, DEPARTMENT_TRANSFER or HOSPITAL_ADMISSION. */
+  referenceType: string | null;
+  referenceId: string | null;
+  read: boolean;
+  readAt: string | null;
+  createdAt: string | null;
+}
+
+/** ActiveDoctorResponse (GET /head-doctor/schedules/active-doctors) */
+export interface HeadDoctorMember { staffId: string; fullName: string | null }
+
+/** RoomResponse (GET /head-doctor/schedules/treatment-rooms) */
+export interface HeadTreatmentRoom { roomId: number; roomName: string; capacity: number; beingUsed: number }
+
 export type StaffStackParamList = {
   DoctorToday: undefined;
   DoctorPatients: { doctorScheduleId: string; title: string };
@@ -478,4 +539,7 @@ export type StaffStackParamList = {
   DoctorHistory: { medicalExaminationId: string; historyId: string };
   HeadDoctorSchedule: undefined;
   HeadNurseSchedule: undefined;
+  DepartmentTransfers: undefined;
+  DoctorTransfer: { hospitalAdmissionId: string; patientName: string };
+  StaffNotifications: undefined;
 };

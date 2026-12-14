@@ -27,6 +27,8 @@ export const staffStyles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary },
   chipText: { ...typography.bodySmall, color: colors.text },
   chipTextActive: { color: colors.white },
+  item: { backgroundColor: colors.surfaceAlt, borderRadius: borderRadius.md, padding: spacing.md, marginBottom: spacing.sm },
+  itemUnread: { backgroundColor: colors.tint[200] },
   gap: { height: spacing.md },
   mt: { marginTop: spacing.md },
   mb: { marginBottom: spacing.sm },

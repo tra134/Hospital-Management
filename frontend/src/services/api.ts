@@ -30,6 +30,7 @@ import type {
   TransactionInfo,
   WalletInfo,
   District,
+  FollowUpReminder,
   Gender,
   MedicalRecordDetail,
   MedicalRecordGroup,
@@ -212,6 +213,10 @@ export const patientApi = {
       method: 'POST',
       body: JSON.stringify({ patientProfileId, otp }),
     }),
+};
+
+export const followUpApi = {
+  list: () => apiRequest<FollowUpReminder[]>('/patients/follow-ups'),
 };
 
 export const addressApi = {

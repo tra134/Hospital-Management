@@ -25,6 +25,9 @@ import { DoctorAdmissionScreen } from '../screens/staff/doctor/DoctorAdmissionSc
 import { DoctorHistoryScreen } from '../screens/staff/doctor/DoctorHistoryScreen';
 import { HeadDoctorScheduleScreen } from '../screens/staff/head/HeadDoctorScheduleScreen';
 import { HeadNurseScheduleScreen } from '../screens/staff/head/HeadNurseScheduleScreen';
+import { DepartmentTransfersScreen } from '../screens/staff/transfer/DepartmentTransfersScreen';
+import { DoctorTransferScreen } from '../screens/staff/transfer/DoctorTransferScreen';
+import { StaffNotificationsScreen } from '../screens/staff/notifications/StaffNotificationsScreen';
 
 export { staffRoleScreens, staffLinking, staffScreensForRole } from './staffRoles';
 export type { StaffScreenName } from './staffRoles';
@@ -53,4 +56,7 @@ export const staffScreenComponents: Record<StaffScreenName, React.ComponentType<
   DoctorHistory: DoctorHistoryScreen,
   HeadDoctorSchedule: HeadDoctorScheduleScreen,
   HeadNurseSchedule: HeadNurseScheduleScreen,
+  DepartmentTransfers: DepartmentTransfersScreen,
+  DoctorTransfer: DoctorTransferScreen,
+  StaffNotifications: StaffNotificationsScreen,
 };

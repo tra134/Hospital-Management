@@ -361,6 +361,18 @@ export interface AdminDoctorSchedule {
   date: string;
 }
 
+/** FollowUpReminderResponse (GET /patients/follow-ups) */
+export interface FollowUpReminder {
+  followUpReminderId: string;
+  patientProfileId: string;
+  patientName: string | null;
+  followUpDate: string;
+  departmentName: string | null;
+  doctorName: string | null;
+  sourceType: 'MEDICAL_EXAMINATION' | 'DISCHARGE';
+  state: 'PENDING' | 'SENT' | 'CANCELLED';
+}
+
 export type RootStackParamList = {
   Home: undefined;
   Login: undefined;

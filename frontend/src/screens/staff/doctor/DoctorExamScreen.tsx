@@ -124,6 +124,8 @@ export const DoctorExamScreen: React.FC = () => {
   }
 
   const patient = record?.patient;
+  // A finished visit is locked on the backend; the screen only shows it.
+  const done = record?.state === 'DONE';
   return (
     <View style={s.container}>
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
@@ -156,10 +158,12 @@ export const DoctorExamScreen: React.FC = () => {
 
           {record ? (
             <Card style={s.card}>
-              <Input label="Triệu chứng" value={symptom} onChangeText={setSymptom} multiline maxLength={2000} />
-              <Input label="Chẩn đoán" value={diagnosis} onChangeText={setDiagnosis} multiline maxLength={2000} />
+              {done ? <Text style={s.strong}>Đã hoàn tất</Text> : null}
+              <Input label="Triệu chứng" editable={!done} value={symptom} onChangeText={setSymptom} multiline maxLength={2000} />
+              <Input label="Chẩn đoán" editable={!done} value={diagnosis} onChangeText={setDiagnosis} multiline maxLength={2000} />
               <Input
                 label="Mã ICD-10 (không bắt buộc)"
+                editable={!done}
                 placeholder="Nhập mã hoặc tên bệnh để tìm"
                 value={icd10Code}
                 onChangeText={searchIcd10}
@@ -187,6 +191,7 @@ export const DoctorExamScreen: React.FC = () => {
               ) : null}
               <Input
                 label="Ngày tái khám (yyyy-mm-dd, không bắt buộc)"
+                editable={!done}
                 placeholder="2026-12-31"
                 value={reExamDate}
                 onChangeText={setReExamDate}
@@ -195,10 +200,11 @@ export const DoctorExamScreen: React.FC = () => {
               {error ? <Text style={s.error}>{error}</Text> : null}
               {notice ? <Text style={s.success}>{notice}</Text> : null}
               <View style={s.row}>
-                <Button title="Lưu" onPress={save} loading={saving} />
+                <Button title="Lưu" onPress={save} loading={saving} disabled={done} />
                 <Button
                   title="Kê đơn thuốc"
                   variant="outline"
+                  disabled={done}
                   onPress={() =>
                     navigation.navigate('DoctorPrescription', {
                       medicalExaminationId,
@@ -209,14 +215,16 @@ export const DoctorExamScreen: React.FC = () => {
                 <Button
                   title="Xét nghiệm"
                   variant="outline"
+                  disabled={done}
                   onPress={() => navigation.navigate('DoctorTests', { medicalExaminationId })}
                 />
                 <Button
                   title="Nhập viện"
                   variant="outline"
+                  disabled={done}
                   onPress={() => navigation.navigate('DoctorAdmission', { medicalExaminationId })}
                 />
-                <Button title="Hoàn tất khám" variant="secondary" onPress={complete} loading={completing} />
+                <Button title="Hoàn tất khám" variant="secondary" onPress={complete} loading={completing} disabled={done} />
               </View>
             </Card>
           ) : error ? (
