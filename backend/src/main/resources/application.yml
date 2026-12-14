@@ -42,6 +42,8 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: false
+        # Loads lazy associations of a page in groups of 50 ids instead of one query per row
+        default_batch_fetch_size: 50
   flyway:
     enabled: false
 

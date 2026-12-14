@@ -42,10 +42,13 @@ public class StaffAdminController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllStaffs() {
+    public ResponseEntity<?> getAllStaffs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int limit
+    ) {
         return ResponseEntity.ok(GeneralResponse.ok(
                 "Get all staff successfully",
-                staffServices.getAllStaffs()));
+                staffServices.getAllStaffs(page, limit)));
     }
 
     @GetMapping("/filtered")

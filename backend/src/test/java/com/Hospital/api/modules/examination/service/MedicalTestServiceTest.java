@@ -34,9 +34,11 @@ import com.Hospital.api.modules.staff.service.ILaboratoryTechnicianServices;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -48,6 +50,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -384,29 +388,27 @@ class MedicalTestServiceTest {
     }
 
     @Test
-    @DisplayName("Patient test results exclude deleted tests")
-    void patientResults_excludesDeleted() {
-        LocalDate day = LocalDate.of(2026, 1, 10);
-        MedicalTest kept = new MedicalTest();
-        kept.setDate(day);
-        kept.setTestResult("kept");
-        MedicalTest deleted = new MedicalTest();
-        deleted.setDate(day);
-        deleted.setTestResult("deleted");
-        deleted.setDeleted(true);
-        MedicalExaminationRecord record = new MedicalExaminationRecord();
-        record.setMedicalTest(List.of(kept, deleted));
+    @DisplayName("Patient test results come from one filtered query, sorted by date in the database")
+    void patientResults_usesOneQuery() {
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 1, 31);
+        MedicalTest test = new MedicalTest();
+        test.setDate(LocalDate.of(2026, 1, 10));
+        test.setTestResult("kept");
         Patient patient = new Patient();
-        patient.setMedicalExaminationRecords(List.of(record));
         Account owner = account();
         patient.setPatientProfiles(List.of(profile(owner, false)));
         when(accountServices.findAccountByToken("t")).thenReturn(owner);
         when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
+        when(medicalTestRepository.findResultsByPatient(eq(patient), eq(from), eq(to), eq(7), any(Sort.class)))
+                .thenReturn(List.of(test));
 
-        var results = service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1);
+        var results = service.patientGetMedicalTestResults("t", "P1", from, to, "DESC", 7);
 
-        assertThat(results).hasSize(1);
-        assertThat(results.get(0).testResult()).isEqualTo("kept");
+        assertThat(results).extracting(r -> r.testResult()).containsExactly("kept");
+        ArgumentCaptor<Sort> sort = ArgumentCaptor.forClass(Sort.class);
+        verify(medicalTestRepository).findResultsByPatient(eq(patient), eq(from), eq(to), eq(7), sort.capture());
+        assertThat(sort.getValue().getOrderFor("date").isDescending()).isTrue();
     }
 
     @Test
@@ -416,14 +418,13 @@ class MedicalTestServiceTest {
         MedicalTest test = new MedicalTest();
         test.setDate(day);
         test.setTestResult("mine");
-        MedicalExaminationRecord record = new MedicalExaminationRecord();
-        record.setMedicalTest(List.of(test));
         Patient patient = new Patient();
-        patient.setMedicalExaminationRecords(List.of(record));
         Account owner = account();
         patient.setPatientProfiles(List.of(profile(account(), false), profile(owner, false)));
         when(accountServices.findAccountByToken("t")).thenReturn(owner);
         when(patientServices.findPatientByPatientCode("P1")).thenReturn(patient);
+        when(medicalTestRepository.findResultsByPatient(eq(patient), eq(day), eq(day), eq(-1), any(Sort.class)))
+                .thenReturn(List.of(test));
 
         var results = service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1);
 
@@ -444,7 +445,7 @@ class MedicalTestServiceTest {
 
         assertThatThrownBy(() -> service.patientGetMedicalTestResults("t", "P1", day, day, "ASC", -1))
                 .isInstanceOf(BadRequestException.class);
-        verify(patient, never()).getMedicalExaminationRecords();
+        verify(medicalTestRepository, never()).findResultsByPatient(any(), any(), any(), anyInt(), any());
     }
 
     private void givenOutpatientTest(Account owner) {

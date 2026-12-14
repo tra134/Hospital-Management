@@ -40,7 +40,7 @@ public interface IMedicalTestServices {
                                           PayMedicalTestRequest request,
                                           String origin);
 
-    List<MedicalServiceResponse> patientGetMedicalTests();
+    List<MedicalServiceResponse> patientGetMedicalTests(int page, int limit);
 
     List<MedicalTestResultResponse> patientGetMedicalTestResults(
             String authorization,

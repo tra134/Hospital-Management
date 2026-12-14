@@ -74,13 +74,28 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             LocalDate date
     );
 
-    List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalseOrderByScheduleSessionAsc(Doctor doctor,
-                                                                                       LocalDate date);
+    // The session is stored as text, so ORDER BY scheduleSession would put AFTERNOON before MORNING.
+    // This puts the sessions in enum order: MORNING, AFTERNOON, EVENING, NIGHT.
+    String SESSION_ORDER = "CASE ds.scheduleSession " +
+            "WHEN com.Hospital.api.modules.schedule.constant.ScheduleSession.MORNING THEN 0 " +
+            "WHEN com.Hospital.api.modules.schedule.constant.ScheduleSession.AFTERNOON THEN 1 " +
+            "WHEN com.Hospital.api.modules.schedule.constant.ScheduleSession.EVENING THEN 2 " +
+            "ELSE 3 END";
 
+    @Query("SELECT ds FROM DoctorSchedule ds " +
+            "WHERE ds.doctor = :doctor AND ds.date = :date AND ds.deleted = false " +
+            "ORDER BY " + SESSION_ORDER)
+    List<DoctorSchedule> findByDoctorAndDateAndDeletedIsFalseOrderByScheduleSessionAsc(
+            @Param("doctor") Doctor doctor,
+            @Param("date") LocalDate date);
+
+    @Query("SELECT ds FROM DoctorSchedule ds " +
+            "WHERE ds.doctor = :doctor AND ds.date BETWEEN :startDate AND :endDate AND ds.deleted = false " +
+            "ORDER BY ds.date ASC, " + SESSION_ORDER)
     List<DoctorSchedule> findByDoctorAndDateBetweenAndDeletedIsFalseOrderByDateAscScheduleSessionAsc(
-            Doctor doctor,
-            LocalDate startDate,
-            LocalDate endDate
+            @Param("doctor") Doctor doctor,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 
     // Not paginated, so fetching the timeSlots collection here is safe and avoids one query per schedule.
@@ -92,17 +107,21 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             "AND ds.date > :today " +
             "AND ds.deleted = false " +
             "AND ds.scheduleType = :examinationType " +
-            "ORDER BY ds.date ASC, ds.scheduleSession ASC"
+            "ORDER BY ds.date ASC, " + SESSION_ORDER
     )
     List<DoctorSchedule> findValidSchedulesForBooking(
             @Param("doctorIds") Collection<UUID> doctorIds,
             @Param("today") LocalDate today,
             @Param("examinationType") ScheduleType examinationType);
 
+    @Query("SELECT ds FROM DoctorSchedule ds " +
+            "WHERE ds.doctor = :doctor AND ds.date BETWEEN :startDate AND :endDate AND ds.deleted = false " +
+            "AND ds.scheduleType = :scheduleType " +
+            "ORDER BY ds.date ASC, " + SESSION_ORDER)
     List<DoctorSchedule> findByDoctorAndDateBetweenAndDeletedIsFalseAndScheduleTypeOrderByDateAscScheduleSessionAsc(
-            Doctor doctor,
-            LocalDate startDate,
-            LocalDate endDate,
-            ScheduleType scheduleType
+            @Param("doctor") Doctor doctor,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("scheduleType") ScheduleType scheduleType
     );
 }

@@ -6,6 +6,7 @@ import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -35,6 +36,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     );
 
     Optional<Booking> findByRefundedTransactionId(UUID transactionId);
+
+    List<Booking> findByRefundedTransactionIdIn(Collection<UUID> transactionIds);
 
     @Query("SELECT MAX(b.queueNumber) " +
             "FROM Booking b " +
@@ -112,6 +115,11 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             @Param("transactionStatus") TransactionStatus transactionStatus,
             @Param("departmentId") int departmentId);
 
+    // The response reads slot, schedule, doctor and department of each booking; fetch them in one query.
+    @EntityGraph(attributePaths = {
+            "timeSlot", "timeSlot.doctorSchedule", "timeSlot.doctorSchedule.doctor",
+            "timeSlot.doctorSchedule.doctor.department", "medicalExaminationRecord"
+    })
     Page<Booking> findByPatientProfileAndDeletedIsFalseOrderByTimeSlot_DateDesc(
             PatientProfile patientProfile,
             Pageable pageable

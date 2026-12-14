@@ -36,6 +36,8 @@ public interface IMedicalServiceServices {
 
     List<MedicalServiceResponse> doctorGetAllMedicalTests();
 
+    List<MedicalServiceResponse> doctorGetAllMedicalTests(int page, int limit);
+
     MedicalServiceResponse getMedicalServiceByIdAndServiceType(int serviceId,
                                                                ServiceType serviceType);
 }

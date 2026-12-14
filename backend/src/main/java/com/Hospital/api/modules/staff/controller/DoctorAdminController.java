@@ -48,10 +48,12 @@ public class DoctorAdminController {
 
     @GetMapping("/{staffId}/reviews")
     public ResponseEntity<?> getReviews(
-            @PathVariable UUID staffId
+            @PathVariable UUID staffId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int limit
     ) {
         return ResponseEntity.ok(GeneralResponse.ok(
                 "Get reviews successfully",
-                doctorServices.getReviews(staffId)));
+                doctorServices.getReviews(staffId, page, limit)));
     }
 }
