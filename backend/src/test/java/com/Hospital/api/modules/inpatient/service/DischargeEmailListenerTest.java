@@ -6,9 +6,8 @@ import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.inpatient.service.impl.DischargeEmailListener;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
-import com.Hospital.api.modules.payment.entity.Transaction;
-import com.Hospital.api.modules.payment.event.DischargePaidEvent;
-import com.Hospital.api.modules.payment.repository.TransactionRepository;
+import com.Hospital.api.modules.inpatient.event.DischargeConfirmedEvent;
+import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -35,25 +35,27 @@ import static org.mockito.Mockito.when;
 class DischargeEmailListenerTest {
 
     @Mock
-    private TransactionRepository transactionRepository;
+    private HospitalAdmissionRepository hospitalAdmissionRepository;
     @Mock
     private IMSGraphServices msGraphServices;
 
     private DischargeEmailListener listener;
-    private UUID transactionId;
+    private UUID admissionId;
     private PatientProfile profile;
     private Discharge discharge;
 
     @BeforeEach
     void setUp() {
-        listener = new DischargeEmailListener(transactionRepository, msGraphServices);
-        transactionId = UUID.randomUUID();
+        // No real waiting between attempts in tests.
+        listener = new DischargeEmailListener(hospitalAdmissionRepository, msGraphServices, new long[]{0, 0});
+        admissionId = UUID.randomUUID();
 
         profile = new PatientProfile();
         profile.setFullName("Nguyễn Văn A");
         profile.setEmail("patient@example.com");
 
         HospitalAdmission admission = new HospitalAdmission();
+        admission.setHospitalAdmissionId(admissionId);
         admission.setHospitalAdmissionCode("HA123");
         admission.setPatientProfile(profile);
         admission.setAdmissionDate(LocalDate.of(2026, 11, 20));
@@ -69,10 +71,8 @@ class DischargeEmailListenerTest {
         discharge.setDischargeDate(LocalDate.of(2026, 11, 30));
         discharge.setDischargeSummary("Ổn định");
 
-        Transaction transaction = new Transaction();
-        transaction.setTransactionId(transactionId);
-        transaction.setDischarge(discharge);
-        when(transactionRepository.findById(transactionId)).thenReturn(Optional.of(transaction));
+        admission.setDischarge(discharge);
+        when(hospitalAdmissionRepository.findById(admissionId)).thenReturn(Optional.of(admission));
     }
 
     private String sentHtml() {
@@ -86,7 +86,7 @@ class DischargeEmailListenerTest {
     void sendsSummary() {
         when(msGraphServices.sendHtmlEmail(anyString(), anyString(), anyString())).thenReturn(true);
 
-        listener.onDischargePaid(new DischargePaidEvent(transactionId));
+        listener.onDischargeConfirmed(new DischargeConfirmedEvent(admissionId));
 
         ArgumentCaptor<String> subject = ArgumentCaptor.forClass(String.class);
         verify(msGraphServices).sendHtmlEmail(eq("patient@example.com"), subject.capture(), anyString());
@@ -98,8 +98,9 @@ class DischargeEmailListenerTest {
     @DisplayName("Text entered by staff is HTML-escaped")
     void escapesHtml() {
         discharge.setDischargeSummary("<script>alert(1)</script>");
+        when(msGraphServices.sendHtmlEmail(anyString(), anyString(), anyString())).thenReturn(true);
 
-        listener.onDischargePaid(new DischargePaidEvent(transactionId));
+        listener.onDischargeConfirmed(new DischargeConfirmedEvent(admissionId));
 
         assertThat(sentHtml()).contains("&lt;script&gt;").doesNotContain("<script>");
     }
@@ -109,28 +110,52 @@ class DischargeEmailListenerTest {
     void noEmail() {
         profile.setEmail(" ");
 
-        listener.onDischargePaid(new DischargePaidEvent(transactionId));
+        listener.onDischargeConfirmed(new DischargeConfirmedEvent(admissionId));
 
         verify(msGraphServices, never()).sendHtmlEmail(any(), any(), any());
     }
 
     @Test
-    @DisplayName("An unknown transaction sends nothing and does not throw")
-    void unknownTransaction() {
-        when(transactionRepository.findById(transactionId)).thenReturn(Optional.empty());
+    @DisplayName("An unknown admission sends nothing and does not throw")
+    void unknownAdmission() {
+        when(hospitalAdmissionRepository.findById(admissionId)).thenReturn(Optional.empty());
 
-        assertThatCode(() -> listener.onDischargePaid(new DischargePaidEvent(transactionId)))
+        assertThatCode(() -> listener.onDischargeConfirmed(new DischargeConfirmedEvent(admissionId)))
                 .doesNotThrowAnyException();
         verify(msGraphServices, never()).sendHtmlEmail(any(), any(), any());
     }
 
     @Test
-    @DisplayName("A mail failure is logged and never thrown")
+    @DisplayName("A mail failure is logged and never thrown; every attempt is made")
     void mailFailure() {
         when(msGraphServices.sendHtmlEmail(anyString(), anyString(), anyString()))
                 .thenThrow(new RuntimeException("smtp down"));
 
-        assertThatCode(() -> listener.onDischargePaid(new DischargePaidEvent(transactionId)))
+        assertThatCode(() -> listener.onDischargeConfirmed(new DischargeConfirmedEvent(admissionId)))
                 .doesNotThrowAnyException();
+        verify(msGraphServices, times(3)).sendHtmlEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("A failed send is retried and stops after the first success")
+    void retriesUntilSent() {
+        when(msGraphServices.sendHtmlEmail(anyString(), anyString(), anyString()))
+                .thenReturn(false)
+                .thenThrow(new RuntimeException("timeout"))
+                .thenReturn(true);
+
+        listener.onDischargeConfirmed(new DischargeConfirmedEvent(admissionId));
+
+        verify(msGraphServices, times(3)).sendHtmlEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("A first success sends only one email")
+    void noRetryAfterSuccess() {
+        when(msGraphServices.sendHtmlEmail(anyString(), anyString(), anyString())).thenReturn(true);
+
+        listener.onDischargeConfirmed(new DischargeConfirmedEvent(admissionId));
+
+        verify(msGraphServices, times(1)).sendHtmlEmail(anyString(), anyString(), anyString());
     }
 }

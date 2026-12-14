@@ -35,6 +35,9 @@ public interface IRoomServices {
 
     Room findRoomById(int roomId);
 
+    /** Same as {@link #findRoomById} but takes a row lock; call inside a transaction. */
+    Room findRoomByIdForUpdate(int roomId);
+
     List<RoomResponse> getExaminationRoomsDepartment(String authorization);
 
     List<RoomResponse> getTreatmentRoomsDepartment(String authorization);

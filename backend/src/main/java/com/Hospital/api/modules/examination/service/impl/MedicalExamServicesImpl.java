@@ -31,6 +31,11 @@ import com.Hospital.api.modules.examination.repository.MedicalExaminationReposit
 import com.Hospital.api.modules.examination.repository.MedicalTestRepository;
 import com.Hospital.api.modules.examination.service.IMedicalExamServices;
 import com.Hospital.api.modules.examination.service.IMedicalTestServices;
+import com.Hospital.api.modules.followup.service.IFollowUpReminderServices;
+import com.Hospital.api.modules.notification.constant.StaffNotificationRole;
+import com.Hospital.api.modules.notification.constant.StaffNotificationType;
+import com.Hospital.api.modules.notification.event.StaffNotificationEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.inpatient.dto.request.HospitalAdmissionRequest;
 import com.Hospital.api.modules.inpatient.dto.response.HospitalAdmissionResponse;
@@ -82,6 +87,8 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
     private final IScheduleDoctorServices scheduleDoctorServices;
     private final IPrescriptionItemServices prescriptionItemServices;
     private final DiagnosisEnricher diagnosisEnricher;
+    private final IFollowUpReminderServices followUpReminderServices;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MedicalExamServicesImpl(
             IBookingServices bookingServices,
@@ -98,7 +105,9 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             IPrescriptionServices prescriptionServices,
             IScheduleDoctorServices scheduleDoctorServices,
             IPrescriptionItemServices prescriptionItemServices,
-            DiagnosisEnricher diagnosisEnricher
+            DiagnosisEnricher diagnosisEnricher,
+            IFollowUpReminderServices followUpReminderServices,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.bookingServices = bookingServices;
         this.bookingRepository = bookingRepository;
@@ -115,6 +124,8 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         this.scheduleDoctorServices = scheduleDoctorServices;
         this.prescriptionItemServices = prescriptionItemServices;
         this.diagnosisEnricher = diagnosisEnricher;
+        this.followUpReminderServices = followUpReminderServices;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -175,9 +186,11 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             UUID medicalExaminationId,
             UUID doctorScheduleId
     ) {
-        MedicalExaminationRecord record = doctorGetAnotherMedicalExamRecord(authorization, medicalExaminationId);
+        // The doctor is read from the token once and passed down to both checks.
+        Doctor doctor = doctorServices.getDoctorByToken(authorization);
+        MedicalExaminationRecord record = doctorGetAnotherMedicalExamRecord(doctor, medicalExaminationId);
         requireNotDone(record);
-        DoctorSchedule doctorSchedule = scheduleDoctorServices.doctorGetScheduleById(authorization, doctorScheduleId);
+        DoctorSchedule doctorSchedule = scheduleDoctorServices.doctorGetScheduleById(doctor, doctorScheduleId);
 
         if (!record.getDoctorSchedule().equals(doctorSchedule)) {
             record.setPreviousDoctorScheduleId(record.getDoctorSchedule().getDoctorScheduleId());
@@ -267,6 +280,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         record.setIcd10(icd10);
         record.setReExaminationDate(request.dateOfReExamination());
         medicalExaminationRepository.save(record);
+        followUpReminderServices.syncFromMedicalRecord(record);
 
         return DoctorMedicalRecordResponse.from(record, findHistory(record));
     }
@@ -320,8 +334,10 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         MedicalExaminationRecord history = medicalExaminationRepository.findById(historyId)
                 .orElseThrow(() -> new NotFoundException("History not found"));
 
-        if (history.isDeleted() || !history.getPatient().equals(record.getPatient())) {
-            throw new BadRequestException("History is deleted or not belong to this patient");
+        // Same rule as the list: any department, but only the patient's finished records.
+        if (history.isDeleted() || history.getState() != MedicalExamState.DONE
+                || history.getPatient() == null || !history.getPatient().equals(record.getPatient())) {
+            throw new BadRequestException("History is deleted, not finished or not belong to this patient");
         }
         return HistoryMedicalRecordResponse.from(history);
     }
@@ -336,7 +352,26 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         if (record.getState() != MedicalExamState.PROCESSING) {
             throw new BadRequestException("Only a medical examination in progress can be completed");
         }
-        return MedicalExaminationRecordItemResponse.from(updateState(record, MedicalExamState.DONE));
+        MedicalExaminationRecord done = updateState(record, MedicalExamState.DONE);
+        publishPrescriptionReady(done);
+        return MedicalExaminationRecordItemResponse.from(done);
+    }
+
+    // A finished visit with medicine on it is waiting at the pharmacy and at the cashier.
+    private void publishPrescriptionReady(MedicalExaminationRecord record) {
+        Prescription prescription = record.getPrescription();
+        if (prescription == null || prescription.getPrescriptionItems() == null
+                || prescription.getPrescriptionItems().stream().allMatch(item -> item.isDeleted())) {
+            return;
+        }
+        String patient = record.getPatientProfile() == null ? "Bệnh nhân" : record.getPatientProfile().getFullName();
+        String content = "Đơn thuốc " + prescription.getPrescriptionCode() + " của " + patient;
+        eventPublisher.publishEvent(StaffNotificationEvent.toRole(StaffNotificationRole.PHARMACIST, null,
+                StaffNotificationType.PRESCRIPTION_READY, "Đơn thuốc chờ cấp", content, "PRESCRIPTION",
+                prescription.getPrescriptionId()));
+        eventPublisher.publishEvent(StaffNotificationEvent.toRole(StaffNotificationRole.CASHIER, null,
+                StaffNotificationType.PAYMENT_REQUIRED, "Cần thu tiền thuốc", content, "PRESCRIPTION",
+                prescription.getPrescriptionId()));
     }
 
     @Override
@@ -413,6 +448,8 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
 
         Icd10Code icd10 = diagnosisEnricher.enrich(request.icd10Code(), request.diagnosis());
 
+        requireNoOtherOpenAdmission(record, hospitalAdmission);
+
         hospitalAdmission.setDoctor(doctor);
         hospitalAdmission.setDoctorName(doctor.getFullName());
         hospitalAdmission.setPatientProfile(record.getPatientProfile());
@@ -430,7 +467,32 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         record.setIcd10(icd10);
         medicalExaminationRepository.save(record);
 
+        eventPublisher.publishEvent(StaffNotificationEvent.toRole(StaffNotificationRole.CASHIER, null,
+                StaffNotificationType.PAYMENT_REQUIRED, "Cần thu tạm ứng nhập viện",
+                record.getPatientProfile().getFullName() + " - " + hospitalAdmission.getHospitalAdmissionCode(),
+                "HOSPITAL_ADMISSION", hospitalAdmission.getHospitalAdmissionId()));
         return HospitalAdmissionResponse.from(hospitalAdmission);
+    }
+
+    /**
+     * A patient can have only one open (not yet discharged) hospital admission. It is checked by
+     * the profile and by the patient behind it, because one patient can own several profiles.
+     * The rows are locked first, so two requests for the same patient cannot both pass the check.
+     */
+    private void requireNoOtherOpenAdmission(MedicalExaminationRecord record, HospitalAdmission current) {
+        PatientProfile profile = record.getPatientProfile();
+        Patient patient = profile.getPatient() != null ? profile.getPatient() : record.getPatient();
+        if (patient != null) {
+            hospitalAdmissionRepository.lockPatient(patient.getPatientId());
+        }
+        hospitalAdmissionRepository.lockPatientProfile(profile.getPatientProfileId());
+
+        UUID currentId = current.getHospitalAdmissionId() != null ? current.getHospitalAdmissionId() : new UUID(0, 0);
+        boolean open = hospitalAdmissionRepository.countOpenByPatientProfile(profile, currentId) > 0
+                || (patient != null && hospitalAdmissionRepository.countOpenByPatient(patient, currentId) > 0);
+        if (open) {
+            throw new BadRequestException("The patient already has an open hospital admission", 10074);
+        }
     }
 
     @Override
@@ -444,11 +506,11 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
                 .toList();
     }
 
+    // The patient's finished visits in every department, newest first, without the record itself.
     private List<MedicalExaminationRecord> findHistory(MedicalExaminationRecord record) {
-        Department department = record.getDoctorSchedule().getMedicalService().getDepartment();
         return medicalExaminationRepository
-                .findByPatientAndDoctorSchedule_MedicalService_DepartmentAndDeletedIsFalseAndDoctorSchedule_DateBefore(
-                        record.getPatient(), department, record.getDoctorSchedule().getDate());
+                .findByPatientAndDeletedIsFalseAndStateAndMedicalExaminationRecordIdNotOrderByDoctorSchedule_DateDesc(
+                        record.getPatient(), MedicalExamState.DONE, record.getMedicalExaminationRecordId());
     }
 
     private static void requireNotDone(MedicalExaminationRecord record) {
@@ -472,8 +534,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         return record;
     }
 
-    private MedicalExaminationRecord doctorGetAnotherMedicalExamRecord(String authorization, UUID medicalExaminationId) {
-        Doctor doctor = doctorServices.getDoctorByToken(authorization);
+    private MedicalExaminationRecord doctorGetAnotherMedicalExamRecord(Doctor doctor, UUID medicalExaminationId) {
         MedicalExaminationRecord record = findRecord(medicalExaminationId);
 
         if (!record.getDoctorSchedule().getDoctor().getDepartment().equals(doctor.getDepartment())) {

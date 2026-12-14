@@ -21,7 +21,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 @Service
@@ -70,7 +73,10 @@ public class PharmacistServicesImpl implements IPharmacistServices {
     @Transactional
     public PharmacistPrescriptionResponse dispensePrescription(String authorization, UUID prescriptionId) {
         Pharmacist pharmacist = findPharmacistByToken(authorization);
-        Prescription prescription = findPrescription(prescriptionId);
+        // Locked until commit: a second pharmacist waits here, then sees it has been dispensed.
+        Prescription prescription = prescriptionRepository.findByIdForUpdate(prescriptionId)
+                .filter(p -> !p.isDeleted())
+                .orElseThrow(() -> new NotFoundException("Prescription not found"));
 
         if (prescription.getPharmacist() != null) {
             throw new BadRequestException("Prescription has been dispensed");
@@ -84,16 +90,28 @@ public class PharmacistServicesImpl implements IPharmacistServices {
             throw new BadRequestException("Prescription has no medicine");
         }
 
-        // Check every item first, so a shortage leaves no stock half-updated.
+        // Lock each medicine row in id order (no deadlock between two dispenses) and total the
+        // quantity per medicine, so one medicine on two lines is checked against its whole demand.
+        Map<Integer, Integer> needed = new TreeMap<>();
         for (PrescriptionItem item : items) {
-            Medicine medicine = item.getMedicine();
-            if (medicine.getQuantity() < item.getQuantity()) {
+            needed.merge(item.getMedicine().getMedicineId(), item.getQuantity(), Integer::sum);
+        }
+        Map<Integer, Medicine> locked = new HashMap<>();
+        for (Integer medicineId : needed.keySet()) {
+            locked.put(medicineId, medicineRepository.findByIdForUpdate(medicineId)
+                    .orElseThrow(() -> new NotFoundException("Medicine not found")));
+        }
+
+        // Check every medicine first, so a shortage leaves no stock half-updated.
+        for (Map.Entry<Integer, Integer> entry : needed.entrySet()) {
+            Medicine medicine = locked.get(entry.getKey());
+            if (medicine.getQuantity() < entry.getValue()) {
                 throw new BadRequestException("Not enough stock for " + medicine.getMedicineName());
             }
         }
-        for (PrescriptionItem item : items) {
-            Medicine medicine = item.getMedicine();
-            medicine.setQuantity(medicine.getQuantity() - item.getQuantity());
+        for (Map.Entry<Integer, Integer> entry : needed.entrySet()) {
+            Medicine medicine = locked.get(entry.getKey());
+            medicine.setQuantity(medicine.getQuantity() - entry.getValue());
             medicineRepository.save(medicine);
         }
 

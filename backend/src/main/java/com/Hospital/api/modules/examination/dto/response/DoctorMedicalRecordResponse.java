@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.examination.dto.response;
 
 import com.Hospital.api.modules.examination.dto.request.HistoryMedicalRecordRequest;
+import com.Hospital.api.modules.examination.constant.MedicalExamState;
 import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 
@@ -17,7 +18,8 @@ public record DoctorMedicalRecordResponse(
         String icd10Name,
         String icd10Group,
         List<HistoryMedicalRecordRequest> history,
-        LocalDate dateOfReExamination
+        LocalDate dateOfReExamination,
+        MedicalExamState state
 ) {
     public static DoctorMedicalRecordResponse from(MedicalExaminationRecord record,
                                                    List<MedicalExaminationRecord> history) {
@@ -31,7 +33,8 @@ public record DoctorMedicalRecordResponse(
                 icd10 != null ? icd10.getNameVi() : null,
                 icd10 != null ? icd10.getGroupName() : null,
                 history.stream().map(HistoryMedicalRecordRequest::from).toList(),
-                record.getReExaminationDate()
+                record.getReExaminationDate(),
+                record.getState()
         );
     }
 }

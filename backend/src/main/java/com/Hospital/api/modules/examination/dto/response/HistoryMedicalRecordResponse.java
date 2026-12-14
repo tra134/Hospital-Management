@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.examination.dto.response;
 
+import com.Hospital.api.modules.examination.dto.request.HistoryMedicalRecordRequest;
 import com.Hospital.api.modules.examination.entity.MedicalExaminationRecord;
 import com.Hospital.api.modules.pharmacy.dto.response.PrescriptionItemResponse;
 
@@ -15,6 +16,7 @@ public record HistoryMedicalRecordResponse(
         String diagnosis,
         LocalDate date,
         String doctorName,
+        String departmentName,
         List<DoctorMedicalTestResponse> medicalTests,
         List<PrescriptionItemResponse> prescriptionItems,
         LocalDate reExaminationDate
@@ -27,6 +29,7 @@ public record HistoryMedicalRecordResponse(
                 record.getDiagnosis(),
                 record.getDoctorSchedule().getDate(),
                 record.getDoctorSchedule().getDoctor().getFullName(),
+                HistoryMedicalRecordRequest.departmentName(record),
                 record.getMedicalTest().stream()
                         .filter(medicalTest -> !medicalTest.isDeleted())
                         .map(DoctorMedicalTestResponse::from)

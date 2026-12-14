@@ -68,10 +68,10 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
     long countByDoctorScheduleAndStateAndDeletedIsFalse(DoctorSchedule doctorSchedule,
                                                         MedicalExamState state);
 
-    List<MedicalExaminationRecord> findByPatientAndDoctorSchedule_MedicalService_DepartmentAndDeletedIsFalseAndDoctorSchedule_DateBefore(
+    List<MedicalExaminationRecord> findByPatientAndDeletedIsFalseAndStateAndMedicalExaminationRecordIdNotOrderByDoctorSchedule_DateDesc(
             Patient patient,
-            Department department,
-            LocalDate date
+            MedicalExamState state,
+            UUID excludedRecordId
     );
 
     Page<MedicalExaminationRecord> findByPatientProfileAndDeletedIsFalseAndStateOrderByDoctorSchedule_CreatedDateDesc(

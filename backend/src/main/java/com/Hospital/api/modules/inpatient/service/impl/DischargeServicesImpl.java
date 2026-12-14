@@ -11,6 +11,7 @@ import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.inpatient.repository.DischargeRepository;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
+import com.Hospital.api.modules.followup.service.IFollowUpReminderServices;
 import com.Hospital.api.modules.staff.service.IDoctorServices;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,12 +22,15 @@ import java.time.LocalDate;
 public class DischargeServicesImpl implements IDischargeServices {
     private final DischargeRepository dischargeRepository;
     private final IDoctorServices doctorServices;
+    private final IFollowUpReminderServices followUpReminderServices;
 
     public DischargeServicesImpl(
             DischargeRepository dischargeRepository,
-            IDoctorServices doctorServices) {
+            IDoctorServices doctorServices,
+            IFollowUpReminderServices followUpReminderServices) {
         this.dischargeRepository = dischargeRepository;
         this.doctorServices = doctorServices;
+        this.followUpReminderServices = followUpReminderServices;
     }
 
     /**
@@ -75,6 +79,7 @@ public class DischargeServicesImpl implements IDischargeServices {
 
         discharge.setNurse(inpatientNurse);
         dischargeRepository.save(discharge);
+        followUpReminderServices.syncFromDischarge(discharge);
 
         return discharge;
     }

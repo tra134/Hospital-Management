@@ -12,6 +12,7 @@ import com.Hospital.api.modules.schedule.dto.response.DoctorScheduleRoomResponse
 import com.Hospital.api.modules.schedule.dto.response.ScheduleRoomHeadDoctorResponse;
 import com.Hospital.api.modules.booking.dto.response.QueueBookingResponse;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
+import com.Hospital.api.modules.staff.entity.Doctor;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -104,4 +105,7 @@ public interface IScheduleDoctorServices {
     );
 
     DoctorSchedule doctorGetScheduleById(String authorization, UUID doctorScheduleId);
+
+    /** Same, for a doctor the caller has already loaded from the token. */
+    DoctorSchedule doctorGetScheduleById(Doctor doctor, UUID doctorScheduleId);
 }

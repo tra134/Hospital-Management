@@ -138,7 +138,7 @@ class AssistantServicesImplTest {
                 new DoctorMedicalRecordResponse(patient, Instant.parse("2026-05-01T00:00:00Z"), "sốt", "cúm",
                         null, null, null,
                         List.of(new HistoryMedicalRecordRequest(UUID.randomUUID(), LocalDate.of(2026, 1, 2), "Nội")),
-                        null));
+                        null, null));
 
         AssistantAnswerResponse response = service.ask(AUTH, new AskAssistantRequest("Tóm tắt ca này", examId, null, null));
 

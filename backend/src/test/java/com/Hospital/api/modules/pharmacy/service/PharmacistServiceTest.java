@@ -98,6 +98,16 @@ class PharmacistServiceTest {
         when(prescriptionRepository.findById(prescription.getPrescriptionId())).thenReturn(Optional.of(prescription));
     }
 
+    // Dispensing reads the prescription and the medicines under a row lock.
+    private void givenLockedPrescription() {
+        when(prescriptionRepository.findByIdForUpdate(prescription.getPrescriptionId()))
+                .thenReturn(Optional.of(prescription));
+    }
+
+    private void givenLockedMedicine(Medicine locked) {
+        when(medicineRepository.findByIdForUpdate(locked.getMedicineId())).thenReturn(Optional.of(locked));
+    }
+
     @Test
     @DisplayName("getPendingPrescriptions uses 1-based pages, asks only for DONE examinations, and maps items")
     void getPendingPrescriptions_mapsPage() {
@@ -134,7 +144,8 @@ class PharmacistServiceTest {
     @DisplayName("dispensePrescription subtracts stock and records the pharmacist")
     void dispensePrescription_success() {
         givenPharmacistToken();
-        givenPrescription();
+        givenLockedPrescription();
+        givenLockedMedicine(medicine);
         when(prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription)).thenReturn(List.of(item));
 
         PharmacistPrescriptionResponse response = service.dispensePrescription("Bearer t", prescription.getPrescriptionId());
@@ -152,7 +163,7 @@ class PharmacistServiceTest {
     void dispensePrescription_alreadyDispensed_throws() {
         givenPharmacistToken();
         prescription.setPharmacist(new Pharmacist());
-        givenPrescription();
+        givenLockedPrescription();
 
         assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
                 .isInstanceOf(BadRequestException.class)
@@ -165,7 +176,7 @@ class PharmacistServiceTest {
     void dispensePrescription_examNotDone_throws() {
         givenPharmacistToken();
         record.setState(MedicalExamState.PROCESSING);
-        givenPrescription();
+        givenLockedPrescription();
 
         assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
                 .isInstanceOf(BadRequestException.class)
@@ -176,7 +187,7 @@ class PharmacistServiceTest {
     @DisplayName("dispensePrescription rejects an empty prescription")
     void dispensePrescription_noItems_throws() {
         givenPharmacistToken();
-        givenPrescription();
+        givenLockedPrescription();
         when(prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription)).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
@@ -188,8 +199,11 @@ class PharmacistServiceTest {
     @DisplayName("dispensePrescription changes no stock when one medicine is short")
     void dispensePrescription_notEnoughStock_changesNothing() {
         givenPharmacistToken();
-        givenPrescription();
+        givenLockedPrescription();
+        givenLockedMedicine(medicine);
         Medicine shortMedicine = new Medicine();
+        shortMedicine.setMedicineId(8);
+        givenLockedMedicine(shortMedicine);
         shortMedicine.setMedicineName("Amoxicillin");
         shortMedicine.setQuantity(1);
         PrescriptionItem shortItem = new PrescriptionItem();
@@ -216,5 +230,62 @@ class PharmacistServiceTest {
         assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Pharmacist not found");
+    }
+
+    @Test
+    @DisplayName("dispensePrescription totals two lines of one medicine against the locked stock")
+    void dispensePrescription_sameMedicineTwice_totalledAgainstStock() {
+        givenPharmacistToken();
+        givenLockedPrescription();
+        givenLockedMedicine(medicine);
+        PrescriptionItem second = new PrescriptionItem();
+        second.setMedicine(medicine);
+        second.setQuantity(7);
+        when(prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription))
+                .thenReturn(List.of(item, second));
+
+        // 4 + 7 = 11 is more than the 10 in stock, though each line alone would fit.
+        assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Not enough stock for Paracetamol");
+        assertThat(medicine.getQuantity()).isEqualTo(10);
+        verify(medicineRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("dispensePrescription locks the medicines in id order, so two dispenses cannot deadlock")
+    void dispensePrescription_locksMedicinesInIdOrder() {
+        givenPharmacistToken();
+        givenLockedPrescription();
+        Medicine low = new Medicine();
+        low.setMedicineId(3);
+        low.setQuantity(5);
+        PrescriptionItem lowItem = new PrescriptionItem();
+        lowItem.setMedicine(low);
+        lowItem.setQuantity(1);
+        givenLockedMedicine(medicine);
+        givenLockedMedicine(low);
+        // The prescription lists the higher id first.
+        when(prescriptionItemRepository.findByPrescriptionAndDeletedIsFalse(prescription))
+                .thenReturn(List.of(item, lowItem));
+
+        service.dispensePrescription("Bearer t", prescription.getPrescriptionId());
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(medicineRepository);
+        order.verify(medicineRepository).findByIdForUpdate(3);
+        order.verify(medicineRepository).findByIdForUpdate(7);
+        assertThat(medicine.getQuantity()).isEqualTo(6);
+        assertThat(low.getQuantity()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("dispensePrescription never reads the prescription without the lock")
+    void dispensePrescription_usesLockedRead() {
+        givenPharmacistToken();
+        when(prescriptionRepository.findByIdForUpdate(prescription.getPrescriptionId())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.dispensePrescription("Bearer t", prescription.getPrescriptionId()))
+                .isInstanceOf(NotFoundException.class);
+        verify(prescriptionRepository, never()).findById(any());
     }
 }
