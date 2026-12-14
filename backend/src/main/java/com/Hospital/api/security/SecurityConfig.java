@@ -33,6 +33,8 @@ public class SecurityConfig {
             "/api/auth/forget-password",
             "/api/auth/forget-password/verify-change-password",
             "/api/auth/otp-test",
+            // Only has a handler when app.demo.enabled=true; otherwise it returns 404.
+            "/api/auth/demo-login",
             "/api/booking/callback/vnPay",
             "/api/booking/callback/momo"
     };

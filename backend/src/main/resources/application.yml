@@ -92,3 +92,6 @@ app:
     scheme: ${APP_MOBILE_SCHEME:hospitalmanagement://app}
   payment:
     expire-minutes: ${PAYMENT_EXPIRE_MINUTES:15}
+  # Demo login (POST /api/auth/demo-login) and demo account seeder. Never enable on a real deployment.
+  demo:
+    enabled: ${APP_DEMO_ENABLED:false}
