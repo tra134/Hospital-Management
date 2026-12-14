@@ -2,6 +2,16 @@
 import { ApiError } from '../services/api';
 import type { AddMedicineForm, ChatMessage, ScheduleSession } from '../types/staff';
 
+/** Vietnamese texts for the backend messages the staff screens care about. */
+const FRIENDLY_MESSAGES: Record<string, string> = {
+  'Medical test is not paid': 'Xét nghiệm chưa được thanh toán. Bệnh nhân cần thanh toán trước khi nhận mẫu hoặc trả kết quả.',
+  'Discharge fee is not paid': 'Viện phí ra viện chưa được thanh toán nên chưa thể xác nhận ra viện.',
+  'Hospital admission has been paid': 'Đợt nhập viện đã được thanh toán ra viện nên không thể thay đổi nữa.',
+};
+
+/** Replaces known backend messages by a friendly Vietnamese one; other messages stay as they are. */
+export const friendlyMessage = (message: string) => FRIENDLY_MESSAGES[message] ?? message;
+
 /** Resolves to `data`, or throws an Error whose message can be shown to the user. */
 export async function unwrap<T>(
   request: Promise<{ success: boolean; message: string; data: T }>
@@ -10,9 +20,9 @@ export async function unwrap<T>(
   try {
     response = await request;
   } catch (e) {
-    throw new Error(e instanceof ApiError ? e.message : 'Đã có lỗi xảy ra');
+    throw new Error(e instanceof ApiError ? friendlyMessage(e.message) : 'Đã có lỗi xảy ra');
   }
-  if (!response.success) throw new Error(response.message || 'Đã có lỗi xảy ra');
+  if (!response.success) throw new Error(friendlyMessage(response.message || 'Đã có lỗi xảy ra'));
   return response.data;
 }
 
@@ -68,3 +78,42 @@ export function paymentCodeKind(code: string): string | null {
 /** Jackson may name the record component `isSupportAgent` either way. */
 export const isAgentMessage = (message: ChatMessage) =>
   !!(message.isSupportAgent ?? message.supportAgent);
+
+/** Looks like 36 or 36.5. Empty is allowed (not recorded). */
+export const isTemperature = (v: string) => v === '' || /^\d{2}(\.\d{1,2})?$/.test(v);
+/** Looks like 120/80. Empty is allowed. */
+export const isBloodPressure = (v: string) => v === '' || /^\d{2,3}\/\d{2,3}$/.test(v);
+/** 2 or 3 digits. Empty is allowed. */
+export const isHeartRate = (v: string) => v === '' || /^\d{2,3}$/.test(v);
+
+/** Mirrors UpdateDailyHospitalAdmissionDetailsRequest. Returns a Vietnamese message, or '' when valid. */
+export function validateDailyDetail(form: { date: string; temperature: string; bloodPressure: string; heartRate: string }): string {
+  if (!isIsoDate(form.date)) return 'Ngày có dạng yyyy-mm-dd';
+  if (!isTemperature(form.temperature)) return 'Nhiệt độ có dạng 36 hoặc 36.5';
+  if (!isBloodPressure(form.bloodPressure)) return 'Huyết áp có dạng 120/80';
+  if (!isHeartRate(form.heartRate)) return 'Nhịp tim gồm 2 hoặc 3 chữ số';
+  return '';
+}
+
+/** Mirrors HospitalAdmissionRequest. The admission date cannot be in the future. */
+export function validateAdmission(
+  form: { admissionDate: string; diagnosis: string; symptom: string },
+  today: string
+): string {
+  if (!isIsoDate(form.admissionDate)) return 'Ngày nhập viện có dạng yyyy-mm-dd';
+  if (form.admissionDate > today) return 'Ngày nhập viện không được ở tương lai';
+  if (!form.diagnosis.trim()) return 'Vui lòng nhập chẩn đoán';
+  if (!form.symptom.trim()) return 'Vui lòng nhập triệu chứng';
+  return '';
+}
+
+/** yyyy-MM-dd of the local day. */
+export const todayIso = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+export const TEST_STATE_LABELS = { WAITING: 'Chờ', PROCESSING: 'Đang xử lý', DONE: 'Hoàn tất' } as const;
+
+/** Backend day of week of the nurse schedules: 1 = Monday ... 7 = Sunday. */
+export const DAY_LABELS: Record<number, string> = {
+  1: 'Thứ hai', 2: 'Thứ ba', 3: 'Thứ tư', 4: 'Thứ năm', 5: 'Thứ sáu', 6: 'Thứ bảy', 7: 'Chủ nhật',
+};

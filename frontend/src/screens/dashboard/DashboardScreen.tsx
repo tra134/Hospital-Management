@@ -169,7 +169,8 @@ export const DashboardScreen: React.FC = () => {
                 style={[styles.tile, { width: itemWidth(columns) }]}
                 activeOpacity={0.75}
                 accessibilityRole="button"
-                onPress={() => navigation.navigate(t.route)}
+                // Every tile route takes no params; the full union is too big for navigate's overloads.
+                onPress={() => (navigation.navigate as (name: TileRoute) => void)(t.route)}
               >
                 <View style={styles.tileIcon}>
                   <Ionicons name={t.icon} size={26} color={colors.primary} />
