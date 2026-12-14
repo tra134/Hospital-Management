@@ -111,14 +111,14 @@ Full setup, test accounts and demo login: [docs/development.md](docs/development
 
 ## Deploy
 
-Public deploy on Fly.io (backend) and Vercel (frontend): [docs/deploy.md](docs/deploy.md).
+Public deploy on Render (backend) and Vercel (frontend): [docs/deploy.md](docs/deploy.md).
 
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md): how the system fits together, backend modules, data model, frontend, tech stack and project structure.
 - [docs/flows.md](docs/flows.md): who can do what, key flows (sign up, login, booking and payment, visit on the day) and the life cycles of bookings, examinations, admissions and clinical workflow.
 - [docs/development.md](docs/development.md): getting started (environment variables, local database, test accounts, demo login, Docker, frontend), tests, load tests and known limitations.
-- [docs/deploy.md](docs/deploy.md): deploying to Fly.io and Vercel.
+- [docs/deploy.md](docs/deploy.md): deploying to Render and Vercel.
 
 ## Contributing
 

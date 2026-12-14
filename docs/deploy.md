@@ -1,148 +1,113 @@
-# Hướng dẫn deploy công khai (Fly.io + Vercel + Supabase)
+# Hướng dẫn deploy công khai (Render + Vercel + Supabase)
 
-Mô hình: backend Spring Boot chạy trên **Fly.io**, web (Expo web export) chạy trên **Vercel**, database vẫn là **Supabase** hiện có. Tài liệu viết cho người mới, làm lần lượt từng bước.
-
-Mọi lệnh `fly` chạy trong thư mục `backend/`, mọi lệnh `vercel`/build web chạy trong `frontend/`.
+Mô hình: backend Spring Boot chạy trên **Render** (gói free, Docker), web (Expo web export) chạy trên **Vercel**, database vẫn là **Supabase** hiện có. Cấu hình backend nằm trong `render.yaml` ở gốc repo.
 
 ## 0. Quyết định về profile (đọc trước)
 
-Đăng nhập demo (`POST /api/auth/demo-login`) chỉ hoạt động khi profile **không phải** `prod` và `APP_DEMO_ENABLED=true`. Vì bạn muốn demo login khi phỏng vấn, backend chạy với profile **`demo`** (file `backend/src/main/resources/application-demo.yml`): giữ các biện pháp như prod (không log SQL, không trả stack trace/chi tiết lỗi, log mức INFO) nhưng không phải `prod` nên demo login dùng được. `fly.toml` đã đặt `SPRING_PROFILES_ACTIVE=demo` và `APP_DEMO_ENABLED=true`.
+Đăng nhập demo (`POST /api/auth/demo-login`) chỉ hoạt động khi profile **không phải** `prod` và `APP_DEMO_ENABLED=true`. Vì cần demo login khi phỏng vấn, backend chạy với profile **`demo`** (`backend/src/main/resources/application-demo.yml`): giữ các biện pháp như prod (không log SQL, không trả stack trace, log INFO) nhưng demo login dùng được. `render.yaml` đã đặt `SPRING_PROFILES_ACTIVE=demo` và `APP_DEMO_ENABLED=true`. Sau buổi phỏng vấn nên tắt (mục 8).
 
-Sau buổi phỏng vấn nên chuyển về `prod` (mục 9).
-
-## 1. Cài flyctl và đăng nhập
-
-```bash
-curl -L https://fly.io/install.sh | sh
-# thêm vào ~/.zshrc theo hướng dẫn in ra, ví dụ:
-export FLYCTL_INSTALL="$HOME/.fly"
-export PATH="$FLYCTL_INSTALL/bin:$PATH"
-
-fly auth login        # mở trình duyệt, đăng nhập (cần thẻ thanh toán để tạo app)
-```
-
-## 2. Tạo app
-
-```bash
-cd backend
-fly apps create hospital-management
-```
-
-Tên app phải duy nhất toàn cầu. Nếu bị trùng, đổi tên và sửa `app = "..."` cùng `SERVER_CALLBACK_URL` trong `backend/fly.toml` cho khớp (`https://<tên-app>.fly.dev/api`).
-
-## 3. Kết nối Supabase
+## 1. Kết nối Supabase
 
 Trong Supabase: Project Settings, Database, Connection string.
 
-- Nên dùng **Session pooler** (cổng **5432**) hoặc Direct connection. Không dùng Transaction pooler (cổng 6543) vì Hibernate/Hikari dùng prepared statement và `SET lock_timeout` theo phiên.
-- Direct connection của Supabase chỉ có IPv6; Fly hỗ trợ IPv6 nhưng nếu lỗi kết nối thì chuyển sang Session pooler (IPv4).
+- Dùng **Session pooler** (cổng **5432**) hoặc Direct connection. **Không** dùng Transaction pooler (cổng 6543): đã gặp lỗi `prepared statement "S_2" already exists`. Nếu buộc dùng cổng 6543, thêm `?prepareThreshold=0` vào cuối `DB_URL`.
+- Direct connection của Supabase chỉ có IPv6; nếu không kết nối được thì dùng Session pooler (IPv4).
 - Dạng JDBC: `DB_URL=jdbc:postgresql://<host>:5432/postgres`. Với pooler, `DB_USERNAME` có dạng `postgres.<project-ref>`.
-- Giữ pool nhỏ: `DB_POOL_SIZE=5` (đã đặt trong `fly.toml`). Gói Supabase miễn phí giới hạn số kết nối; một máy Fly với pool 10 có thể chiếm hết.
+- Giữ pool nhỏ: `DB_POOL_SIZE=5` (đã đặt trong `render.yaml`).
 
-## 4. Đưa secret lên Fly (không in ra màn hình)
+## 2. Tạo service trên Render (Blueprint)
 
-`backend/.env` phải ở dạng `KEY=VALUE`, mỗi dòng một biến, **không** có `export`, không có khoảng trắng quanh `=`. Dòng bắt đầu bằng `#` là comment.
+1. Đẩy code (có `render.yaml`) lên GitHub.
+2. dashboard.render.com, **New, Blueprint**, chọn repo, chọn nhánh `main`.
+3. Render đọc `render.yaml` và hiện form nhập các biến `sync: false` (secret). Nhập ở bước này (mục 3), rồi **Apply**.
+4. Render build Dockerfile `backend/Dockerfile` (context `backend/`). Mỗi lần push lên nhánh đã liên kết sẽ tự deploy lại (`autoDeployTrigger: commit`).
 
-```bash
-cd backend
-grep -v -E '^[a-z]|^(SERVER_CALLBACK_URL|APP_FRONTEND_URL|CORS_ALLOWED_ORIGINS|FIREBASE_CREDENTIALS_PATH)=' .env | fly secrets import
-```
+Tên service là `hospital-management-api` nên URL là `https://hospital-management-api.onrender.com`. Nếu tên đã bị lấy, Render cấp subdomain khác: khi đó sửa `SERVER_CALLBACK_URL` (Environment của service) thành `https://<subdomain-thật>.onrender.com/api` và `EXPO_PUBLIC_API_URL` trên Vercel (mục 5), rồi redeploy cả hai.
 
-Lệnh này đọc file qua stdin, không in giá trị. Bộ lọc `grep` bỏ:
-- các dòng tên chữ thường có dấu chấm (`payment.vnpay.*`, `payment.momo.*`, `firebase.enabled`): đó là tên thuộc tính Spring, không dùng làm tên secret trên Fly;
-- `SERVER_CALLBACK_URL`, `APP_FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` (giá trị localhost): secret của Fly **ghi đè** `[env]` trong `fly.toml`, nên chúng phải lấy từ `fly.toml`;
-- `FIREBASE_CREDENTIALS_PATH`: trỏ tới file không có trong image.
+## 3. Nhập secret
 
-Sau đó kiểm tra chỉ tên biến:
+Secret cần nhập (không có giá trị trong repo): `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `SECURITY_SECRET_PASSWORD`, `SECURITY_SECRET_HASH`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `CLOUDINARY_URL`, `VNPAY_TMN_CODE`, `VNPAY_SECRET_KEY`, `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`, `ASSISTANT_LLM_API_KEY`, `FCM_TOKEN`.
 
-```bash
-fly secrets list
-```
+Cách 1: tự gõ từng giá trị trong form Blueprint.
 
-Lưu ý:
-- Nếu khóa VNPay/MoMo trong `.env` chỉ nằm ở dạng `payment.vnpay.*` / `payment.momo.*` (đã bị lọc), đặt lại bằng tên viết hoa, tự gõ giá trị trên máy: `fly secrets set VNPAY_TMN_CODE=... VNPAY_SECRET_KEY=... MOMO_PARTNER_CODE=... MOMO_ACCESS_KEY=... MOMO_SECRET_KEY=...`.
-- Đặt lại `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` thành chuỗi Supabase ở mục 3 nếu `.env` đang trỏ chỗ khác.
-- `FIREBASE_CREDENTIALS_PATH` trỏ tới file không có trong image. Để `FIREBASE_ENABLED=false` (mặc định); không cần file.
-
-## 5. Deploy backend
+Cách 2: nhập hàng loạt từ `.env` (service, Environment, Add variable, **Import from .env**). Không đưa thẳng `backend/.env` vì nó có các dòng không được dùng. Tạo file đã lọc ngoài repo:
 
 ```bash
-cd backend
-fly deploy
-fly logs                      # xem log; chờ dòng "Started ... in ... seconds"
-fly status
+grep -E '^[A-Z_]+=' backend/.env \
+  | grep -v -E '^(SERVER_CALLBACK_URL|APP_FRONTEND_URL|CORS_ALLOWED_ORIGINS|FIREBASE_CREDENTIALS_PATH)=' \
+  > /tmp/render-secrets.env
 ```
 
-Lần đầu build mất vài phút. Kiểm tra backend sống: API không có actuator, nên mở
+Bộ lọc giữ lại tên viết hoa và bỏ:
+- tên chữ thường có dấu chấm (`payment.vnpay.*`, `payment.momo.*`, `firebase.enabled`): đó là thuộc tính Spring, không phải biến môi trường nên không dùng được. Nếu khóa VNPay/MoMo chỉ có ở dạng đó, tự đặt lại bằng tên viết hoa: `VNPAY_TMN_CODE`, `VNPAY_SECRET_KEY`, `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`;
+- `SERVER_CALLBACK_URL`, `APP_FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` (giá trị localhost): đã có giá trị đúng trong `render.yaml`;
+- `FIREBASE_CREDENTIALS_PATH`: trỏ tới file không có trong image. Để `FIREBASE_ENABLED=false` (mặc định).
+
+Mở file, đảm bảo `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` là chuỗi Supabase ở mục 1, import xong thì **xóa file ngay**: `rm /tmp/render-secrets.env`.
+
+## 4. Kiểm tra backend sống
+
+Xem log trên trang service, chờ dòng `Started ... in ... seconds`. Rồi:
 
 ```bash
-curl -i https://hospital-management.fly.dev/api/auth/demo-login
+curl -i https://hospital-management-api.onrender.com/api/auth/demo-login
 ```
 
-Trả `405` (demo bật) hoặc `404` (demo tắt) nghĩa là Spring đã chạy; `fly status` hiện check `passing` (TCP check cổng 8080). Máy mất 30-60 giây để khởi động nguội.
+`405` (demo bật) hoặc `404` (demo tắt) nghĩa là Spring đã chạy. `render.yaml` không đặt `healthCheckPath` vì API không có actuator và không có GET công khai nào trả 2xx mà không cần đăng nhập.
 
-## 6. Deploy web lên Vercel
+## 5. Deploy web lên Vercel
 
-1. Đẩy code lên GitHub (bạn tự push).
-2. vercel.com, Add New, Project, import repo.
-3. **Root Directory = `frontend`**. `frontend/vercel.json` đã có build command (`npx expo export --platform web`), output `dist`, và rewrite mọi route về `/index.html` (trừ `/_expo/*`, `/demo/*`, `/assets/*` được phục vụ như file thật).
-4. Environment Variables (được nhúng lúc **build**, đổi thì phải redeploy):
-   - `EXPO_PUBLIC_API_URL` = `https://hospital-management.fly.dev/api`
+1. vercel.com, Add New, Project, import repo.
+2. **Root Directory = `frontend`**. `frontend/vercel.json` đã có build command (`npx expo export --platform web`), output `dist` và rewrite mọi route về `/index.html`.
+3. Environment Variables (nhúng lúc **build**, đổi thì phải redeploy):
+   - `EXPO_PUBLIC_API_URL` = `https://hospital-management-api.onrender.com/api`
    - `EXPO_PUBLIC_DEMO_LOGIN` = `true`
-5. Deploy. Ghi lại URL, ví dụ `https://hospital-demo.vercel.app`.
+4. Deploy. URL production hiện tại: `https://hospital-management-frontend-mu.vercel.app`.
 
-## 7. Nối web với backend (CORS và callback)
+## 6. CORS và callback
 
-Sửa `backend/fly.toml` phần `[env]` (hoặc `fly secrets set`), thay URL Vercel thật:
-
-| Biến | Giá trị |
+| Biến (Render) | Giá trị |
 | --- | --- |
-| `CORS_ALLOWED_ORIGINS` | `https://hospital-demo.vercel.app` (nhiều origin cách nhau bằng dấu phẩy, không có dấu `/` cuối) |
-| `APP_FRONTEND_URL` | `https://hospital-demo.vercel.app` (nơi cổng thanh toán đưa người dùng quay lại) |
-| `SERVER_CALLBACK_URL` | `https://hospital-management.fly.dev/api` (**có `/api`**, code nối thêm `/booking/callback/...`) |
+| `CORS_ALLOWED_ORIGINS` | `https://hospital-management-frontend-mu.vercel.app` (nhiều origin cách nhau bằng dấu phẩy, không có `/` cuối) |
+| `APP_FRONTEND_URL` | `https://hospital-management-frontend-mu.vercel.app` (cổng thanh toán đưa người dùng về `/payment-success` hoặc `/payment-failed`) |
+| `SERVER_CALLBACK_URL` | `https://hospital-management-api.onrender.com/api` (**phải có `/api`**) |
 
-Rồi `fly deploy` lại. Origin sai thì trình duyệt báo lỗi CORS khi gọi API.
+Đổi URL Vercel thì sửa hai biến đầu trong `render.yaml` (hoặc Environment của service) rồi deploy lại. Origin sai thì trình duyệt báo lỗi CORS.
 
-## 8. VNPay và MoMo
+## 7. VNPay và MoMo
 
-Cập nhật trong trang quản trị sandbox của từng cổng (nếu cổng yêu cầu đăng ký URL):
+Cập nhật trong trang sandbox của từng cổng nếu cổng yêu cầu đăng ký URL:
 
-- VNPay IPN URL: `https://hospital-management.fly.dev/api/booking/callback/vnPay-ipn`
-- VNPay return: `https://hospital-management.fly.dev/api/booking/callback/vnPay`
-- MoMo notify (IPN): `https://hospital-management.fly.dev/api/booking/callback/momo`
-- MoMo return về web: do `APP_FRONTEND_URL` quyết định (`/payment-success`, `/payment-failed`).
+- VNPay IPN: `https://hospital-management-api.onrender.com/api/booking/callback/vnPay-ipn`
+- VNPay return: `https://hospital-management-api.onrender.com/api/booking/callback/vnPay`
+- MoMo notify (IPN): `https://hospital-management-api.onrender.com/api/booking/callback/momo`
+- MoMo return về web: do `APP_FRONTEND_URL` quyết định.
 
-Khóa/endpoint (`VNPAY_*`, `MOMO_*`) nằm trong secrets. Nếu không muốn gọi MoMo thật khi demo, đặt `MOMO_MOCK=true`.
+Muốn demo mà không gọi MoMo thật: đặt `MOMO_MOCK=true`. Tùy chọn khác: `MOMO_ENDPOINT`, `VNPAY_PAY_URL`, `MAIL_HOST`, `MAIL_PORT`.
 
-## 9. Sau phỏng vấn: tắt demo login (quan trọng)
+## 8. Sau phỏng vấn: tắt demo login (quan trọng)
 
-**Cảnh báo:** khi demo login bật, bất kỳ ai có link đều đăng nhập được bằng tài khoản Admin. Chỉ bật trong thời gian cần thiết.
+**Cảnh báo:** khi demo login bật, ai có link cũng đăng nhập được bằng tài khoản Admin.
+
+- Render: Environment, đặt `APP_DEMO_ENABLED=false`, và sửa cùng giá trị trong `render.yaml` để lần sau không bật lại nhầm. Để khóa hẳn, đặt `SPRING_PROFILES_ACTIVE=prod` (cần đủ secret, không có demo login).
+- Vercel: Settings, Environment Variables, `EXPO_PUBLIC_DEMO_LOGIN=false`, rồi Redeploy.
+
+## 9. Lưu ý gói free của Render
+
+- Service **ngủ sau 15 phút không có request**; request đầu tiên sau đó đánh thức lại mất khoảng 1 phút, và Spring Boot trên CPU rất yếu của gói free có thể khởi động còn lâu hơn. Trước buổi demo hãy mở web trước vài phút.
+- RAM 512 MB (vì vậy `JAVA_OPTS` trong `render.yaml` dùng `MaxRAMPercentage=60` và SerialGC); 750 giờ chạy miễn phí mỗi tháng cho cả workspace.
+- Không có ổ đĩa lưu trữ: file ghi vào đĩa mất khi redeploy hoặc ngủ.
+- Cổng gửi mail 25, 465, 587 bị chặn ở gói free, nên SMTP Gmail (587) có thể không gửi được email.
+- Render có thể khởi động lại service bất cứ lúc nào.
+
+## 10. Rollback
+
+Render: trang service, tab Events/Deploys, chọn deploy cũ và Rollback, hoặc Manual Deploy chọn commit trước đó (gói free chỉ rollback được 2 bản gần nhất). Vercel: tab Deployments, chọn bản cũ, Promote to Production.
+
+## 11. Gỡ app Fly.io cũ
+
+Backend trước đây chạy trên Fly.io. Xóa app cũ để khỏi bị tính phí:
 
 ```bash
-cd backend
-fly secrets set APP_DEMO_ENABLED=false
+~/.fly/bin/flyctl apps destroy hospital-management
 ```
-
-Đồng thời sửa `APP_DEMO_ENABLED = "false"` trong `[env]` của `fly.toml` để hai nơi nhất quán (lần deploy sau không bật lại nhầm). Trên Vercel: Settings, Environment Variables, đặt `EXPO_PUBLIC_DEMO_LOGIN=false`, rồi Redeploy (biến được nhúng lúc build). Để khóa hẳn, đổi `SPRING_PROFILES_ACTIVE` sang `prod` (`fly secrets set SPRING_PROFILES_ACTIVE=prod`); profile prod yêu cầu đủ các biến secret và không có demo login.
-
-## 10. Chi phí và tắt máy
-
-- Cấu hình: 1 máy shared-cpu 1 vCPU, 1 GB RAM, vùng `sin`. `auto_stop_machines` tự dừng khi không có truy cập, nên chỉ tốn tiền lúc chạy (cỡ vài USD/tháng nếu chạy liên tục; xem fly.io/docs/about/pricing).
-- Trước buổi demo, tránh khởi động nguội: `fly scale count 1` và đặt `min_machines_running = 1` trong `fly.toml`, `fly deploy`. Hoặc chỉ cần mở web trước vài phút.
-- Dừng hẳn: `fly scale count 0` (bật lại `fly scale count 1`), hoặc xóa app: `fly apps destroy hospital-management`.
-
-## 11. Rollback
-
-```bash
-fly releases                     # danh sách bản phát hành
-fly releases --image             # xem image của từng bản
-fly deploy --image registry.fly.io/hospital-management:deployment-XXXXXXXX
-```
-
-Vercel: tab Deployments, chọn bản cũ, Promote to Production.
-
-## Danh sách biến môi trường
-
-- **Fly secrets** (từ `backend/.env`): `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `SECURITY_SECRET_PASSWORD`, `SECURITY_SECRET_HASH`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `CLOUDINARY_URL`, `VNPAY_TMN_CODE`, `VNPAY_SECRET_KEY`, `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`, `ASSISTANT_LLM_API_KEY`, `FCM_TOKEN` (nếu dùng).
-- **Fly env** (`fly.toml`, không bí mật): `SPRING_PROFILES_ACTIVE`, `APP_DEMO_ENABLED`, `DB_POOL_SIZE`, `SERVER_CALLBACK_URL`, `APP_FRONTEND_URL`, `CORS_ALLOWED_ORIGINS`. Tùy chọn: `MOMO_MOCK`, `MOMO_ENDPOINT`, `VNPAY_PAY_URL`, `MAIL_HOST`, `MAIL_PORT`.
-- **Vercel env** (build time): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_DEMO_LOGIN`.
