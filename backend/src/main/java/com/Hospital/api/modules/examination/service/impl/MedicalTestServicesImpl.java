@@ -42,13 +42,13 @@ import com.Hospital.api.modules.staff.service.ILaboratoryTechnicianServices;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -177,8 +177,8 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     @Override
-    public List<MedicalServiceResponse> patientGetMedicalTests() {
-        return medicalServiceServices.doctorGetAllMedicalTests();
+    public List<MedicalServiceResponse> patientGetMedicalTests(int page, int limit) {
+        return medicalServiceServices.doctorGetAllMedicalTests(page, limit);
     }
 
     @Override
@@ -199,13 +199,8 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
             throw new BadRequestException("Medical test results not belong to this account");
         }
 
-        Comparator<MedicalTest> byDate = Comparator.comparing(MedicalTest::getDate);
-        return patient.getMedicalExaminationRecords().stream()
-                .flatMap(record -> record.getMedicalTest().stream())
-                .filter(test -> !test.isDeleted())
-                .filter(test -> !test.getDate().isBefore(fromDate) && !test.getDate().isAfter(toDate))
-                .filter(test -> serviceId == -1 || test.getMedicalService().getServiceId() == serviceId)
-                .sorted("ASC".equals(sort) ? byDate : byDate.reversed())
+        Sort order = Sort.by("ASC".equals(sort) ? Sort.Direction.ASC : Sort.Direction.DESC, "date");
+        return medicalTestRepository.findResultsByPatient(patient, fromDate, toDate, serviceId, order).stream()
                 .map(MedicalTestResultResponse::from)
                 .toList();
     }

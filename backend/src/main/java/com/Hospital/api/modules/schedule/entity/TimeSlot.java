@@ -15,7 +15,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Entity
-@Table(name = "time_slot")
+@Table(name = "time_slot", indexes = {
+        @Index(name = "idx_time_slot_doctor_schedule_id", columnList = "doctor_schedule_doctor_schedule_id"),
+        @Index(name = "idx_time_slot_date", columnList = "date")
+})
 @Getter
 @Setter
 @NoArgsConstructor

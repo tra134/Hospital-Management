@@ -42,10 +42,13 @@ public class PatientMedicalTestController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getMedicalTests() {
+    public ResponseEntity<?> getMedicalTests(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int limit
+    ) {
         return ResponseEntity.ok(GeneralResponse.ok(
                 "Get medical tests successfully",
-                medicalTestServices.patientGetMedicalTests()));
+                medicalTestServices.patientGetMedicalTests(page, limit)));
     }
 
     @GetMapping("/results/{patientCode}")

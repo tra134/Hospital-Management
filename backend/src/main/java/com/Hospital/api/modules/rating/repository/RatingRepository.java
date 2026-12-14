@@ -2,6 +2,8 @@ package com.Hospital.api.modules.rating.repository;
 
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.rating.entity.Rating;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,7 +18,17 @@ import java.util.UUID;
 public interface RatingRepository extends JpaRepository<Rating, UUID> {
     long countByDoctorAndDeletedIsFalse(Doctor doctor);
 
-    List<Rating> findByDoctorAndDeletedIsFalseOrderByRatingPointDescCreatedAtDesc(Doctor doctor);
+    Page<Rating> findByDoctorAndDeletedIsFalse(Doctor doctor, Pageable pageable);
+
+    @Query("SELECT r.ratingPoint AS ratingPoint, COUNT(r) AS total FROM Rating r " +
+            "WHERE r.doctor = :doctor AND r.deleted = false GROUP BY r.ratingPoint")
+    List<RatingPointCount> countByRatingPoint(@Param("doctor") Doctor doctor);
+
+    interface RatingPointCount {
+        int getRatingPoint();
+
+        long getTotal();
+    }
 
     // Reads only the columns the doctor list shows, so the eager booking association is not loaded.
     // The patient name comes from a scalar subquery to keep the plain rating scan order.

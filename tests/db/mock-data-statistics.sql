@@ -333,6 +333,19 @@ SELECT p.rating_id,
  WHERE p.rated
 ON CONFLICT DO NOTHING;
 
+-- One deleted rating (fixed id, so re-runs add no more) on a past, unrated examination. Doctor
+-- review totals must skip it: a doctor with this rating shows one less than the rating table holds.
+INSERT INTO rating (rating_id, review, rating_point, created_at, deleted,
+                    patient_patient_id, doctor_staff_id, booking_id)
+SELECT md5('mock-stat-rating-deleted')::uuid, 'Đánh giá đã bị xóa, không được tính vào tổng.', 1,
+       least(p.exam_at + interval '1 day', now()), true,
+       p.patient_id, p.doctor_id, p.booking_id
+  FROM mock_stat_booking p
+ WHERE p.outcome = 'NORMAL' AND p.a < p.today AND NOT p.rated
+ ORDER BY p.booking_id
+ LIMIT 1
+ON CONFLICT DO NOTHING;
+
 -- Booked count per touched time slot.
 UPDATE time_slot ts
    SET current_slot = (SELECT count(*) FROM booking b

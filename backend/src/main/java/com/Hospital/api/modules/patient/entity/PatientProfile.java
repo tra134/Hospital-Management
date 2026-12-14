@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.patient.entity;
 
+import com.Hospital.api.common.util.SearchText;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.booking.entity.Booking;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
@@ -25,7 +26,14 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "patient_profile")
+@Table(name = "patient_profile", indexes = {
+        @Index(name = "idx_patient_profile_full_name_search", columnList = "fullNameSearch"),
+        @Index(name = "idx_patient_profile_account_id", columnList = "account_user_id"),
+        @Index(name = "idx_patient_profile_patient_id", columnList = "patient_patient_id"),
+        @Index(name = "idx_patient_profile_ward_id", columnList = "ward_ward_id"),
+        @Index(name = "idx_patient_profile_identity_number", columnList = "identityNumber"),
+        @Index(name = "idx_patient_profile_phone_number", columnList = "phoneNumber")
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -43,6 +51,9 @@ public class PatientProfile {
     @Nationalized
     @ToString.Include
     private String fullName;
+
+    // Accent-free lowercase copy of fullName, kept in sync by the lifecycle callbacks.
+    private String fullNameSearch;
 
     private String phoneNumber;
     private String email;
@@ -108,10 +119,12 @@ public class PatientProfile {
         this.patientProfileId = UUID.randomUUID();
         this.createdAt = Instant.now();
         this.lastModifiedAt = Instant.now();
+        this.fullNameSearch = SearchText.normalize(this.fullName);
     }
 
     @PreUpdate
     private void onUpdate() {
         this.lastModifiedAt = Instant.now();
+        this.fullNameSearch = SearchText.normalize(this.fullName);
     }
 }

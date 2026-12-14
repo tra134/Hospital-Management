@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.staff.service.impl;
 
+import com.Hospital.api.common.util.SearchText;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
 import com.Hospital.api.modules.account.constant.Role;
@@ -27,6 +28,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +43,7 @@ import java.util.UUID;
 @Service
 public class StaffServicesImpl implements IStaffServices {
     private static final Logger log = LoggerFactory.getLogger(StaffServicesImpl.class);
+    private static final int MAX_LIST_LIMIT = 200;
     private static final String PASSWORD_CHARS =
             "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
@@ -159,8 +163,10 @@ public class StaffServicesImpl implements IStaffServices {
     }
 
     @Override
-    public List<StaffResponse> getAllStaffs() {
-        return staffRepository.findAll().stream().map(StaffResponse::from).toList();
+    public List<StaffResponse> getAllStaffs(int page, int limit) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(limit, 1), MAX_LIST_LIMIT),
+                Sort.by("fullNameSearch", "staffId"));
+        return staffRepository.findAll(pageable).stream().map(StaffResponse::from).toList();
     }
 
     @Override
@@ -224,7 +230,8 @@ public class StaffServicesImpl implements IStaffServices {
         int safePage = Math.max(page, 0);
         int safeLimit = Math.max(limit, 1);
         Page<Staff> staffs = staffRepository.findStaffPage(
-                search,
+                SearchText.likePattern(search),
+                search == null ? "" : search.trim(),
                 staffStatus,
                 RoleCommon.getClassesByRoles(staffRole),
                 PageRequest.of(safePage, safeLimit)

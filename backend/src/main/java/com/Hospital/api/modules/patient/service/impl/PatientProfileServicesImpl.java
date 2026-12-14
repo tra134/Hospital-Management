@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.patient.service.impl;
 
+import com.Hospital.api.common.util.SearchText;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
@@ -198,7 +199,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
     @Override
     public List<PatientProfileItemResponse> searchPatientProfiles(String patientName, String identityNumber) {
         return patientProfileRepository
-                .findPatientProfiles(patientName.trim(), identityNumber.trim())
+                .findPatientProfiles(SearchText.likePattern(patientName), identityNumber.trim())
                 .stream()
                 .map(PatientProfileItemResponse::unmasked)
                 .toList();
@@ -303,7 +304,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
 
         return patientProfileRepository
                 .findPatientProfilesByInfo(
-                        request.fullName().trim(),
+                        SearchText.likePattern(request.fullName()),
                         request.yearOfBirth(),
                         province.getProvinceId(),
                         request.gender()
