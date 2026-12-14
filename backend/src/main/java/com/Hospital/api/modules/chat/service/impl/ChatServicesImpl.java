@@ -89,11 +89,11 @@ public class ChatServicesImpl implements IChatServices {
             }
 
             Conversation conversation = conversationRepository.findById(request.conversationId())
-                    .orElseThrow(() -> new BadRequestException("Conversation not found", 10017));
+                    .orElseThrow(() -> new NotFoundException("Conversation not found", 10017));
 
             if (conversation.getSupportAgent() == null
                     || !conversation.getSupportAgent().getStaffId().equals(account.getStaff().getStaffId())) {
-                throw new BadRequestException("Conversation not found", 10017);
+                throw new NotFoundException("Conversation not found", 10017);
             }
 
             return sendAndNotify(conversation, request, true);
@@ -122,7 +122,7 @@ public class ChatServicesImpl implements IChatServices {
         }
 
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new BadRequestException("Conversation not found", 10017));
+                .orElseThrow(() -> new NotFoundException("Conversation not found", 10017));
 
         if (conversation.getSupportAgent() != null || conversation.getState() != ConversationState.WAITING_FOR_AGENT) {
             throw new BadRequestException("Conversation already accepted", 10018);
@@ -149,11 +149,11 @@ public class ChatServicesImpl implements IChatServices {
             }
 
             conversation = conversationRepository.findById(conversationId)
-                    .orElseThrow(() -> new BadRequestException("Conversation not found", 10017));
+                    .orElseThrow(() -> new NotFoundException("Conversation not found", 10017));
 
             if (conversation.getSupportAgent() == null
                     || !conversation.getSupportAgent().getStaffId().equals(account.getStaff().getStaffId())) {
-                throw new BadRequestException("Conversation not found", 10017);
+                throw new NotFoundException("Conversation not found", 10017);
             }
         } else {
             Optional<Conversation> optionalConversation = conversationRepository
@@ -357,7 +357,7 @@ public class ChatServicesImpl implements IChatServices {
     private Booking checkBookingRefundable(String bookingCode,
                                            Conversation conversationToCheck) {
         Booking bookingToCheck = bookingRepository.findByBookingCodeAndDeletedIsFalse(bookingCode)
-                .orElseThrow(() -> new BadRequestException("Booking not found", 10020));
+                .orElseThrow(() -> new NotFoundException("Booking not found", 10020));
 
         DoctorSchedule doctorSchedule = bookingToCheck.getTimeSlot().getDoctorSchedule();
 
@@ -384,7 +384,7 @@ public class ChatServicesImpl implements IChatServices {
         if (staffAccount.getStaff() == null
                 || conversation.getSupportAgent() == null
                 || !conversation.getSupportAgent().getStaffId().equals(staffAccount.getStaff().getStaffId())) {
-            throw new BadRequestException("Conversation not found", 10017);
+            throw new NotFoundException("Conversation not found", 10017);
         }
 
         return conversation;

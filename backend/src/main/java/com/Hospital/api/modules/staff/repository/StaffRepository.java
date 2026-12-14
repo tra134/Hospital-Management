@@ -17,10 +17,12 @@ public interface StaffRepository extends JpaRepository<Staff, UUID> {
     @Query(value = "SELECT s FROM Staff s " +
             "WHERE s.deleted IN :deleted " +
             "AND TYPE(s) IN :classes " +
-            "AND s.fullName LIKE %:fullName%"
+            "AND (:namePattern = '%%' OR s.fullNameSearch LIKE :namePattern " +
+            "OR s.phoneNumber = :exact OR s.identityNumber = :exact)"
     )
     Page<Staff> findStaffPage(
-            @Param("fullName") String fullName,
+            @Param("namePattern") String namePattern,
+            @Param("exact") String exact,
             @Param("deleted") List<Boolean> deleted,
             @Param("classes") List<Class<? extends Staff>> classes,
             Pageable pageable

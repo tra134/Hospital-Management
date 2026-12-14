@@ -48,9 +48,9 @@ describe('staff role screens', () => {
   });
 
   it('dashboard tiles point only at screens the role can open', () => {
-    expect(staffTilesForRole('Nurse').map((t) => t.route)).toEqual(['NurseCheckIn', 'NurseCounterBooking']);
+    expect(staffTilesForRole('Nurse').map((t) => t.route)).toEqual(['NurseCheckIn', 'NurseCounterBooking', 'NurseQueue', 'InpatientRooms', 'InpatientBeds']);
     expect(staffTilesForRole('Pharmacist').map((t) => t.route)).toEqual(['PharmacistPrescriptions', 'PharmacistMedicines']);
-    expect(staffTilesForRole('LaboratoryTechnician')).toEqual([]);
+    expect(staffTilesForRole('LaboratoryTechnician').map((t) => t.route)).toEqual(['LabQueue']);
     for (const role of Object.keys(staffRoleScreens)) {
       for (const tile of staffTilesForRole(role)) expect(canOpenStaffScreen(role, tile.route)).toBe(true);
     }

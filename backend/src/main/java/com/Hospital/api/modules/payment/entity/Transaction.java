@@ -26,7 +26,11 @@ import java.util.UUID;
 import static java.time.Instant.now;
 
 @Entity
-@Table(name = "transactions")
+@Table(name = "transactions", indexes = {
+        @Index(name = "idx_transactions_account_id", columnList = "account_user_id"),
+        @Index(name = "idx_transactions_hospital_admission_id", columnList = "hospital_admission_hospital_admission_id"),
+        @Index(name = "idx_transactions_status_expires_at", columnList = "status, expires_at")
+})
 @Getter
 @Setter
 @NoArgsConstructor

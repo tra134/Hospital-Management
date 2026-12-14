@@ -2,6 +2,7 @@ package com.Hospital.api.modules.booking.service.impl;
 
 import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.ConflictException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import com.Hospital.api.modules.account.entity.Account;
@@ -141,7 +142,7 @@ public class BookingServicesImpl implements IBookingServices {
             long pending = bookingRepository.countPendingReservations(
                     timeSlotId, TransactionStatus.PENDING, Instant.now());
             if (timeSlot.getCurrentSlot() + pending >= timeSlot.getMaxSlot()) {
-                throw new BadRequestException("Doctor schedule is full");
+                throw new ConflictException("Doctor schedule is full");
             }
             if (bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(
                     patientProfile, doctorSchedule).isPresent()) {
@@ -234,11 +235,11 @@ public class BookingServicesImpl implements IBookingServices {
         Account account = accountServices.findAccountByToken(token);
         Booking booking = bookingRepository.findById(bookingId)
                 .filter(b -> !b.isDeleted() && b.getQueueNumber() != -1)
-                .orElseThrow(() -> new BadRequestException("Booking not found"));
+                .orElseThrow(() -> new NotFoundException("Booking not found"));
 
         Account owner = booking.getPatientProfile().getAccount();
         if (owner == null || !owner.getUserId().equals(account.getUserId())) {
-            throw new BadRequestException("Booking not found");
+            throw new NotFoundException("Booking not found");
         }
         return MedicalRecordItemResponse.from(booking);
     }
@@ -307,7 +308,7 @@ public class BookingServicesImpl implements IBookingServices {
             }
         }
         if (selectedTimeSlot == null) {
-            throw new BadRequestException("Doctor schedule is full");
+            throw new ConflictException("Doctor schedule is full");
         }
 
         BigDecimal price = BigDecimal.valueOf(doctorSchedule.getMedicalService().getPrice());

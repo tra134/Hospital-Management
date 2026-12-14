@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -61,40 +62,37 @@ public class AuthController {
     public ResponseEntity<GeneralResponse> login(
             @RequestBody @Valid LoginRequest loginRequest
     ) {
-        boolean valid = accountServices.loginWithPassword(
+        Account account = accountServices.authenticateWithPassword(
                 loginRequest.emailOrPhoneNumber(),
                 loginRequest.passwordOrOTP()
         );
 
-        if (!valid) {
+        if (account == null) {
             return error(HttpStatus.UNAUTHORIZED, "Login failed", null);
         }
 
-        return authenticate(loginRequest);
+        return authenticate(account);
     }
 
     @PostMapping("/login-otp")
     public ResponseEntity<GeneralResponse> loginWithOtp(
             @RequestBody @Valid LoginRequest loginRequest
     ) {
-        boolean valid = accountServices.loginWithOtp(
+        Account account = accountServices.authenticateWithOtp(
                 loginRequest.emailOrPhoneNumber(),
                 loginRequest.passwordOrOTP()
         );
 
-        if (!valid) {
+        if (account == null) {
             return error(HttpStatus.UNAUTHORIZED, "Login failed", null);
         }
 
-        return authenticate(loginRequest);
+        return authenticate(account);
     }
 
-    private ResponseEntity<GeneralResponse> authenticate(LoginRequest loginRequest) {
+    private ResponseEntity<GeneralResponse> authenticate(Account account) {
 
-        CustomUserDetails userDetails =
-                (CustomUserDetails) userDetailsService.loadUserByUsername(
-                        loginRequest.emailOrPhoneNumber()
-                );
+        CustomUserDetails userDetails = userDetailsService.toUserDetails(account);
 
         UsernamePasswordAuthenticationToken authenticationToken =
                 new UsernamePasswordAuthenticationToken(
@@ -151,14 +149,7 @@ public class AuthController {
 
         Account account = accountServices.register(request);
 
-        // Record must be created with its values.
-        // No setter / no empty constructor.
-        LoginRequest loginRequest = new LoginRequest(
-                request.phoneNumber(),
-                request.password()
-        );
-
-        return authenticate(loginRequest);
+        return authenticate(account);
     }
 
     @PostMapping("/send-otp")
@@ -184,11 +175,11 @@ public class AuthController {
 
     @GetMapping("/check-token")
     public ResponseEntity<GeneralResponse> checkToken(
-            @RequestHeader(name = "Authorization") String token
+            @AuthenticationPrincipal CustomUserDetails principal
     ) {
 
         CheckTokenResponse response =
-                accountServices.checkToken(token);
+                accountServices.checkToken(principal == null ? null : principal.getAccount());
 
         HttpStatus status =
                 response.valid()
@@ -212,11 +203,11 @@ public class AuthController {
 
     @GetMapping("/check-info")
     public ResponseEntity<GeneralResponse> checkInfo(
-            @RequestHeader(name = "Authorization") String token
+            @AuthenticationPrincipal CustomUserDetails principal
     ) {
 
         Map<String, String> data =
-                accountServices.checkInfo(token);
+                accountServices.checkInfo(principal == null ? null : principal.getAccount());
 
         return success("Get info success", data);
     }

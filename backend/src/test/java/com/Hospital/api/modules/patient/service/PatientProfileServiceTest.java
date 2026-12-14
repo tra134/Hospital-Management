@@ -2,17 +2,20 @@ package com.Hospital.api.modules.patient.service;
 
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.modules.patient.dto.request.SendOTPPatientProfileRequest;
 import com.Hospital.api.common.exception.StatusCodeException;
 import com.Hospital.api.integration.firebase.IFirebaseServices;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.account.service.IOTPServices;
 import com.Hospital.api.modules.address.entity.Ward;
+import com.Hospital.api.modules.address.entity.Province;
 import com.Hospital.api.modules.address.repository.NationRepository;
 import com.Hospital.api.modules.address.repository.ProvinceRepository;
 import com.Hospital.api.modules.address.repository.WardRepository;
 import com.Hospital.api.modules.patient.dto.request.AddPatientProfileRequest;
 import com.Hospital.api.modules.patient.dto.request.CreatePatientProfileRequest;
+import com.Hospital.api.modules.patient.dto.request.FindPatientCodeRequest;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.patient.repository.PatientProfileRepository;
 import com.Hospital.api.modules.patient.service.impl.PatientProfileServicesImpl;
@@ -25,6 +28,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -196,5 +200,57 @@ class PatientProfileServiceTest {
         assertThat(newOwner.getNumberOfProfile()).isEqualTo(1);
         assertThat(account.getNumberOfProfile()).isZero();
         assertThat(profile.getAccount()).isSameAs(newOwner);
+    }
+
+    @Test
+    @DisplayName("Nurse search matches the name without accents and keeps the id filter raw")
+    void searchPatientProfiles_normalizesName() {
+        when(patientProfileRepository.findPatientProfiles("%nguyen an%", "0912")).thenReturn(List.of(profile));
+
+        var result = service.searchPatientProfiles(" Nguyễn An ", " 0912 ");
+
+        assertThat(result).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Find patient code matches the name without accents")
+    void findPatientCode_normalizesName() {
+        Province province = new Province();
+        province.setProvinceId(79);
+        when(provinceRepository.findById(79)).thenReturn(Optional.of(province));
+        when(patientProfileRepository.findPatientProfilesByInfo("%tran thi hoa%", 1990, 79, Gender.MALE))
+                .thenReturn(List.of(profile));
+
+        var result = service.findPatientCode(new FindPatientCodeRequest("Trần Thị Hòa", 1990, 79, Gender.MALE));
+
+        assertThat(result).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Send OTP gives the same answer for an unknown profile and a wrong phone number")
+    void sendOtp_uniformFailure() {
+        UUID unknownId = UUID.randomUUID();
+        when(patientProfileRepository.findById(unknownId)).thenReturn(java.util.Optional.empty());
+        when(patientProfileRepository.findById(profile.getPatientProfileId())).thenReturn(java.util.Optional.of(profile));
+
+        var unknown = org.assertj.core.api.Assertions.catchThrowableOfType(BadRequestException.class,
+                () -> service.sendOTP(new SendOTPPatientProfileRequest(unknownId, "0900000000")));
+        var wrongPhone = org.assertj.core.api.Assertions.catchThrowableOfType(BadRequestException.class,
+                () -> service.sendOTP(new SendOTPPatientProfileRequest(profile.getPatientProfileId(), "0900000000")));
+
+        assertThat(unknown).isNotNull();
+        assertThat(wrongPhone).isNotNull();
+        assertThat(unknown.getMessage()).isEqualTo(wrongPhone.getMessage());
+        assertThat(unknown.getStatusCode()).isEqualTo(wrongPhone.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(otpServices);
+    }
+
+    @Test
+    @DisplayName("Searching an unknown patient code returns an empty list, not a 404")
+    void searchByPatientCode_unknownCode() {
+        when(patientServices.findPatientByPatientCode("BN0"))
+                .thenThrow(new com.Hospital.api.common.exception.NotFoundException("Can't find Patient"));
+
+        assertThat(service.patientSearchByPatientCode("BN0")).isEmpty();
     }
 }

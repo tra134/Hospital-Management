@@ -20,7 +20,12 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
-@Table(name = "booking")
+@Table(name = "booking", indexes = {
+        @Index(name = "idx_booking_patient_profile_id", columnList = "patient_profile_patient_profile_id"),
+        @Index(name = "idx_booking_time_slot_id", columnList = "time_slot_time_slot_id"),
+        @Index(name = "idx_booking_transaction_id", columnList = "transaction_transaction_id"),
+        @Index(name = "idx_booking_booking_code", columnList = "booking_code")
+})
 @Getter
 @Setter
 @NoArgsConstructor

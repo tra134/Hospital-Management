@@ -2,6 +2,7 @@ package com.Hospital.api.modules.notification.service;
 
 import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.notification.constant.NotificationState;
@@ -113,7 +114,7 @@ class NotificationServiceTest {
 
         assertThatThrownBy(() -> notificationServices
                 .updateNotificationState(AUTH, notificationId, NotificationState.RECEIVED))
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(NotFoundException.class)
                 .hasMessage("Notification not found");
     }
 

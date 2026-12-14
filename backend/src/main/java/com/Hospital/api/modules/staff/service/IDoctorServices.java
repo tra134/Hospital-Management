@@ -47,7 +47,7 @@ public interface IDoctorServices {
                                                    LocalDate endDate,
                                                    UUID staffId);
 
-    RatingStatisticsResponse getReviews(UUID staffId);
+    RatingStatisticsResponse getReviews(UUID staffId, int page, int limit);
 
     List<Doctor> getDoctorsByDepartment(Department department);
 }

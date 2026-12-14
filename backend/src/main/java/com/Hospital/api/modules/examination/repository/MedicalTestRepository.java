@@ -8,8 +8,12 @@ import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.examination.constant.MedicalTestState;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import com.Hospital.api.modules.patient.entity.Patient;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -23,6 +27,24 @@ public interface MedicalTestRepository extends JpaRepository<MedicalTest, UUID> 
                                               MedicalTestState state);
 
     Optional<MedicalTest> findByMedicalTestCodeAndDeletedIsFalse(String medicalTestCode);
+
+    // Results of one patient in a date range; the response reads service, technician and doctor,
+    // so they are fetched in the same query. serviceId -1 means every service.
+    @EntityGraph(attributePaths = {
+            "medicalService", "laboratoryTechnician", "medicalExaminationRecord",
+            "medicalExaminationRecord.doctorSchedule", "medicalExaminationRecord.doctorSchedule.doctor"
+    })
+    @Query("SELECT t FROM MedicalTest t " +
+            "WHERE t.medicalExaminationRecord.patient = :patient AND t.deleted = false " +
+            "AND t.date BETWEEN :fromDate AND :toDate " +
+            "AND (:serviceId = -1 OR t.medicalService.serviceId = :serviceId)")
+    List<MedicalTest> findResultsByPatient(
+            @Param("patient") Patient patient,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
+            @Param("serviceId") int serviceId,
+            Sort sort
+    );
 
     @Query(value = "SELECT mt FROM MedicalTest mt " +
             "JOIN MedicalExaminationRecord mer ON mt.medicalExaminationRecord = mer " +

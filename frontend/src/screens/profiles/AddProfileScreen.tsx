@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { colors, spacing, typography } from '../../theme';
+import { colors, spacing, typography, borderRadius } from '../../theme';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
@@ -253,8 +253,8 @@ const styles = StyleSheet.create({
   error: { ...typography.bodySmall, color: colors.error, marginTop: spacing.sm },
   genders: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   chosen: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  list: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, maxHeight: 240, overflow: 'hidden' },
-  row: { padding: spacing.md - 4, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+  list: { backgroundColor: colors.surfaceAlt, borderRadius: borderRadius.lg, maxHeight: 240, overflow: 'hidden' },
+  row: { padding: spacing.md - 4 },
   action: { marginTop: spacing.md, alignSelf: 'flex-start' },
   result: { marginTop: spacing.md },
   gap: { height: spacing.md },

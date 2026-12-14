@@ -7,6 +7,7 @@ import com.Hospital.api.modules.organization.entity.Department;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -33,6 +34,8 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
 
     long countByDeletedFalseAndDepartment(Department department);
 
+    // account is the inverse side of a one-to-one and cannot be lazy; fetching it here replaces one query per doctor.
+    @EntityGraph(attributePaths = {"account"})
     @Query("SELECT d " +
             "FROM Doctor d " +
             "WHERE d.deleted = false " +

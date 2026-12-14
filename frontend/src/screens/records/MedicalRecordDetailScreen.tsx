@@ -110,6 +110,6 @@ const styles = StyleSheet.create({
   name: { ...typography.button, color: colors.text },
   text: { ...typography.body, color: colors.text },
   secondary: { ...typography.bodySmall, color: colors.textSecondary },
-  row: { paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  row: { paddingVertical: spacing.md },
   error: { ...typography.bodySmall, color: colors.error, marginBottom: spacing.sm },
 });

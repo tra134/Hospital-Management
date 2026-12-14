@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.patient.service.impl;
 
+import com.Hospital.api.common.util.SearchText;
 import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.patient.dto.response.FilteredPatientsResponse;
@@ -8,8 +9,10 @@ import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.patient.repository.PatientProfileRepository;
 import com.Hospital.api.modules.patient.repository.PatientRepository;
 import com.Hospital.api.modules.patient.service.IPatientServices;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -71,25 +74,20 @@ public class PatientServicesImpl implements IPatientServices {
     public FilteredPatientsResponse getPaginationFilteredPatients(String search,
                                                                   int page,
                                                                   int limit) {
-        List<Patient> patients = (search == null || search.isBlank())
-                ? patientRepository.findAll()
-                : patientRepository.searchByFullNameOrPhoneNumberOrIdentityNumber(
-                search, search, search);
-
         int safePage = Math.max(page, 0);
         int safeLimit = Math.max(limit, 1);
-        Pageable pageable = PageRequest.of(safePage, safeLimit);
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), patients.size());
-        List<Patient> pageContent = (start <= end && start < patients.size())
-                ? patients.subList(start, end)
-                : List.of();
+        Pageable pageable = PageRequest.of(safePage, safeLimit,
+                Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("patientId")));
 
-        List<PatientResponse> response = pageContent.stream()
+        Page<Patient> patients = (search == null || search.isBlank())
+                ? patientRepository.findAll(pageable)
+                : patientRepository.search(SearchText.likePattern(search), search.trim(), pageable);
+
+        List<PatientResponse> response = patients.getContent().stream()
                 .map(PatientResponse::from)
                 .toList();
 
-        return new FilteredPatientsResponse(response, patients.size(), safePage, safeLimit);
+        return new FilteredPatientsResponse(response, (int) patients.getTotalElements(), safePage, safeLimit);
     }
 
     @Override

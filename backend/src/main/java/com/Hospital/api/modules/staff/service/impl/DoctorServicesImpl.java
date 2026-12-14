@@ -29,6 +29,7 @@ import com.Hospital.api.modules.staff.service.IDoctorServices;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.format.DateTimeFormatter;
@@ -39,6 +40,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class DoctorServicesImpl implements IDoctorServices {
+    private static final int MAX_REVIEW_LIMIT = 100;
+
 
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
@@ -239,25 +242,26 @@ public class DoctorServicesImpl implements IDoctorServices {
     }
 
     @Override
-    public RatingStatisticsResponse getReviews(UUID staffId) {
+    public RatingStatisticsResponse getReviews(UUID staffId, int page, int limit) {
         Doctor doctor = getDoctorById(staffId);
-        List<Rating> ratings = ratingRepository
-                .findByDoctorAndDeletedIsFalseOrderByRatingPointDescCreatedAtDesc(doctor);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(limit, 1), MAX_REVIEW_LIMIT),
+                Sort.by(Sort.Order.desc("ratingPoint"), Sort.Order.desc("createdAt")));
+        Page<Rating> ratings = ratingRepository.findByDoctorAndDeletedIsFalse(doctor, pageable);
 
         Map<Integer, Long> ratingStatistics = new TreeMap<>(Comparator.reverseOrder());
         for (int i = 1; i <= 5; i++) {
             ratingStatistics.put(i, 0L);
         }
 
-        Map<Integer, Long> actualCounts = ratings.stream()
-                .collect(Collectors.groupingBy(Rating::getRatingPoint, Collectors.counting()));
-        actualCounts.forEach((ratingPoint, count) -> ratingStatistics.merge(ratingPoint, count, Long::sum));
+        ratingRepository.countByRatingPoint(doctor)
+                .forEach(row -> ratingStatistics.merge(row.getRatingPoint(), row.getTotal(), Long::sum));
 
         List<RatingItemResponse> ratingResponse = ratings.stream()
                 .map(RatingItemResponse::from)
                 .toList();
 
-        return new RatingStatisticsResponse(ratingResponse, ratings.size(), doctor.getRating(), ratingStatistics);
+        return new RatingStatisticsResponse(ratingResponse, ratings.getTotalElements(), doctor.getRating(),
+                ratingStatistics);
     }
 
     @Override

@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public interface IRatingServices {
 
-    RatingResponse addRating(AddRatingRequest request);
+    RatingResponse addRating(String authorization, AddRatingRequest request);
 
     RatingResponse getRatingByBookingId(UUID bookingId);
 }

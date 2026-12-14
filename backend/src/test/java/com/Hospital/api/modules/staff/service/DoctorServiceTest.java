@@ -31,6 +31,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -380,10 +385,12 @@ class DoctorServiceTest {
         rating2.setDoctor(doctor);
 
         when(doctorRepository.findById(staffId)).thenReturn(Optional.of(doctor));
-        when(ratingRepository.findByDoctorAndDeletedIsFalseOrderByRatingPointDescCreatedAtDesc(doctor))
-                .thenReturn(List.of(rating1, rating2));
+        when(ratingRepository.findByDoctorAndDeletedIsFalse(eq(doctor), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(rating1, rating2), PageRequest.of(0, 20), 2));
+        when(ratingRepository.countByRatingPoint(doctor))
+                .thenReturn(List.of(ratingPointCount(5, 1), ratingPointCount(3, 1)));
 
-        RatingStatisticsResponse result = doctorServices.getReviews(staffId);
+        RatingStatisticsResponse result = doctorServices.getReviews(staffId, 0, 20);
 
         assertThat(result).isNotNull();
         assertThat(result.totalRatings()).isEqualTo(2);
@@ -397,13 +404,50 @@ class DoctorServiceTest {
     }
 
     @Test
+    @DisplayName("Reviews are read one page at a time, best first, with statistics over all ratings")
+    void getReviews_pagesInTheDatabase() {
+        Rating rating = new Rating();
+        rating.setRatingPoint(4);
+        rating.setDoctor(doctor);
+        when(doctorRepository.findById(staffId)).thenReturn(Optional.of(doctor));
+        when(ratingRepository.findByDoctorAndDeletedIsFalse(eq(doctor), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(rating), PageRequest.of(2, 1), 41));
+        when(ratingRepository.countByRatingPoint(doctor))
+                .thenReturn(List.of(ratingPointCount(4, 30), ratingPointCount(5, 11)));
+
+        RatingStatisticsResponse result = doctorServices.getReviews(staffId, 2, 1000);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(ratingRepository).findByDoctorAndDeletedIsFalse(eq(doctor), captor.capture());
+        assertThat(captor.getValue().getPageNumber()).isEqualTo(2);
+        assertThat(captor.getValue().getPageSize()).isEqualTo(100);
+        assertThat(captor.getValue().getSort().getOrderFor("ratingPoint").isDescending()).isTrue();
+        assertThat(result.ratings()).hasSize(1);
+        assertThat(result.totalRatings()).isEqualTo(41);
+        assertThat(result.ratingStatistics()).containsEntry(4, 30L).containsEntry(5, 11L);
+    }
+
+    private static RatingRepository.RatingPointCount ratingPointCount(int point, long total) {
+        return new RatingRepository.RatingPointCount() {
+            public int getRatingPoint() {
+                return point;
+            }
+
+            public long getTotal() {
+                return total;
+            }
+        };
+    }
+
+    @Test
     @DisplayName("Get reviews with no ratings should return zeroed statistics")
     void getReviews_noRatings() {
         when(doctorRepository.findById(staffId)).thenReturn(Optional.of(doctor));
-        when(ratingRepository.findByDoctorAndDeletedIsFalseOrderByRatingPointDescCreatedAtDesc(doctor))
-                .thenReturn(List.of());
+        when(ratingRepository.findByDoctorAndDeletedIsFalse(eq(doctor), any(Pageable.class)))
+                .thenReturn(Page.empty());
+        when(ratingRepository.countByRatingPoint(doctor)).thenReturn(List.of());
 
-        RatingStatisticsResponse result = doctorServices.getReviews(staffId);
+        RatingStatisticsResponse result = doctorServices.getReviews(staffId, 0, 20);
 
         assertThat(result.totalRatings()).isZero();
         assertThat(result.ratings()).isEmpty();
@@ -420,7 +464,7 @@ class DoctorServiceTest {
         UUID unknownId = UUID.randomUUID();
         when(doctorRepository.findById(unknownId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> doctorServices.getReviews(unknownId))
+        assertThatThrownBy(() -> doctorServices.getReviews(unknownId, 0, 20))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Doctor not found");
     }

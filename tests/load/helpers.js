@@ -30,6 +30,7 @@ export const errorRate         = new Rate('error_rate');
 export const loginDuration     = new Trend('login_duration', true);
 export const logoutDuration    = new Trend('logout_duration', true);
 export const tokenCheckDuration = new Trend('token_check_duration', true);
+export const checkInfoDuration  = new Trend('check_info_duration', true);
 
 // ── Config ────────────────────────────────────────────────────────────
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080/api/auth';
@@ -39,20 +40,28 @@ export function getBaseUrl() {
 }
 
 // ── HTTP Helpers ──────────────────────────────────────────────────────
-export function postJson(path, body, headers = {}) {
+// `expected` lists the statuses that are the correct answer for this request (for example [401] for a
+// wrong password). k6 then does not count them in http_req_failed, so that metric only shows real failures.
+function expectedCallback(expected) {
+  return expected ? { responseCallback: http.expectedStatuses(...expected) } : {};
+}
+
+export function postJson(path, body, headers = {}, expected) {
   const url = `${BASE_URL}${path}`;
   const params = {
     headers: { 'Content-Type': 'application/json', ...headers },
     tags: { name: path },
+    ...expectedCallback(expected),
   };
   return http.post(url, JSON.stringify(body), params);
 }
 
-export function getJson(path, headers = {}) {
+export function getJson(path, headers = {}, expected) {
   const url = `${BASE_URL}${path}`;
   const params = {
     headers: { Authorization: `Bearer ${headers.token || ''}`, ...headers },
     tags: { name: path },
+    ...expectedCallback(expected),
   };
   return http.get(url, params);
 }
@@ -67,11 +76,11 @@ export function registerAccount(phone, fullName, password, otp) {
   });
 }
 
-export function loginWithPassword(phone, password) {
+export function loginWithPassword(phone, password, expected) {
   return postJson('/login-password', {
     emailOrPhoneNumber: phone,
     passwordOrOTP: password,
-  });
+  }, {}, expected);
 }
 
 export function checkAccountExist(phone) {

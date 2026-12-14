@@ -17,7 +17,12 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@Table(name = "medical_test")
+@Table(name = "medical_test", indexes = {
+        @Index(name = "idx_medical_test_record_id", columnList = "medical_examination_record_medical_examination_record_id"),
+        @Index(name = "idx_medical_test_admission_id", columnList = "hospital_admission_hospital_admission_id"),
+        @Index(name = "idx_medical_test_room_state_date", columnList = "room_room_id, state, date"),
+        @Index(name = "idx_medical_test_code", columnList = "medical_test_code")
+})
 @Getter
 @Setter
 @NoArgsConstructor

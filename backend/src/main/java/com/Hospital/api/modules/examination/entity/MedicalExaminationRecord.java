@@ -24,7 +24,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "medical_examination_record")
+@Table(name = "medical_examination_record", indexes = {
+        @Index(name = "idx_medical_examination_record_doctor_schedule_id", columnList = "doctor_schedule_doctor_schedule_id"),
+        @Index(name = "idx_medical_examination_record_patient_id", columnList = "patient_patient_id"),
+        @Index(name = "idx_medical_examination_record_patient_profile_id", columnList = "patient_profile_patient_profile_id"),
+        @Index(name = "idx_medical_examination_record_state", columnList = "state")
+})
 @Getter
 @Setter
 @NoArgsConstructor

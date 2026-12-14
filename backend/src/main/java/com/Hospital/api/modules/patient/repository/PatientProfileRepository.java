@@ -3,6 +3,7 @@ package com.Hospital.api.modules.patient.repository;
 import com.Hospital.api.common.constant.Gender;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,31 +15,34 @@ import java.util.UUID;
 @Repository
 public interface PatientProfileRepository extends JpaRepository<PatientProfile, UUID> {
 
+    // The item response reads patient, nation and the ward -> district -> province chain.
+    @EntityGraph(attributePaths = {"patient", "nation", "ward", "ward.district", "ward.district.province"})
     List<PatientProfile> findPatientProfilesByAccountAndDeletedIsFalse(Account account);
 
+    @EntityGraph(attributePaths = {"patient", "nation", "ward", "ward.district", "ward.district.province"})
     @Query("SELECT p " +
             "FROM PatientProfile p " +
-            "WHERE p.fullName LIKE %:patientName% " +
+            "WHERE p.fullNameSearch LIKE :namePattern " +
             "AND p.deleted = false " +
             "AND (p.identityNumber LIKE %:identityNumber% OR p.phoneNumber LIKE %:identityNumber%)")
 
     List<PatientProfile> findPatientProfiles(
-            @Param("patientName") String patientName,
+            @Param("namePattern") String namePattern,
             @Param("identityNumber") String identityNumber
 
     );
 
-    // TODO: plain case-insensitive match stands in for SQL Server FREETEXTTABLE ranking;
-    // proper Postgres full-text search is tracked in work_on_improvement.md.
+    // namePattern comes from SearchText.likePattern.
+    @EntityGraph(attributePaths = {"patient", "nation", "ward", "ward.district", "ward.district.province"})
     @Query("SELECT p FROM PatientProfile p " +
-            "WHERE LOWER(p.fullName) LIKE LOWER(CONCAT('%', :fullName, '%')) " +
+            "WHERE p.fullNameSearch LIKE :namePattern " +
             "AND FUNCTION('date_part', 'year', p.dateOfBirth) = :yearOfBirth " +
             "AND p.ward.district.province.provinceId = :provinceId " +
             "AND p.gender = :gender " +
             "AND p.deleted = false " +
-            "ORDER BY p.fullName")
+            "ORDER BY p.fullNameSearch")
     List<PatientProfile> findPatientProfilesByInfo(
-            @Param("fullName") String fullName,
+            @Param("namePattern") String namePattern,
             @Param("yearOfBirth") int yearOfBirth,
             @Param("provinceId") int provinceId,
             @Param("gender") Gender gender

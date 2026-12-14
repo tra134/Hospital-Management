@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.examination.service.impl;
 
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.examination.repository.Icd10CodeRepository;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,7 @@ public class DiagnosisEnricher {
         if (icd10Code != null && !icd10Code.isBlank()) {
             String code = icd10Code.trim().toUpperCase(Locale.ROOT);
             return icd10CodeRepository.findById(code)
-                    .orElseThrow(() -> new BadRequestException("ICD-10 code not found: " + code));
+                    .orElseThrow(() -> new NotFoundException("ICD-10 code not found: " + code));
         }
         if (diagnosis == null || diagnosis.isBlank()) {
             return null;

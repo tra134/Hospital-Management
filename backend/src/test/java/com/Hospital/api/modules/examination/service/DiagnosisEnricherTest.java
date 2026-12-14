@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.examination.service;
 
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.examination.repository.Icd10CodeRepository;
 import com.Hospital.api.modules.examination.service.impl.DiagnosisEnricher;
@@ -44,7 +45,7 @@ class DiagnosisEnricherTest {
         when(icd10CodeRepository.findById("X99.9")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> diagnosisEnricher.enrich("x99.9", null))
-                .isInstanceOf(BadRequestException.class);
+                .isInstanceOf(NotFoundException.class);
     }
 
     @Test

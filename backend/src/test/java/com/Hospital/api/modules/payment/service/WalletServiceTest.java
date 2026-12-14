@@ -20,6 +20,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.math.BigDecimal;
 
@@ -41,6 +44,8 @@ class WalletServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private TransactionRepository transactionRepository;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     @InjectMocks
     private WalletServicesImpl service;
@@ -218,5 +223,22 @@ class WalletServiceTest {
 
         assertThat(service.getWalletInfo("t").balance()).isEqualByComparingTo("0");
         assertThat(service.getWalletStatistic("t", 5, 2026).balance()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    @DisplayName("Checking the PIN by token runs in its own new transaction, so the attempt counter survives a rollback")
+    void checkWalletCodeByToken_opensNewTransaction() {
+        when(accountServices.findAccountByToken("Bearer t")).thenReturn(account);
+        when(passwordEncoder.matches("000000", "hash")).thenReturn(false);
+        when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+
+        assertThat(service.checkWalletCode("Bearer t", "000000")).isFalse();
+
+        ArgumentCaptor<TransactionDefinition> definition = ArgumentCaptor.forClass(TransactionDefinition.class);
+        verify(transactionManager).getTransaction(definition.capture());
+        assertThat(definition.getValue().getPropagationBehavior())
+                .isEqualTo(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        verify(transactionManager).commit(any());
+        assertThat(account.getWalletPinCount()).isEqualTo(1);
     }
 }
