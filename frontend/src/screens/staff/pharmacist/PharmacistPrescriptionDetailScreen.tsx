@@ -58,7 +58,7 @@ export const PharmacistPrescriptionDetailScreen: React.FC = () => {
           {p ? (
             <>
               <Card style={s.card}>
-                <Text style={s.title}>Đơn #{p.prescriptionCode}</Text>
+                <Text style={s.title}>Đơn #RX{p.prescriptionCode}</Text>
                 <Text style={s.text}>
                   Bệnh nhân: {p.patientName ?? '-'} · {formatDay(p.patientDateOfBirth)}
                 </Text>

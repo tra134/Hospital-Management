@@ -72,6 +72,7 @@ export function paymentCodeKind(code: string): string | null {
   if (prefix === 'MT') return 'Xét nghiệm';
   if (prefix === 'HA') return 'Tạm ứng nhập viện';
   if (prefix === 'DI') return 'Xuất viện';
+  if (prefix === 'RX') return 'Tiền thuốc';
   return null;
 }
 

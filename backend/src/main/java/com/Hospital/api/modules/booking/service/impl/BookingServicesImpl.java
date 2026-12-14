@@ -36,11 +36,15 @@ import com.Hospital.api.modules.schedule.service.IScheduleDoctorServices;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -64,6 +68,10 @@ public class BookingServicesImpl implements IBookingServices {
     private final IScheduleDoctorServices doctorScheduleServices;
     private final IPaymentServices paymentServices;
     private final IAccountServices accountServices;
+    private final TransactionTemplate transactionTemplate;
+    // How long a MoMo or VNPay payment can be completed after it is created
+    @Value("${app.payment.expire-minutes:15}")
+    private long expireMinutes;
 
     public BookingServicesImpl(
             BookingRepository bookingRepository,
@@ -74,8 +82,10 @@ public class BookingServicesImpl implements IBookingServices {
             IPatientServices patientServices,
             IScheduleDoctorServices doctorScheduleServices,
             IPaymentServices paymentServices,
-            IAccountServices accountServices
+            IAccountServices accountServices,
+            PlatformTransactionManager transactionManager
     ) {
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.bookingRepository = bookingRepository;
         this.timeSlotRepository = timeSlotRepository;
         this.transactionRepository = transactionRepository;
@@ -88,19 +98,32 @@ public class BookingServicesImpl implements IBookingServices {
     }
 
     @Override
-    @Transactional
     public PaymentResponse createBookingAndPayment(String token, BookingRequest request, String origin) {
         if (request.timeSlotIds().size() > MAX_SCHEDULES_PER_BOOKING) {
             throw new BadRequestException("Maximum 3 doctor schedules per booking");
         }
 
+        // A wallet payment is quick and must succeed or roll back together with the booking.
+        if (request.paymentMethod() == PaymentMethod.WALLET) {
+            return transactionTemplate.execute(status ->
+                    paymentServices.createBookingPaymentUrl(reserveSlots(token, request, origin), request));
+        }
+        // The slot locks are released when this transaction commits. The MoMo or VNPay link is created
+        // afterwards, because a network call must not run while slot rows are locked.
+        Transaction transaction = transactionTemplate.execute(status -> reserveSlots(token, request, origin));
+        return paymentServices.createBookingPaymentUrl(transaction, request);
+    }
+
+    // Locks the slots, checks capacity and creates the pending transaction with its bookings
+    private Transaction reserveSlots(String token, BookingRequest request, String origin) {
         PatientProfile patientProfile = patientProfileServices
                 .getPatientProfileById(token, request.patientProfileId());
 
         BigDecimal totalAmount = BigDecimal.ZERO;
         List<TimeSlot> timeSlots = new ArrayList<>();
         List<DoctorSchedule> pickedSchedules = new ArrayList<>();
-        for (String timeSlotId : request.timeSlotIds()) {
+        // Locked in ascending id order, so two bookings with several slots cannot wait on each other
+        for (String timeSlotId : request.timeSlotIds().stream().sorted().toList()) {
             // The lock makes concurrent bookings of this slot wait, so the capacity check below holds
             TimeSlot timeSlot = timeSlotRepository.findByIdForUpdate(timeSlotId)
                     .orElseThrow(() -> new NotFoundException("Time slot not found"));
@@ -145,6 +168,10 @@ public class BookingServicesImpl implements IBookingServices {
         transaction.setPaymentType(PaymentType.BOOKING);
         transaction.setAccount(patientProfile.getAccount());
         transaction.setPaymentMethod(paymentMethod.name());
+        if (paymentMethod == PaymentMethod.VNPAY || paymentMethod == PaymentMethod.MOMO) {
+            // The slots are held from now on, not only after the payment link exists
+            transaction.setExpiresAt(Instant.now().plus(expireMinutes, ChronoUnit.MINUTES));
+        }
         transactionRepository.save(transaction);
 
         // Bookings stay soft-deleted until the payment succeeds, which then activates them.
@@ -160,8 +187,7 @@ public class BookingServicesImpl implements IBookingServices {
             bookings.add(bookingRepository.save(booking));
         }
         transaction.setBookings(bookings);
-
-        return paymentServices.createBookingPaymentUrl(transaction, request);
+        return transaction;
     }
 
     @Override
@@ -266,13 +292,24 @@ public class BookingServicesImpl implements IBookingServices {
                 patientProfile, doctorSchedule).isPresent()) {
             throw new BadRequestException("Doctor schedule already booked");
         }
-        TimeSlot selectedTimeSlot = doctorSchedule.getTimeSlots().stream()
-                .sorted(Comparator.comparingInt(TimeSlot::getTimeId))
-                .filter(timeSlot -> timeSlot.getCurrentSlot() < timeSlot.getMaxSlot()
-                        || timeSlot.getTimeId() == OVERFLOW_MORNING_SLOT
-                        || timeSlot.getTimeId() == OVERFLOW_AFTERNOON_SLOT)
-                .findFirst()
-                .orElseThrow(() -> new ConflictException("Doctor schedule is full"));
+        // Same lock and the same count of held places as an online booking
+        TimeSlot selectedTimeSlot = null;
+        for (TimeSlot candidate : doctorSchedule.getTimeSlots().stream()
+                .sorted(Comparator.comparingInt(TimeSlot::getTimeId)).toList()) {
+            TimeSlot locked = timeSlotRepository.findByIdForUpdate(candidate.getTimeSlotId())
+                    .orElseThrow(() -> new NotFoundException("Time slot not found"));
+            long pending = bookingRepository.countPendingReservations(
+                    locked.getTimeSlotId(), TransactionStatus.PENDING, Instant.now());
+            if (locked.getCurrentSlot() + pending < locked.getMaxSlot()
+                    || locked.getTimeId() == OVERFLOW_MORNING_SLOT
+                    || locked.getTimeId() == OVERFLOW_AFTERNOON_SLOT) {
+                selectedTimeSlot = locked;
+                break;
+            }
+        }
+        if (selectedTimeSlot == null) {
+            throw new ConflictException("Doctor schedule is full");
+        }
 
         BigDecimal price = BigDecimal.valueOf(doctorSchedule.getMedicalService().getPrice());
 

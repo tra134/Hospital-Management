@@ -39,9 +39,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -53,6 +55,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,6 +81,8 @@ class BookingServiceTest {
     private IPaymentServices paymentServices;
     @Mock
     private IAccountServices accountServices;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     @InjectMocks
     private BookingServicesImpl bookingServices;
@@ -265,6 +270,8 @@ class BookingServiceTest {
                 .thenReturn(schedule);
         when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(nurseProfile, schedule))
                 .thenReturn(Optional.empty());
+        when(timeSlotRepository.findByIdForUpdate("1-x")).thenReturn(Optional.of(first));
+        when(timeSlotRepository.findByIdForUpdate("2-x")).thenReturn(Optional.of(second));
 
         Booking booking = bookingServices.counterNurseCreateBooking(
                 new NurseCreateBookingRequest(nurseProfile.getPatientProfileId(), schedule.getDoctorScheduleId()));
@@ -324,5 +331,89 @@ class BookingServiceTest {
         when(bookingRepository.findByBookingCodeAndDeletedIsFalse("X")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> bookingServices.bookingIsValid("X", 1)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Nurse booking locks the slot and counts places held by unpaid online bookings")
+    void nurseCreate_countsPendingReservations() {
+        PatientProfile nurseProfile = nurseProfile();
+        DoctorSchedule schedule = schedule(1, 100000);
+        TimeSlot first = slot("1-x", schedule, 3, 5);
+        first.setTimeId(1);
+        TimeSlot second = slot("2-x", schedule, 0, 5);
+        second.setTimeId(2);
+        schedule.setTimeSlots(new ArrayList<>(List.of(first, second)));
+        when(doctorScheduleServices.getDoctorScheduleByIdForBooking(schedule.getDoctorScheduleId()))
+                .thenReturn(schedule);
+        when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(nurseProfile, schedule))
+                .thenReturn(Optional.empty());
+        when(timeSlotRepository.findByIdForUpdate("1-x")).thenReturn(Optional.of(first));
+        when(timeSlotRepository.findByIdForUpdate("2-x")).thenReturn(Optional.of(second));
+        // 3 paid + 2 waiting for a payment fill the first slot
+        when(bookingRepository.countPendingReservations(eq("1-x"), eq(TransactionStatus.PENDING), any()))
+                .thenReturn(2L);
+        when(bookingRepository.countPendingReservations(eq("2-x"), eq(TransactionStatus.PENDING), any()))
+                .thenReturn(0L);
+
+        Booking booking = bookingServices.counterNurseCreateBooking(
+                new NurseCreateBookingRequest(nurseProfile.getPatientProfileId(), schedule.getDoctorScheduleId()));
+
+        assertThat(booking.getTimeSlot()).isSameAs(second);
+        assertThat(first.getCurrentSlot()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Several slots in one booking are locked in ascending id order")
+    void createBooking_locksSlotsInIdOrder() {
+        when(patientProfileServices.getPatientProfileById("t", profile.getPatientProfileId())).thenReturn(profile);
+        givenSlot(slot("a-1", schedule(1, 150000), 0, 5));
+        givenSlot(slot("b-1", schedule(2, 200000), 0, 5));
+        when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(any(), any()))
+                .thenReturn(Optional.empty());
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
+
+        bookingServices.createBookingAndPayment("t", request("b-1", "a-1"), null);
+
+        InOrder order = inOrder(timeSlotRepository);
+        order.verify(timeSlotRepository).findByIdForUpdate("a-1");
+        order.verify(timeSlotRepository).findByIdForUpdate("b-1");
+    }
+
+    @Test
+    @DisplayName("The VNPay or MoMo link is created after the slot locks are released by the commit")
+    void createBooking_linkCreatedAfterCommit() {
+        when(patientProfileServices.getPatientProfileById("t", profile.getPatientProfileId())).thenReturn(profile);
+        givenSlot(slot("a-1", schedule(1, 150000), 0, 5));
+        when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(any(), any()))
+                .thenReturn(Optional.empty());
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
+
+        bookingServices.createBookingAndPayment("t", request("a-1"), null);
+
+        InOrder order = inOrder(transactionManager, paymentServices);
+        order.verify(transactionManager).commit(any());
+        order.verify(paymentServices).createBookingPaymentUrl(any(Transaction.class), any(BookingRequest.class));
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionRepository).save(captor.capture());
+        // The place is held from the moment the slot is reserved, before the link exists
+        assertThat(captor.getValue().getExpiresAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A wallet booking is paid inside the same transaction as the reservation")
+    void createBooking_walletPaidBeforeCommit() {
+        when(patientProfileServices.getPatientProfileById("t", profile.getPatientProfileId())).thenReturn(profile);
+        givenSlot(slot("a-1", schedule(1, 150000), 0, 5));
+        when(bookingRepository.findByPatientProfileAndTimeSlot_DoctorScheduleAndDeletedIsFalse(any(), any()))
+                .thenReturn(Optional.empty());
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
+        BookingRequest wallet = new BookingRequest(
+                profile.getPatientProfileId(), List.of("a-1"), PaymentMethod.WALLET, false, "111111");
+
+        bookingServices.createBookingAndPayment("t", wallet, null);
+
+        InOrder order = inOrder(paymentServices, transactionManager);
+        order.verify(paymentServices).createBookingPaymentUrl(any(Transaction.class), any(BookingRequest.class));
+        order.verify(transactionManager).commit(any());
     }
 }

@@ -211,6 +211,21 @@ class WalletServiceTest {
     }
 
     @Test
+    @DisplayName("Wallet info shows a zero balance, not null, before the wallet is opened")
+    void walletInfo_zeroBalanceBeforeOpening() {
+        account.setBalance(null);
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(transactionRepository.findByCreatedAtBetweenAndAccountAndStatusOrderByCreatedAtDesc(
+                any(), any(), any(), any(), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+        when(transactionRepository.findByCreatedAtBetweenAndAccountAndStatusOrderByCreatedAtDesc(
+                any(), any(), any(), any())).thenReturn(java.util.List.of());
+
+        assertThat(service.getWalletInfo("t").balance()).isEqualByComparingTo("0");
+        assertThat(service.getWalletStatistic("t", 5, 2026).balance()).isEqualByComparingTo("0");
+    }
+
+    @Test
     @DisplayName("Checking the PIN by token runs in its own new transaction, so the attempt counter survives a rollback")
     void checkWalletCodeByToken_opensNewTransaction() {
         when(accountServices.findAccountByToken("Bearer t")).thenReturn(account);

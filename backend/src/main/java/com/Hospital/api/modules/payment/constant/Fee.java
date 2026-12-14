@@ -34,6 +34,9 @@ public final class Fee {
     public static final BigDecimal VNPAY_HOSPITAL_ADMISSION_FEE =
             BigDecimal.valueOf(1_500);
 
+    public static final BigDecimal VNPAY_PRESCRIPTION_FEE =
+            BigDecimal.valueOf(1_500);
+
     // MoMo Gateway Transaction Fees (VND)
     public static final BigDecimal MOMO_BOOKING_FEE =
             BigDecimal.valueOf(15_000);
@@ -46,5 +49,7 @@ public final class Fee {
 
     public static final BigDecimal MOMO_HOSPITAL_ADMISSION_FEE =
             BigDecimal.valueOf(1_500);
-}
 
+    public static final BigDecimal MOMO_PRESCRIPTION_FEE =
+            BigDecimal.valueOf(1_500);
+}

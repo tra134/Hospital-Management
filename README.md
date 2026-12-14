@@ -299,6 +299,51 @@ unpaid booking expires:
   transaction id, amount, result code, raw payload and the outcome) for reconciliation.
 - The wallet PIN is checked before the booking transaction starts, so a wallet booking never
   holds one database connection while waiting for another.
+- The slot locks are released (the reservation transaction commits) before the MoMo or VNPay link is
+  created, so a network call never runs while a slot row is locked. Several slots in one booking
+  are locked in ascending id order, so two bookings cannot deadlock. The nurse counter booking uses
+  the same lock and the same count of held places.
+- `transactions.amount` never includes the gateway fee. The fee is its own column (`fee`), the
+  gateway is asked for `amount + fee`, and the amount sent back is checked against that sum
+  (VNPay `vnp_Amount` is x100). Transaction responses show `fee`.
+- `FAILED` is final: a later notification cannot change it. `transactions.version` (`@Version`) and
+  the row lock stop two SUCCESS notifications from crediting a top-up twice.
+- Paying again does not delete the old pending transaction. It is marked `FAILED` with
+  `failure_reason = SUPERSEDED`, so a late notification for the old link still finds it and is
+  recorded as `LATE_PAYMENT_NEED_REFUND`.
+- `payment_events` also keeps the gateway message, the fee, the source (`IPN`, `RETURN_URL`,
+  `REFUND`, `SYSTEM`) and, for refunds, the event that was refunded.
+
+#### VNPay IPN
+
+VNPay confirms a payment by calling `GET /api/booking/callback/vnPay-ipn` from its servers, even if
+the user closes the browser. Declare `<SERVER_CALLBACK_URL>/api/booking/callback/vnPay-ipn` as the
+IPN URL in the VNPay merchant portal. The answer follows the VNPay spec: `RspCode` 00 (confirmed),
+01 (order not found), 02 (already confirmed), 04 (invalid amount), 97 (invalid signature), 99
+(unknown error, VNPay retries). The browser ReturnUrl (`/api/booking/callback/vnPay`) runs the same
+idempotent logic and then only redirects, so whichever arrives second changes nothing.
+
+#### MoMo refunds and mock mode
+
+- A late MoMo payment is refunded with `POST /v2/gateway/api/refund`. An admin triggers it with
+  `POST /api/admin/transactions/{transactionId}/refund`. With `MOMO_AUTO_REFUND=true` and
+  `app.scheduling.enabled=true`, a job does it every 5 minutes. The result is a `payment_events` row
+  (`REFUND_SUCCESS` or `REFUND_FAILED`); a refunded late payment becomes `LATE_PAYMENT_REFUNDED`.
+  The refund order id is derived from the event id, so MoMo refuses a second refund of it.
+  VNPay late payments are still refunded by hand.
+- `MOMO_MOCK=true` fakes the MoMo create and refund calls, so load tests do not use the sandbox.
+- A failed MoMo call returns HTTP 502 with MoMo's own message instead of a generic 500.
+
+#### Medicine fee and discharge bill
+
+- An outpatient prescription must be paid before the pharmacist dispenses it. The cashier enters
+  `RX` + the prescription code (shown on the pharmacist screens); a patient can pay online with
+  `POST /api/prescriptions/payment` (`referenceCode` is the prescription code). `dispense` rejects an
+  unpaid outpatient prescription with a cost.
+- The discharge invoice includes inpatient lab tests not paid on their own. If the advance payment
+  is larger than the bill, the difference becomes a `REFUND` transaction: credited to the wallet
+  when the patient has one, otherwise `MANUAL_REFUND_REQUIRED` for the cashier. The invoice shows
+  `refundAmount` and `refundStatus`.
 
 ```mermaid
 sequenceDiagram
@@ -327,8 +372,8 @@ sequenceDiagram
     end
 ```
 
-A payment the gateway reports as failed sets the transaction to `FAILED`. Refunds for late
-payments are recorded for staff to handle; the backend does not call the MoMo refund API yet.
+A payment the gateway reports as failed sets the transaction to `FAILED`. Late MoMo payments are
+refunded through the MoMo refund API (see below); late VNPay payments are recorded for staff.
 
 ### Visit on the day
 

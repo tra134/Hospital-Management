@@ -86,10 +86,11 @@ describe('staff helpers', () => {
     expect(validateAddMedicine({ ...form, note: 'x'.repeat(501) })).not.toBe('');
   });
 
-  it('paymentCodeKind reads the MT / HA / DI prefix', () => {
+  it('paymentCodeKind reads the MT / HA / DI / RX prefix', () => {
     expect(paymentCodeKind('MT123')).toBe('Xét nghiệm');
     expect(paymentCodeKind(' ha9 ')).toBe('Tạm ứng nhập viện');
     expect(paymentCodeKind('DI9')).toBe('Xuất viện');
+    expect(paymentCodeKind('rxABC')).toBe('Tiền thuốc');
     expect(paymentCodeKind('BK1')).toBeNull();
   });
 

@@ -66,6 +66,20 @@ public class BookingController {
         response.sendRedirect(url);
     }
 
+    /**
+     * VNPay calls this server-to-server (IPN) even when the user closes the browser. Declare its URL
+     * in the VNPay merchant portal. The body follows the VNPay spec: RspCode and Message.
+     */
+    @GetMapping("/callback/vnPay-ipn")
+    public Map<String, String> callBackVNPayIpn(@RequestParam(required = false) Map<String, String> params) {
+        try {
+            return paymentServices.handleVNPayIpn(params);
+        } catch (RuntimeException e) {
+            // Unknown error: VNPay retries the notification
+            return Map.of("RspCode", "99", "Message", "Unknown error");
+        }
+    }
+
     /** MoMo notifies the server here after paying; this is a public endpoint. */
     @PostMapping("/callback/momo")
     public ResponseEntity<?> callBackMomo(@RequestBody Map<String, String> params) throws IOException {
