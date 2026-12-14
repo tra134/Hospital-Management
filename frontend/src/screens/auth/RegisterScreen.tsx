@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography } from '../../theme';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
+import { DemoLoginPanel } from '../../components/auth/DemoLoginPanel';
 import { authApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -210,6 +211,7 @@ export const RegisterScreen: React.FC = () => {
               Đã có tài khoản? <Text style={styles.link}>Đăng nhập</Text>
             </Text>
           </TouchableOpacity>
+          <DemoLoginPanel />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
