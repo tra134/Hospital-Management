@@ -204,4 +204,19 @@ class WalletServiceTest {
         assertThatThrownBy(() -> service.getWalletStatistic("t", 5, 10000)).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> service.getWalletStatistic("t", 5, 1969)).isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    @DisplayName("Wallet info shows a zero balance, not null, before the wallet is opened")
+    void walletInfo_zeroBalanceBeforeOpening() {
+        account.setBalance(null);
+        when(accountServices.findAccountByToken("t")).thenReturn(account);
+        when(transactionRepository.findByCreatedAtBetweenAndAccountAndStatusOrderByCreatedAtDesc(
+                any(), any(), any(), any(), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+        when(transactionRepository.findByCreatedAtBetweenAndAccountAndStatusOrderByCreatedAtDesc(
+                any(), any(), any(), any())).thenReturn(java.util.List.of());
+
+        assertThat(service.getWalletInfo("t").balance()).isEqualByComparingTo("0");
+        assertThat(service.getWalletStatistic("t", 5, 2026).balance()).isEqualByComparingTo("0");
+    }
 }

@@ -6,5 +6,7 @@ public enum PaymentType {
     TOP_UP,
     REFUND,
     ADVANCE_FEE,
-    DISCHARGE
+    DISCHARGE,
+    // Appended last: the column stores the ordinal
+    PRESCRIPTION
 }

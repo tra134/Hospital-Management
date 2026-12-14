@@ -19,6 +19,7 @@ import java.util.UUID;
 public record TransactionResponse(
         UUID transactionId,
         BigDecimal amount,
+        BigDecimal fee,
         String userName,
         String accountUserName,
         String patientName,
@@ -50,6 +51,7 @@ public record TransactionResponse(
         return new TransactionResponse(
                 transaction.getTransactionId(),
                 transaction.getAmount(),
+                transaction.getFee() == null ? BigDecimal.ZERO : transaction.getFee(),
                 userName,
                 accountUserName,
                 admission == null ? null : admission.getPatientProfile().getFullName(),

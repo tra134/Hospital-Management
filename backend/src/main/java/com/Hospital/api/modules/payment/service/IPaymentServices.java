@@ -10,14 +10,13 @@ import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.payment.entity.Transaction;
 
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
 
 public interface IPaymentServices {
     PaymentResponse vnPayCreatePaymentUrl(BigDecimal amount,
-                                          UUID transactionId) throws UnsupportedEncodingException;
+                                          UUID transactionId);
 
     PaymentResponse createBookingPaymentUrl(Transaction transaction,
                                             BookingRequest request);
@@ -34,7 +33,11 @@ public interface IPaymentServices {
     PaymentResponse createTopUpWalletPaymentUrl(Transaction transaction,
                                                 PaymentMethod paymentMethod);
 
+    /** Browser return from VNPay: applies the payment (idempotent) and returns the URL to redirect to. */
     String checkVNPayBookingCallback(Map<String, String> params);
+
+    /** VNPay IPN: applies the payment (idempotent) and returns the {@code RspCode} / {@code Message} body. */
+    Map<String, String> handleVNPayIpn(Map<String, String> params);
 
     boolean checkMomoBookingCallback(Map<String, String> params) throws IOException;
 
@@ -50,6 +53,16 @@ public interface IPaymentServices {
     Transaction createHospitalAdmissionTransaction(PayMedicalTestRequest request,
                                                    String origin,
                                                    Cashier cashier);
+
+    Transaction createPrescriptionTransaction(PayMedicalTestRequest request,
+                                              String origin,
+                                              Cashier cashier);
+
+    /** A patient pays the medicine fee of their own outpatient prescription online. */
+    PaymentResponse patientPayPrescription(String authorization, PayMedicalTestRequest request, String origin);
+
+    PaymentResponse createPrescriptionPaymentUrl(Transaction transaction,
+                                                 PayMedicalTestRequest request);
 
     Transaction createDischargeTransaction(PayMedicalTestRequest request,
                                            String origin,

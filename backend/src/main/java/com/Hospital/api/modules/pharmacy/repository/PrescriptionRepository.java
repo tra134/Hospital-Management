@@ -18,6 +18,8 @@ import java.util.UUID;
 @Repository
 public interface PrescriptionRepository extends JpaRepository<Prescription, UUID> {
 
+    Optional<Prescription> findByPrescriptionCodeAndDeletedIsFalse(String prescriptionCode);
+
     @Query("SELECT p FROM Prescription p " +
             "WHERE p.medicalExaminationRecord.patientProfile = :patientProfile " +
             "AND p.prescriptionId = :prescriptionId " +

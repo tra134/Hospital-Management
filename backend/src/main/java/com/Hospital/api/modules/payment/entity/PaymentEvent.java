@@ -31,7 +31,17 @@ public class PaymentEvent {
     private String providerTransId;
     private String amount;
     private String resultCode;
-    // SUCCESS, DUPLICATE, LATE_PAYMENT_NEED_REFUND, REJECTED or FAILED
+    // Gateway message, e.g. MoMo "message"
+    @Column(length = 1000)
+    private String message;
+    // Fee part of the amount the gateway charged, so the amount can be reconciled with the transaction
+    private String fee;
+    // IPN, RETURN_URL, REFUND or SYSTEM
+    private String source;
+    // Set on a refund event: the late payment event that was refunded
+    private UUID refundOfEventId;
+    // SUCCESS, DUPLICATE, LATE_PAYMENT_NEED_REFUND, LATE_PAYMENT_REFUNDED, REJECTED, FAILED,
+    // REFUND_SUCCESS, REFUND_FAILED, REFUND_TO_WALLET or MANUAL_REFUND_REQUIRED
     private String outcome;
 
     @Column(columnDefinition = "text")

@@ -153,7 +153,7 @@ public class WalletServicesImpl implements IWalletServices {
                 account.getPhoneNumber(),
                 account.getFullName(),
                 account.getWalletCreatedAt(),
-                account.getBalance(),
+                account.getBalance() == null ? BigDecimal.ZERO : account.getBalance(),
                 totalThisMonth == null ? BigDecimal.ZERO : totalThisMonth,
                 last5Transactions
         );
@@ -184,7 +184,7 @@ public class WalletServicesImpl implements IWalletServices {
         }
 
         return new WalletStatisticResponse(
-                account.getBalance(),
+                account.getBalance() == null ? BigDecimal.ZERO : account.getBalance(),
                 month,
                 year,
                 paymentTypeCount.entrySet().stream()

@@ -57,6 +57,8 @@ public interface MedicalTestRepository extends JpaRepository<MedicalTest, UUID> 
             Pageable pageable
     );
 
+    List<MedicalTest> findByHospitalAdmissionAndDeletedIsFalse(HospitalAdmission hospitalAdmission);
+
     List<MedicalTest> findByMedicalExaminationRecordAndDeletedIsFalse(MedicalExaminationRecord medicalExaminationRecord);
 
     Page<MedicalTest> findByHospitalAdmissionAndDeletedIsFalseOrderByDateDesc(

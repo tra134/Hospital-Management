@@ -145,7 +145,7 @@ export interface BillDetails {
   phoneNumber: string | null;
   issuedDate: string | null;
   amount: number;
-  paymentType: 'MEDICAL_TEST' | 'ADVANCE_FEE' | 'DISCHARGE' | string;
+  paymentType: 'MEDICAL_TEST' | 'ADVANCE_FEE' | 'DISCHARGE' | 'PRESCRIPTION' | string;
   note: string | null;
 }
 

@@ -76,6 +76,9 @@ payment:
     partner-code: ${MOMO_PARTNER_CODE}
     access-key: ${MOMO_ACCESS_KEY}
     secret-key: ${MOMO_SECRET_KEY}
+    endpoint: ${MOMO_ENDPOINT:https://test-payment.momo.vn}
+    mock: ${MOMO_MOCK:false}
+    auto-refund: ${MOMO_AUTO_REFUND:false}
 
 assistant:
   llm:

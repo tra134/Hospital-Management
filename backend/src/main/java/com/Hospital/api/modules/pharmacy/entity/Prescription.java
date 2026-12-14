@@ -57,6 +57,12 @@ public class Prescription {
     @JsonBackReference
     private Pharmacist pharmacist;
 
+    // Latest payment of the medicine fee; the pharmacist dispenses only after it succeeds
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "transactionId", referencedColumnName = "transactionId")
+    @JsonBackReference
+    private com.Hospital.api.modules.payment.entity.Transaction transaction;
+
     @OneToMany(mappedBy = "prescription", fetch = FetchType.LAZY)
     @JsonBackReference
     private List<PrescriptionItem> prescriptionItems = new ArrayList<>();

@@ -11,7 +11,11 @@ public record HospitalAdmissionInvoiceRequest(
         BigDecimal provisionalFee,
         BigDecimal advanceFee,
         BigDecimal totalFee,
-        String paymentCode
+        String paymentCode,
+        // When the advance payment is larger than the bill: the amount to give back
+        BigDecimal refundAmount,
+        // NONE, WILL_REFUND_TO_WALLET, WILL_NEED_MANUAL_REFUND, REFUNDED_TO_WALLET or MANUAL_REFUND_REQUIRED
+        String refundStatus
 ) {
     /**
      * Builds the invoice and derives the fees from the line items, so they can't be inconsistent.
@@ -31,7 +35,13 @@ public record HospitalAdmissionInvoiceRequest(
         BigDecimal total = provisional.subtract(safeAdvance);
 
         return new HospitalAdmissionInvoiceRequest(
-                generalInfo, safeDetails, provisional, safeAdvance, total, paymentCode
+                generalInfo, safeDetails, provisional, safeAdvance, total, paymentCode,
+                total.signum() < 0 ? total.negate() : BigDecimal.ZERO, "NONE"
         );
+    }
+
+    public HospitalAdmissionInvoiceRequest withRefundStatus(String status) {
+        return new HospitalAdmissionInvoiceRequest(
+                generalInfo, details, provisionalFee, advanceFee, totalFee, paymentCode, refundAmount, status);
     }
 }

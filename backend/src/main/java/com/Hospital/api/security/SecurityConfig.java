@@ -36,6 +36,7 @@ public class SecurityConfig {
             // Only has a handler when app.demo.enabled=true; otherwise it returns 404.
             "/api/auth/demo-login",
             "/api/booking/callback/vnPay",
+            "/api/booking/callback/vnPay-ipn",
             "/api/booking/callback/momo"
     };
     @Autowired
