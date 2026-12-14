@@ -18,7 +18,6 @@ import { ApiError, assistantApi, splitDataUrl } from '../../services/api';
 import type { AssistantMessage } from '../../types';
 
 interface ChatItem extends AssistantMessage {
-  sources?: string[];
   /** Data URL, display only; never sent back in history. */
   imageUri?: string;
 }
@@ -113,8 +112,7 @@ export const AssistantChatBox: React.FC<AssistantChatBoxProps> = ({ medicalExami
         ? await assistantApi.ask(question, history, medicalExaminationId, attached)
         : await assistantApi.ask(question, history, medicalExaminationId);
       if (response.success && response.data) {
-        const { answer, sources } = response.data;
-        setMessages((prev) => [...prev, { role: 'assistant', content: answer, sources }]);
+        setMessages((prev) => [...prev, { role: 'assistant', content: response.data.answer }]);
       } else {
         setError((response.message || GENERIC_ERROR) + RETRY_HINT);
       }
@@ -150,9 +148,6 @@ export const AssistantChatBox: React.FC<AssistantChatBoxProps> = ({ medicalExami
                 {isUser ? null : <Ionicons name="sparkles-outline" size={14} color={colors.primary} style={styles.sparkle} />}
                 {m.imageUri ? <Image source={{ uri: m.imageUri }} style={styles.messageImage} /> : null}
                 <Text style={styles.text}>{m.content}</Text>
-                {m.sources && m.sources.length > 0 ? (
-                  <Text style={styles.sources}>Nguồn: {m.sources.join(', ')}</Text>
-                ) : null}
               </View>
             </View>
           );
@@ -243,7 +238,6 @@ const styles = StyleSheet.create({
   previewImage: { width: 64, height: 64, borderRadius: borderRadius.sm },
   previewRemove: { position: 'absolute', top: -10, right: -10 },
   iconButton: { padding: spacing.xs, paddingBottom: spacing.sm },
-  sources: { ...typography.caption, color: colors.textLight, marginTop: spacing.xs },
   status: { ...typography.bodySmall, color: colors.textSecondary },
   error: { ...typography.bodySmall, color: colors.error },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingTop: spacing.sm },
