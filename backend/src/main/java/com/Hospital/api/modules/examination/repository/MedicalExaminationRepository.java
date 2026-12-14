@@ -26,7 +26,7 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
 
     Optional<MedicalExaminationRecord> findByBooking_BookingCodeAndDeletedIsFalse(String bookingCode);
 
-    @Query("SELECT m FROM MedicalExaminationRecord m " +
+    @Query("SELECT m FROM MedicalExaminationRecord m LEFT JOIN m.booking b " +
             "WHERE m.deleted = false " +
             "AND m.patientProfile.fullName LIKE CONCAT('%', :patientName, '%') " +
             "AND (" +
@@ -37,7 +37,8 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
             "AND m.doctorSchedule.medicalService = :medicalService " +
             "AND m.doctorSchedule.date BETWEEN :startDate AND :endDate" +
             ")" +
-            ")"
+            ") " +
+            "ORDER BY m.doctorSchedule.date, b.queueNumber"
     )
     Page<MedicalExaminationRecord> findWaitingAndAnotherScheduleExamRecord(
             @Param("doctorSchedule") DoctorSchedule doctorSchedule,
@@ -50,11 +51,12 @@ public interface MedicalExaminationRepository extends JpaRepository<MedicalExami
             Pageable pageable
     );
 
-    @Query("SELECT m FROM MedicalExaminationRecord m " +
+    @Query("SELECT m FROM MedicalExaminationRecord m LEFT JOIN m.booking b " +
             "WHERE m.deleted = false " +
             "AND m.patientProfile.fullName LIKE CONCAT('%', :patientName, '%') " +
             "AND m.doctorSchedule = :doctorSchedule " +
-            "AND m.state = :processingState"
+            "AND m.state = :processingState " +
+            "ORDER BY b.queueNumber"
     )
     Page<MedicalExaminationRecord> findProcessingExamRecord(
             @Param("doctorSchedule") DoctorSchedule doctorSchedule,
