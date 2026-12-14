@@ -27,6 +27,7 @@ import com.Hospital.api.modules.patient.service.IPatientProfileServices;
 import com.Hospital.api.modules.patient.service.IPatientServices;
 import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import com.Hospital.api.modules.pharmacy.service.IPrescriptionItemServices;
 import com.Hospital.api.modules.pharmacy.service.IPrescriptionServices;
 import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
@@ -43,6 +44,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,6 +55,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -201,8 +204,9 @@ class MedicalExamServiceTest {
     }
 
     @Test
-    @DisplayName("Completing an examination sets its state to DONE")
+    @DisplayName("Completing an examination in progress sets its state to DONE")
     void complete() {
+        record.setState(MedicalExamState.PROCESSING);
         when(doctorServices.getDoctorByToken("t")).thenReturn(me);
         when(medicalExaminationRepository.save(record)).thenReturn(record);
 
@@ -212,13 +216,60 @@ class MedicalExamServiceTest {
     }
 
     @Test
+    @DisplayName("A waiting or done examination cannot be completed")
+    void complete_notProcessing() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        for (MedicalExamState state : List.of(MedicalExamState.WAITING, MedicalExamState.DONE)) {
+            record.setState(state);
+
+            assertThatThrownBy(() -> service.completeMedicalExamination("t", record.getMedicalExaminationRecordId()))
+                    .isInstanceOf(BadRequestException.class);
+            assertThat(record.getState()).isEqualTo(state);
+        }
+        verify(medicalExaminationRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A done examination cannot be accepted again")
+    void accept_done() {
+        record.setState(MedicalExamState.DONE);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(colleague);
+
+        assertThatThrownBy(() -> service.acceptMedicalExamination(
+                "t", record.getMedicalExaminationRecordId(), UUID.randomUUID()))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(record.getState()).isEqualTo(MedicalExamState.DONE);
+        verify(medicalExaminationRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Tests and medicines cannot be added or removed once the examination is done")
+    void done_blocksTestsAndMedicines() {
+        record.setState(MedicalExamState.DONE);
+        record.setPrescription(new Prescription());
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        UUID id = record.getMedicalExaminationRecordId();
+
+        assertThatThrownBy(() -> service.doctorCreateMedicalTest("t", id, null))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.doctorDeleteMedicalTest("t", id, UUID.randomUUID()))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.doctorAddMedicine("t", id, null))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.doctorDeleteMedicine("t", id, UUID.randomUUID()))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(medicalTestServices, prescriptionServices, prescriptionItemServices);
+        verify(medicalTestRepository, never()).findById(any());
+    }
+
+    @Test
     @DisplayName("A colleague in the same department may take over a record from the last two days")
     void accept_sameDepartment() {
         when(doctorServices.getDoctorByToken("t")).thenReturn(colleague);
         DoctorSchedule target = new DoctorSchedule();
         target.setDoctorScheduleId(UUID.randomUUID());
         target.setDoctor(colleague);
-        when(scheduleDoctorServices.getDoctorScheduleByIdForAccept(target.getDoctorScheduleId())).thenReturn(target);
+        when(scheduleDoctorServices.doctorGetScheduleById("t", target.getDoctorScheduleId())).thenReturn(target);
         when(medicalExaminationRepository.save(record)).thenReturn(record);
 
         service.acceptMedicalExamination("t", record.getMedicalExaminationRecordId(), target.getDoctorScheduleId());

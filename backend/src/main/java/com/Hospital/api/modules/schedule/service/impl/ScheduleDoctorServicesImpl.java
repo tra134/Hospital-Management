@@ -404,17 +404,6 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
         return doctorSchedule;
     }
 
-    @Override
-    public DoctorSchedule getDoctorScheduleByIdForAccept(UUID doctorScheduleId) {
-        DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
-                .orElseThrow(() -> new BadRequestException("Doctor schedule not found"));
-
-        if (doctorSchedule.isDeleted()) {
-            throw new BadRequestException("Doctor schedule not found");
-        }
-        return doctorSchedule;
-    }
-
     private QueueBookingResponse getQueueBookingResponse(DoctorSchedule doctorSchedule) {
         int limit = doctorSchedule.getQueueNumber() % 5 != 0 ? doctorSchedule.getQueueNumber() % 5 : 5;
 
@@ -680,8 +669,9 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
                 .collect(Collectors.toList());
     }
 
-    private DoctorSchedule doctorGetScheduleById(String authorization,
-                                                 UUID doctorScheduleId) {
+    @Override
+    public DoctorSchedule doctorGetScheduleById(String authorization,
+                                                UUID doctorScheduleId) {
         Doctor doctor = doctorServices.getDoctorByToken(authorization);
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
                 .orElseThrow(() -> new BadRequestException("Doctor schedule not found"));

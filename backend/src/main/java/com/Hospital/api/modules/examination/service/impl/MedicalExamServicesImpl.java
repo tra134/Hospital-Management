@@ -176,7 +176,8 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             UUID doctorScheduleId
     ) {
         MedicalExaminationRecord record = doctorGetAnotherMedicalExamRecord(authorization, medicalExaminationId);
-        DoctorSchedule doctorSchedule = scheduleDoctorServices.getDoctorScheduleByIdForAccept(doctorScheduleId);
+        requireNotDone(record);
+        DoctorSchedule doctorSchedule = scheduleDoctorServices.doctorGetScheduleById(authorization, doctorScheduleId);
 
         if (!record.getDoctorSchedule().equals(doctorSchedule)) {
             record.setPreviousDoctorScheduleId(record.getDoctorSchedule().getDoctorScheduleId());
@@ -199,6 +200,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             CreateMedicalTestRequest request
     ) {
         MedicalExaminationRecord record = doctorGetMedicalExamRecord(authorization, medicalExaminationId);
+        requireNotDone(record);
         medicalTestServices.createMedicalTest(request, record, null);
 
         return medicalTestRepository.findByMedicalExaminationRecordAndDeletedIsFalse(record).stream()
@@ -222,6 +224,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             UUID medicalTestId
     ) {
         MedicalExaminationRecord record = doctorGetMedicalExamRecord(authorization, medicalExaminationId);
+        requireNotDone(record);
 
         MedicalTest medicalTest = medicalTestRepository.findById(medicalTestId)
                 .orElseThrow(() -> new NotFoundException("Medical Test not found"));
@@ -276,6 +279,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             AddMedicineRequest request
     ) {
         MedicalExaminationRecord record = doctorGetMedicalExamRecord(authorization, medicalExaminationId);
+        requireNotDone(record);
         Prescription prescription = prescriptionServices.getPrescription(record);
         return prescriptionItemServices.addMedicineToPrescription(prescription, request);
     }
@@ -298,6 +302,7 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             UUID prescriptionItemId
     ) {
         MedicalExaminationRecord record = doctorGetMedicalExamRecord(authorization, medicalExaminationId);
+        requireNotDone(record);
         Prescription prescription = record.getPrescription();
         if (prescription == null) {
             return new ArrayList<>();
@@ -328,6 +333,9 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
             UUID medicalExaminationId
     ) {
         MedicalExaminationRecord record = doctorGetMedicalExamRecord(authorization, medicalExaminationId);
+        if (record.getState() != MedicalExamState.PROCESSING) {
+            throw new BadRequestException("Only a medical examination in progress can be completed");
+        }
         return MedicalExaminationRecordItemResponse.from(updateState(record, MedicalExamState.DONE));
     }
 
@@ -441,6 +449,12 @@ public class MedicalExamServicesImpl implements IMedicalExamServices {
         return medicalExaminationRepository
                 .findByPatientAndDoctorSchedule_MedicalService_DepartmentAndDeletedIsFalseAndDoctorSchedule_DateBefore(
                         record.getPatient(), department, record.getDoctorSchedule().getDate());
+    }
+
+    private static void requireNotDone(MedicalExaminationRecord record) {
+        if (record.getState() == MedicalExamState.DONE) {
+            throw new BadRequestException("Medical Examination Record is done");
+        }
     }
 
     private MedicalExaminationRecord updateState(MedicalExaminationRecord record, MedicalExamState state) {
