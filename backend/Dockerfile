@@ -17,7 +17,8 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 COPY --from=build --chown=app:app /workspace/app.jar app.jar
 USER app
 # Pick the profile at run time, e.g. -e SPRING_PROFILES_ACTIVE=dev. Secrets come from the environment.
+# JAVA_OPTS is sized for a 1 GB VM (Fly.io): heap = 75% of the container memory.
 ENV SPRING_PROFILES_ACTIVE=prod \
-    JAVA_OPTS=""
+    JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

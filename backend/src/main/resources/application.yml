@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # Fly.io and most hosts set PORT; locally it stays 8080.
+  port: ${PORT:8080}
   callback:
     url: ${SERVER_CALLBACK_URL:http://localhost:8080}
 

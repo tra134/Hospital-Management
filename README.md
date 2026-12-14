@@ -38,6 +38,8 @@ Blue steps are done by the patient. Purple steps are done by hospital staff.
 
 ## Contents
 
+Public deploy (Fly.io and Vercel): see [docs/deploy.md](docs/deploy.md).
+
 1. [Status](#status)
 2. [Screens](#screens)
 3. [How the system fits together](#how-the-system-fits-together)
