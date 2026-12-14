@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   price: { ...typography.button, color: colors.primary },
   section: { ...typography.h3, color: colors.text, marginTop: spacing.lg, marginBottom: spacing.md },
   card: { marginBottom: spacing.md },
-  cardSelected: { backgroundColor: colors.lavender[200] },
+  cardSelected: { backgroundColor: colors.tint[200] },
   doctorRow: { flexDirection: 'row', alignItems: 'center' },
   doctorInfo: { flex: 1, marginLeft: spacing.md, gap: spacing.xs },
   title: { ...typography.h3, color: colors.text, marginBottom: spacing.sm },

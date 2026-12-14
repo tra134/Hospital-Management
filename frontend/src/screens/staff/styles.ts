@@ -28,4 +28,6 @@ export const staffStyles = StyleSheet.create({
   chipText: { ...typography.bodySmall, color: colors.text },
   chipTextActive: { color: colors.white },
   gap: { height: spacing.md },
+  mt: { marginTop: spacing.md },
+  mb: { marginBottom: spacing.sm },
 });

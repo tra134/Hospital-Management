@@ -4,7 +4,7 @@ describe('Theme', () => {
   describe('colors', () => {
     it('should have primary color defined', () => {
       expect(colors.primary).toBeDefined();
-      expect(colors.primary).toBe('#6B58B5');
+      expect(colors.primary).toBe('#2F6FAE');
     });
 
     it('should have all required color categories', () => {
@@ -94,9 +94,9 @@ describe('Theme', () => {
   });
 
   describe('soft UI', () => {
-    it('has a lavender scale from 50 to 900', () => {
-      expect(Object.keys(colors.lavender)).toHaveLength(10);
-      expect(colors.lavender[600]).toBe(colors.primary);
+    it('has a tint scale from 50 to 900', () => {
+      expect(Object.keys(colors.tint)).toHaveLength(10);
+      expect(colors.tint[600]).toBe(colors.primary);
     });
 
     it('uses pill radius for full', () => {

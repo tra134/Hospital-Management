@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceAlt,
     borderRadius: borderRadius.lg,
   },
-  optionSelected: { backgroundColor: colors.lavender[200] },
+  optionSelected: { backgroundColor: colors.tint[200] },
   optionDisabled: { opacity: 0.5 },
   optionTextSelected: { color: colors.primary, fontWeight: '600' },
   pin: { marginTop: spacing.sm, marginBottom: 0 },

@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: MAX_WIDTH + PADDING * 2, alignSelf: 'center', paddingHorizontal: PADDING },
   flex: { flex: 1 },
 
-  hero: { minHeight: 440, justifyContent: 'center', backgroundColor: colors.lavender[100] },
+  hero: { minHeight: 440, justifyContent: 'center', backgroundColor: colors.tint[100] },
   heroContent: { paddingVertical: spacing.xxl },
   heroBadgeText: { ...typography.bodySmall, color: colors.primaryDark, fontWeight: '600' },
   heroBadge: {
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     alignSelf: 'flex-start',
-    backgroundColor: colors.lavender[200],
+    backgroundColor: colors.tint[200],
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.full,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   },
   faqQuestion: { ...typography.body, fontWeight: '600', color: colors.text, marginBottom: spacing.xs },
 
-  footer: { backgroundColor: colors.lavender[200], paddingVertical: spacing.xl },
+  footer: { backgroundColor: colors.tint[200], paddingVertical: spacing.xl },
   footerBrand: { ...typography.h3, color: colors.text, marginBottom: spacing.sm },
   footerText: { ...typography.bodySmall, color: colors.text },
   footerNote: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.sm },

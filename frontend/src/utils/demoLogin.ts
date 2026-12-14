@@ -15,16 +15,16 @@ export type DemoRole =
 
 /** `icon` is an Ionicons name, cast at the call site like `staffTilesForRole`. */
 export const demoRoles: { role: DemoRole; label: string; icon: string; color: string }[] = [
-  { role: 'Admin', label: 'Admin', icon: 'shield-checkmark-outline', color: '#463A82' },
-  { role: 'User', label: 'Bệnh nhân', icon: 'person-outline', color: '#6B58B5' },
-  { role: 'Doctor', label: 'Bác sĩ', icon: 'medkit-outline', color: '#8F7FCF' },
-  { role: 'HeadDoctor', label: 'Trưởng khoa', icon: 'ribbon-outline', color: '#574799' },
-  { role: 'Nurse', label: 'Y tá', icon: 'bandage-outline', color: '#7D6CC0' },
-  { role: 'HeadNurse', label: 'Điều dưỡng trưởng', icon: 'people-outline', color: '#5E4DA3' },
-  { role: 'Cashier', label: 'Thu ngân', icon: 'cash-outline', color: '#9A8CD6' },
-  { role: 'Pharmacist', label: 'Dược sĩ', icon: 'medical-outline', color: '#6F5FB8' },
-  { role: 'SupportAgent', label: 'Hỗ trợ', icon: 'chatbubbles-outline', color: '#8574CC' },
-  { role: 'LaboratoryTechnician', label: 'Kỹ thuật viên XN', icon: 'flask-outline', color: '#5F5C74' },
+  { role: 'Admin', label: 'Admin', icon: 'shield-checkmark-outline', color: '#1D4874' },
+  { role: 'User', label: 'Bệnh nhân', icon: 'person-outline', color: '#2F6FAE' },
+  { role: 'Doctor', label: 'Bác sĩ', icon: 'medkit-outline', color: '#5E97CC' },
+  { role: 'HeadDoctor', label: 'Trưởng khoa', icon: 'ribbon-outline', color: '#255A8F' },
+  { role: 'Nurse', label: 'Y tá', icon: 'bandage-outline', color: '#3F7FBE' },
+  { role: 'HeadNurse', label: 'Điều dưỡng trưởng', icon: 'people-outline', color: '#2A6399' },
+  { role: 'Cashier', label: 'Thu ngân', icon: 'cash-outline', color: '#6A9FD1' },
+  { role: 'Pharmacist', label: 'Dược sĩ', icon: 'medical-outline', color: '#3474B3' },
+  { role: 'SupportAgent', label: 'Hỗ trợ', icon: 'chatbubbles-outline', color: '#4F8CC6' },
+  { role: 'LaboratoryTechnician', label: 'Kỹ thuật viên XN', icon: 'flask-outline', color: '#535C6B' },
 ];
 
 /**

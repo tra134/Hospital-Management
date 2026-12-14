@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   sectionTitle: { ...typography.h2, color: colors.text, marginTop: spacing.xl, marginBottom: spacing.md },
 
-  banner: { minHeight: 200, borderRadius: borderRadius.xl, backgroundColor: colors.lavender[200], justifyContent: 'center' },
+  banner: { minHeight: 200, borderRadius: borderRadius.xl, backgroundColor: colors.tint[200], justifyContent: 'center' },
   bannerContent: { padding: spacing.xl },
   bannerHelloRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   bannerHello: { ...typography.body, color: colors.textSecondary },
