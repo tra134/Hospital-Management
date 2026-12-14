@@ -40,6 +40,7 @@ public class PrescriptionItemServicesImpl implements IPrescriptionItemServices {
             Prescription prescription,
             AddMedicineRequest request
     ) {
+        requireNotDispensed(prescription);
         Medicine medicine = medicineRepository.findById(request.medicineId())
                 .orElseThrow(() -> new NotFoundException("Medicine not found"));
         if (medicine.isDeleted()) {
@@ -87,6 +88,7 @@ public class PrescriptionItemServicesImpl implements IPrescriptionItemServices {
             Prescription prescription,
             UUID prescriptionItemId
     ) {
+        requireNotDispensed(prescription);
         PrescriptionItem item = prescriptionItemRepository
                 .findByPrescriptionAndPrescriptionItemIdAndDeletedIsFalse(prescription, prescriptionItemId)
                 .orElseThrow(() -> new NotFoundException("Prescription item not found"));
@@ -94,6 +96,12 @@ public class PrescriptionItemServicesImpl implements IPrescriptionItemServices {
         prescriptionItemRepository.save(item);
 
         return refreshTotalAndList(prescription);
+    }
+
+    private static void requireNotDispensed(Prescription prescription) {
+        if (prescription.getPharmacist() != null) {
+            throw new BadRequestException("Prescription has been dispensed");
+        }
     }
 
     /** Recomputes the prescription total from its live items, so it cannot drift. */

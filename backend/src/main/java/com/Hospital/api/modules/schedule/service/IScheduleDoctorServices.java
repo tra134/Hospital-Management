@@ -103,5 +103,5 @@ public interface IScheduleDoctorServices {
             UpdateDoctorScheduleRequest request
     );
 
-    DoctorSchedule getDoctorScheduleByIdForAccept(UUID doctorScheduleId);
+    DoctorSchedule doctorGetScheduleById(String authorization, UUID doctorScheduleId);
 }

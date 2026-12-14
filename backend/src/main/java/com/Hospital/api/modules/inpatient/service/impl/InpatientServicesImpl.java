@@ -135,6 +135,7 @@ public class InpatientServicesImpl implements IInpatientServices {
                         inpatientNurseAuthorization,
                         hospitalizationId
                 );
+        requireDischargeFeeNotPaid(hospitalAdmission);
 
         MedicalTest medicalTest = medicalTestServices
                 .createMedicalTest(
@@ -196,6 +197,7 @@ public class InpatientServicesImpl implements IInpatientServices {
                         inpatientNurseAuthorization,
                         hospitalizationId
                 );
+        requireDischargeFeeNotPaid(hospitalAdmission);
 
         medicalTestServices.deleteHospitalAdmissionMedicalTest(
                 hospitalAdmission,
@@ -334,6 +336,7 @@ public class InpatientServicesImpl implements IInpatientServices {
                 hospitalizationId,
                 request.date()
         );
+        requireDischargeFeeNotPaid(hospitalizationDetail.getHospitalAdmission());
         LocalDate hospitalizationDate = hospitalizationDetail.getHospitalizationDate();
         if (DateCommon.isNotTodayOrYesterday(hospitalizationDate)) {
             throw new BadRequestException("Cannot create treatment medicine of the day before yesterday", 400);
@@ -344,6 +347,13 @@ public class InpatientServicesImpl implements IInpatientServices {
                         hospitalizationDetail,
                         request
                 ));
+    }
+
+    // Once the discharge bill is paid, nothing more may be charged to the admission.
+    private static void requireDischargeFeeNotPaid(HospitalAdmission hospitalAdmission) {
+        if (Boolean.TRUE.equals(hospitalAdmission.getPaidDischargeFee())) {
+            throw new BadRequestException("Hospital admission has been paid", 10012);
+        }
     }
 
     private List<TreatmentMedicineResponse> toResponses(List<TreatmentMedicine> treatmentMedicines) {
@@ -362,6 +372,7 @@ public class InpatientServicesImpl implements IInpatientServices {
                         inpatientNurseAuthorization,
                         hospitalizationId
                 );
+        requireDischargeFeeNotPaid(hospitalAdmission);
 
         return treatmentMedicineServices
                 .deleteTreatmentMedicine(
@@ -481,6 +492,7 @@ public class InpatientServicesImpl implements IInpatientServices {
                         inpatientNurseAuthorization,
                         hospitalizationId
                 );
+        requireDischargeFeeNotPaid(hospitalAdmission);
 
         Discharge discharge = dischargeServices
                 .getDischargeByHospitalAdmission(hospitalAdmission);
@@ -522,6 +534,7 @@ public class InpatientServicesImpl implements IInpatientServices {
                         inpatientNurseAuthorization,
                         hospitalizationId
                 );
+        requireDischargeFeeNotPaid(hospitalAdmission);
 
         Discharge discharge = dischargeServices
                 .getDischargeByHospitalAdmission(hospitalAdmission);

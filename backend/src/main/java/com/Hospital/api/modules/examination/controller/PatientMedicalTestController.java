@@ -32,12 +32,13 @@ public class PatientMedicalTestController {
 
     @PostMapping("/payment")
     public ResponseEntity<?> payMedicalTest(
+            @RequestHeader("Authorization") String authorization,
             @RequestBody @Valid PayMedicalTestRequest payMedicalTestRequest,
             HttpServletRequest request
     ) {
         return ResponseEntity.ok(GeneralResponse.ok(
                 "Pay medical test successfully",
-                medicalTestServices.patientPayMedicalTest(payMedicalTestRequest, request.getHeader("origin"))));
+                medicalTestServices.patientPayMedicalTest(authorization, payMedicalTestRequest, request.getHeader("origin"))));
     }
 
     @GetMapping

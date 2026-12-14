@@ -114,6 +114,35 @@ class ScheduleDoctorServiceTest {
     }
 
     @Test
+    @DisplayName("A doctor cannot take a record into another doctor's schedule")
+    void scheduleById_otherDoctor() {
+        Doctor me = new Doctor();
+        me.setStaffId(UUID.randomUUID());
+        Doctor other = new Doctor();
+        other.setStaffId(UUID.randomUUID());
+        DoctorSchedule schedule = schedule(ScheduleSession.MORNING, false);
+        schedule.setDoctor(other);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        when(doctorScheduleRepository.findById(schedule.getDoctorScheduleId())).thenReturn(java.util.Optional.of(schedule));
+
+        assertThatThrownBy(() -> service.doctorGetScheduleById("t", schedule.getDoctorScheduleId()))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("A doctor gets their own schedule by id")
+    void scheduleById_own() {
+        Doctor me = new Doctor();
+        me.setStaffId(UUID.randomUUID());
+        DoctorSchedule schedule = schedule(ScheduleSession.MORNING, false);
+        schedule.setDoctor(me);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        when(doctorScheduleRepository.findById(schedule.getDoctorScheduleId())).thenReturn(java.util.Optional.of(schedule));
+
+        assertThat(service.doctorGetScheduleById("t", schedule.getDoctorScheduleId())).isSameAs(schedule);
+    }
+
+    @Test
     @DisplayName("Today's schedules come out in session order")
     void todaySchedules_sortedBySession() {
         Doctor doctor = new Doctor();
