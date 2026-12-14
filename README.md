@@ -659,6 +659,34 @@ Every account uses the password `Test@123`. Sign in with the phone number or the
 These accounts are for local disposable databases only. Never load them into a shared or
 production database.
 
+### Demo login ("Đăng nhập thử")
+
+For local demos the Login and Register screens can show a **Đăng nhập thử** button that opens a
+grid of roles (Admin, Bệnh nhân, Bác sĩ, Trưởng khoa, Y tá, Điều dưỡng trưởng, Thu ngân, Dược sĩ,
+Hỗ trợ, Kỹ thuật viên XN). Picking one signs in as that role's demo account and opens the
+Dashboard. It needs two switches, both off by default:
+
+1. Backend: `APP_DEMO_ENABLED=true` (`app.demo.enabled`). Only then does
+   `POST /api/auth/demo-login` with `{"role": "Doctor"}` exist (otherwise it is a 404), and on
+   start-up a seeder creates any missing demo account, one per role, as
+   `demo.<role>@demo.local` (for example `demo.headdoctor@demo.local`) with a random password
+   that is only stored hashed. Demo doctors and nurses join a `Khoa Demo` department, which is
+   created if needed. Role values are the ones `/api/auth/check-info` returns: `Admin`, `User`,
+   `Doctor`, `HeadDoctor`, `Nurse`, `HeadNurse`, `Cashier`, `Pharmacist`, `SupportAgent`,
+   `LaboratoryTechnician`. The response is the same as `login-password`. Each demo login is
+   logged, and one IP may make at most 10 demo logins a minute (429 after that).
+2. Frontend: `EXPO_PUBLIC_DEMO_LOGIN=true`, for example `EXPO_PUBLIC_DEMO_LOGIN=true npm start`
+   or a line in `frontend/.env.local`. Expo builds the value into the bundle, so restart Metro
+   after changing it.
+
+> **Warning:** demo login lets anyone sign in as an admin without a password. Turn it on only
+> against a local disposable database. Never set `APP_DEMO_ENABLED=true` on production or on a
+> shared or Supabase database: the seeder writes accounts and a department to the database it
+> is connected to. To remove the demo data, turn the flag off first (the seeder would recreate
+> them), then delete the `demo.*@demo.local` accounts from the
+> admin screen. As a safety net, the demo beans are never created with the `prod` profile
+> (`@Profile("!prod")`), even if the flag is set.
+
 ### Run the backend with Docker
 
 The image builds the jar with Maven on Temurin 21 and runs it on a JRE as a non-root user. The
@@ -698,6 +726,8 @@ npm start
 | `CORS_ALLOWED_ORIGINS` (`app.cors.allowed-origins`) | Comma-separated allowed origins | `http://localhost:8081,http://localhost` |
 | `APP_FRONTEND_URL` (`app.frontend.url`) | Where the payment gateways send the user back to | `http://localhost:8081` |
 | `firebase.enabled` / `FIREBASE_ENABLED` | Sends real push messages and OTPs | `false` |
+| `APP_DEMO_ENABLED` (`app.demo.enabled`) | Demo login endpoint and demo account seeder, see [Demo login](#demo-login-đăng-nhập-thử). Never on production | `false` |
+| `EXPO_PUBLIC_DEMO_LOGIN` (frontend) | Shows the "Đăng nhập thử" button on Login and Register | off |
 
 ## Tests
 
