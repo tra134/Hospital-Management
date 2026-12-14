@@ -39,6 +39,7 @@ import type {
   Province,
   Ward,
 } from '../types';
+import type { DemoRole } from '../utils/demoLogin';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080/api';
 
@@ -134,6 +135,13 @@ export const authApi = {
     apiRequest<string>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ phoneNumber, fullName, password, otp }),
+    }),
+
+  /** Only answers when the backend runs with APP_DEMO_ENABLED=true; returns a token like `login`. */
+  demoLogin: (role: DemoRole) =>
+    apiRequest<string>('/auth/demo-login', {
+      method: 'POST',
+      body: JSON.stringify({ role }),
     }),
 
   checkAccount: (emailOrPhoneNumber: string) =>
