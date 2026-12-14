@@ -5,10 +5,10 @@ import com.Hospital.api.modules.examination.entity.Icd10Code;
 import com.Hospital.api.modules.inpatient.entity.Discharge;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
-import com.Hospital.api.modules.payment.entity.Transaction;
-import com.Hospital.api.modules.payment.event.DischargePaidEvent;
-import com.Hospital.api.modules.payment.repository.TransactionRepository;
+import com.Hospital.api.modules.inpatient.event.DischargeConfirmedEvent;
+import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -24,47 +24,87 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Emails the discharge summary to the patient after a discharge payment commits. Runs in the
- * background, so a missing email or a mail failure is only logged and never affects the payment.
+ * Emails the discharge summary to the patient after the nurse confirms the discharge. Runs in the
+ * background, so a missing email or a mail failure is only logged and never affects the discharge.
+ * A failed send is tried again a few times, waiting longer each time.
  */
 @Slf4j
 @Component
 public class DischargeEmailListener {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    // Wait before the 2nd and the 3rd attempt.
+    private static final long[] BACKOFF_MILLIS = {2_000, 10_000};
 
-    private final TransactionRepository transactionRepository;
+    private final HospitalAdmissionRepository hospitalAdmissionRepository;
     private final IMSGraphServices msGraphServices;
+    private final long[] backoffMillis;
 
-    public DischargeEmailListener(TransactionRepository transactionRepository, IMSGraphServices msGraphServices) {
-        this.transactionRepository = transactionRepository;
+    @Autowired
+    public DischargeEmailListener(HospitalAdmissionRepository hospitalAdmissionRepository,
+                                  IMSGraphServices msGraphServices) {
+        this(hospitalAdmissionRepository, msGraphServices, BACKOFF_MILLIS);
+    }
+
+    public DischargeEmailListener(HospitalAdmissionRepository hospitalAdmissionRepository,
+                           IMSGraphServices msGraphServices, long[] backoffMillis) {
+        this.hospitalAdmissionRepository = hospitalAdmissionRepository;
         this.msGraphServices = msGraphServices;
+        this.backoffMillis = backoffMillis;
     }
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
-    public void onDischargePaid(DischargePaidEvent event) {
+    public void onDischargeConfirmed(DischargeConfirmedEvent event) {
         try {
-            Transaction transaction = transactionRepository.findById(event.transactionId()).orElse(null);
-            Discharge discharge = transaction == null ? null : transaction.getDischarge();
-            if (discharge == null || discharge.getHospitalAdmission() == null) {
-                log.warn("No discharge found for transaction {}", event.transactionId());
+            HospitalAdmission admission = hospitalAdmissionRepository.findById(event.hospitalAdmissionId()).orElse(null);
+            Discharge discharge = admission == null ? null : admission.getDischarge();
+            if (discharge == null) {
+                log.warn("No discharge found for admission {}", event.hospitalAdmissionId());
                 return;
             }
-            HospitalAdmission admission = discharge.getHospitalAdmission();
             PatientProfile profile = admission.getPatientProfile();
             if (profile == null || profile.getEmail() == null || profile.getEmail().isBlank()) {
                 log.info("No email for the patient of admission {}", admission.getHospitalAdmissionCode());
                 return;
             }
-            boolean sent = msGraphServices.sendHtmlEmail(profile.getEmail(),
-                    "Tóm tắt ra viện " + admission.getHospitalAdmissionCode(),
-                    buildHtml(profile, admission, discharge));
-            if (!sent) {
+            String subject = "Tóm tắt ra viện " + admission.getHospitalAdmissionCode();
+            String html = buildHtml(profile, admission, discharge);
+            if (!sendWithRetry(profile.getEmail(), subject, html)) {
                 log.error("Discharge email was not sent for admission {}", admission.getHospitalAdmissionCode());
             }
         } catch (Exception e) {
-            log.error("Failed to send the discharge email for transaction {}", event.transactionId(), e);
+            log.error("Failed to send the discharge email for admission {}", event.hospitalAdmissionId(), e);
+        }
+    }
+
+    // One try, then one more after each backoff. Both a false result and an exception count as a failure.
+    private boolean sendWithRetry(String recipient, String subject, String html) {
+        int attempts = backoffMillis.length + 1;
+        for (int attempt = 1; attempt <= attempts; attempt++) {
+            try {
+                if (msGraphServices.sendHtmlEmail(recipient, subject, html)) {
+                    log.info("Discharge email sent on attempt {}", attempt);
+                    return true;
+                }
+                log.warn("Discharge email attempt {} of {} failed", attempt, attempts);
+            } catch (Exception e) {
+                log.warn("Discharge email attempt {} of {} failed: {}", attempt, attempts, e.getMessage());
+            }
+            if (attempt < attempts && !pause(backoffMillis[attempt - 1])) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static boolean pause(long millis) {
+        try {
+            Thread.sleep(millis);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 

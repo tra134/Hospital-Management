@@ -15,6 +15,12 @@ import com.Hospital.api.modules.inpatient.service.IDischargeServices;
 import com.Hospital.api.modules.inpatient.service.IHospitalAdmissionServices;
 import com.Hospital.api.modules.staff.service.INurseServices;
 import com.Hospital.api.modules.organization.service.IRoomServices;
+import com.Hospital.api.modules.inpatient.event.DischargeConfirmedEvent;
+import com.Hospital.api.modules.notification.constant.StaffNotificationRole;
+import com.Hospital.api.modules.notification.constant.StaffNotificationType;
+import com.Hospital.api.modules.notification.event.StaffNotificationEvent;
+import com.Hospital.api.modules.pharmacy.entity.Prescription;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,17 +36,20 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
     private final INurseServices nurseServices;
     private final IDischargeServices dischargeServices;
     private final HospitalAdmissionRepository hospitalAdmissionRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public HospitalAdmissionServicesImpl(
             IRoomServices roomServices,
             INurseServices nurseServices,
             IDischargeServices dischargeServices,
-            HospitalAdmissionRepository hospitalAdmissionRepository
+            HospitalAdmissionRepository hospitalAdmissionRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.roomServices = roomServices;
         this.nurseServices = nurseServices;
         this.dischargeServices = dischargeServices;
         this.hospitalAdmissionRepository = hospitalAdmissionRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -72,7 +81,8 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
             throw new BadRequestException("Hospital admission is not waiting for treatment", 10061);
         }
 
-        Room room = roomServices.findRoomById(request.roomId());
+        // Row lock: two nurses cannot both see a free bed in the same room.
+        Room room = roomServices.findRoomByIdForUpdate(request.roomId());
         if (room.getDepartment() != nurse.getDepartment()) {
             throw new BadRequestException("Nurse does not have permission to update this room");
         }
@@ -189,12 +199,28 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
         hospitalAdmission.setState(HospitalAdmissionState.DISCHARGED);
         hospitalAdmissionRepository.save(hospitalAdmission);
 
-        Room room = hospitalAdmission.getRoom();
+        Room room = hospitalAdmission.getRoom() == null
+                ? null
+                : roomServices.findRoomByIdForUpdate(hospitalAdmission.getRoom().getRoomId());
         if (room != null && room.getBeingUsed() != null && room.getBeingUsed() > 0) {
             room.setBeingUsed(room.getBeingUsed() - 1);
             roomServices.saveRoom(room);
         }
 
+        Prescription prescription = hospitalAdmission.getDischarge() == null
+                ? null
+                : hospitalAdmission.getDischarge().getPrescription();
+        if (prescription != null && prescription.getPrescriptionItems() != null
+                && prescription.getPrescriptionItems().stream().anyMatch(item -> !item.isDeleted())) {
+            eventPublisher.publishEvent(StaffNotificationEvent.toRole(StaffNotificationRole.PHARMACIST, null,
+                    StaffNotificationType.PRESCRIPTION_READY, "Đơn thuốc ra viện chờ cấp",
+                    "Đơn thuốc " + prescription.getPrescriptionCode() + " của "
+                            + hospitalAdmission.getPatientProfile().getFullName(),
+                    "PRESCRIPTION", prescription.getPrescriptionId()));
+        }
+
+        // The discharge summary is emailed once the discharge is committed, not when it is paid.
+        eventPublisher.publishEvent(new DischargeConfirmedEvent(hospitalAdmission.getHospitalAdmissionId()));
         return true;
     }
 }

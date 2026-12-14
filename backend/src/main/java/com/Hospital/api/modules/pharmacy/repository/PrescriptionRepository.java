@@ -5,7 +5,9 @@ import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.pharmacy.entity.Prescription;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -17,6 +19,11 @@ import java.util.UUID;
 
 @Repository
 public interface PrescriptionRepository extends JpaRepository<Prescription, UUID> {
+
+    // Row lock so two pharmacists cannot dispense the same prescription. Needs a transaction.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Prescription p WHERE p.prescriptionId = :prescriptionId")
+    Optional<Prescription> findByIdForUpdate(@Param("prescriptionId") UUID prescriptionId);
 
     Optional<Prescription> findByPrescriptionCodeAndDeletedIsFalse(String prescriptionCode);
 

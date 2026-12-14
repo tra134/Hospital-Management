@@ -9,6 +9,7 @@ import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.inpatient.constant.DepartmentTransferState;
 import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
@@ -24,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -127,6 +129,10 @@ public class HospitalAdmission {
     @JsonBackReference
     private List<Transaction> transactions = new ArrayList<>();
 
+    @OneToMany(mappedBy = "hospitalAdmission")
+    @JsonBackReference
+    private List<DepartmentTransfer> departmentTransfers = new ArrayList<>();
+
     @OneToOne(mappedBy = "hospitalAdmission", fetch = FetchType.LAZY)
     @JsonBackReference
     private Discharge discharge;
@@ -199,6 +205,23 @@ public class HospitalAdmission {
     }
 
     // --- Utility methods ---
+
+    /** Accepted transfers, oldest first. Each one closes a stay in the room the patient left. */
+    public List<DepartmentTransfer> getAcceptedTransfers() {
+        if (departmentTransfers == null) {
+            return List.of();
+        }
+        return departmentTransfers.stream()
+                .filter(t -> t.getState() == DepartmentTransferState.ACCEPTED)
+                .sorted(Comparator.comparing(DepartmentTransfer::getRespondedAt))
+                .toList();
+    }
+
+    /** First day of the stay in the current room: the day of the last accepted transfer, or the admission day. */
+    public LocalDate getCurrentRoomStartDate() {
+        List<DepartmentTransfer> accepted = getAcceptedTransfers();
+        return accepted.isEmpty() ? admissionDate : accepted.get(accepted.size() - 1).getTransferDate();
+    }
 
     private static String generateAdmissionCode(UUID id) {
         return "HA" + id.toString()

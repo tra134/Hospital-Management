@@ -211,6 +211,11 @@ public class RoomServicesImpl implements IRoomServices {
     }
 
     @Override
+    public Room findRoomByIdForUpdate(int roomId) {
+        return roomRepository.findByIdForUpdate(roomId).orElseThrow(() -> new NotFoundException("Room not found"));
+    }
+
+    @Override
     public List<RoomResponse> getExaminationRoomsDepartment(String authorization) {
         Doctor headDoctor = requireHeadDoctor(authorization);
         return roomRepository

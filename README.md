@@ -221,11 +221,12 @@ flowchart TB
 | `booking` | Appointments, queue numbers, expired booking cleanup |
 | `examination` | Medical examination records, lab tests |
 | `pharmacy` | Medicines, prescriptions, medicine reminders |
-| `inpatient` | Admissions, daily treatment, discharge, invoices |
+| `inpatient` | Admissions, department transfers, daily treatment, discharge, invoices |
 | `payment` | Transactions, wallet, MoMo and VNPay callbacks, cashier payments |
 | `rating` | Doctor ratings |
 | `chat` | Support conversations and refunds |
-| `notification` | In-app notifications |
+| `notification` | In-app notifications for patients, and messages between hospital departments for staff |
+| `followup` | Re-examination reminders for patients |
 | `statistics` | Admin dashboards and home page figures |
 
 ## Key flows
@@ -511,6 +512,64 @@ stateDiagram-v2
 The step from `WAITING_FOR_PAYMENT` to `WAITING_FOR_TREATMENT` is the one visible in the payment
 code. The later steps follow the enum order.
 
+### Clinical workflow between departments
+
+**Department transfer.** An inpatient who is being treated can be moved to another department in two
+steps. The treating doctor (or the head doctor of the patient's department) asks; the head doctor or
+head nurse of the receiving department accepts, choosing the room and the doctor, or rejects with a
+reason. Accepting frees the old bed, takes a bed in the new room, and changes the admission's
+department, doctor, room and room fee. Every request stays in `department_transfer`, which is the
+department history of the admission. The bed fee is billed per stay: each earlier room for the days
+up to the transfer day at the rate it had, the new room from the transfer day.
+
+| Method and path | Role | Purpose |
+|---|---|---|
+| `POST /api/department-transfers` | Doctor, head doctor | Ask to move a patient |
+| `PUT /api/department-transfers/{id}/accept` | Head doctor, head nurse of the receiving department | Accept with `roomId` (and `doctorId`) |
+| `PUT /api/department-transfers/{id}/reject` | Head doctor, head nurse of the receiving department | Reject with a `reason` |
+| `GET /api/department-transfers/incoming` | Doctor or nurse (own department) | Requests sent to my department, filter `state` |
+| `GET /api/department-transfers/outgoing` | Doctor or nurse (own department) | Requests my department sent |
+| `GET /api/department-transfers/admission/{hospitalAdmissionId}` | Doctor or nurse of a department involved | Transfer history of one admission |
+
+A patient can have only one open (not discharged) admission, checked by profile and by patient.
+
+**Staff notifications.** Services publish a Spring event; a listener stores one `staff_notification`
+row per staff member and sends a push when Firebase is on and the staff member has a device token.
+There is no websocket, so a client polls the unread count.
+
+| Event | Sent to |
+|---|---|
+| Doctor orders a lab test | Lab technicians |
+| Lab result is uploaded | The doctor who ordered the test |
+| Visit done with medicine, or discharge confirmed with medicine | Pharmacists |
+| Outpatient test ordered, prescription ready, hospital admission created | Cashiers (payment needed) |
+| Transfer requested | Head doctor and head nurse of the receiving department |
+| Transfer accepted or rejected | The doctor who asked |
+
+| Method and path | Role | Purpose |
+|---|---|---|
+| `GET /api/staff-notifications?unreadOnly=&page=&limit=` | Any staff | List, newest first, pages from 1 |
+| `GET /api/staff-notifications/unread-count` | Any staff | `{ "unread": n }` |
+| `PUT /api/staff-notifications/{id}/read` | Any staff | Mark one as read |
+| `PUT /api/staff-notifications/read-all` | Any staff | Mark all as read |
+
+**Discharge email.** The discharge summary is emailed when the inpatient nurse confirms the
+discharge, not when the fee is paid. A failed send is tried up to 3 times (waits of 2 s and 10 s).
+
+**Follow-up reminders.** When a medical record or a discharge has a re-examination date, a row in
+`follow_up_reminder` is created or moved (it is cancelled if the date is removed). It does not book
+a slot. Once a day at 08:00 hospital time (with `app.scheduling.enabled`) patients whose visit is
+today or tomorrow get an email and a push. `GET /api/patients/follow-ups` lists the signed-in
+account's upcoming reminders.
+
+**Visit history across departments.** The doctor's record screen lists the patient's finished
+(`DONE`) records from every department, read only, each with its department name. The history detail
+endpoint uses the same rule. The doctor record response now carries `state`.
+
+**Concurrency.** Dispensing locks the prescription and the medicine rows, bed assignment and
+transfers lock the room rows, lab queue numbers are taken under a room lock, and the daily
+inpatient detail has a unique key on admission and date.
+
 ## Frontend
 
 One Expo codebase serves web, Android and iOS.
@@ -767,7 +826,7 @@ npm start
 
 | Property | Purpose | Default |
 |---|---|---|
-| `app.scheduling.enabled` | Runs the midnight booking cleanup and the 5-minute medicine reminder push | off |
+| `app.scheduling.enabled` | Runs the midnight booking cleanup, the 5-minute medicine reminder push and the 08:00 follow-up reminders | off |
 | `CORS_ALLOWED_ORIGINS` (`app.cors.allowed-origins`) | Comma-separated allowed origins | `http://localhost:8081,http://localhost` |
 | `APP_FRONTEND_URL` (`app.frontend.url`) | Where the payment gateways send the user back to | `http://localhost:8081` |
 | `firebase.enabled` / `FIREBASE_ENABLED` | Sends real push messages and OTPs | `false` |
@@ -871,6 +930,11 @@ flowchart LR
   confirm a dose.
 - Medicine reminders are not available for discharge-only prescriptions.
 - OTP SMS relies on one Android phone acting as a gateway.
+- The unique key on `hospitalization_detail` (admission and date) cannot be created while old data
+  holds two rows for one day. The backend logs a warning at start-up naming them; merge them by hand.
+- A patient with an admission that was requested but never paid stays "open" and cannot be admitted
+  again until it is discharged.
+- Staff notifications are fetched by polling; there is no websocket.
 
 ## Contributing
 

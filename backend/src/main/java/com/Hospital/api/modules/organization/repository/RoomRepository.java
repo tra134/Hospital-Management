@@ -6,7 +6,9 @@ import com.Hospital.api.modules.organization.entity.MedicalService;
 import com.Hospital.api.modules.organization.entity.Room;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -31,6 +33,11 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
             @Param("roomType") RoomType roomType,
             Pageable pageable
     );
+
+    // Row lock for read-modify-write of beingUsed and the lab queue counters. Needs a transaction.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Room r WHERE r.roomId = :roomId")
+    Optional<Room> findByIdForUpdate(@Param("roomId") int roomId);
 
     Optional<Room> findRoomByRoomIdAndDepartmentAndDeletedIsFalse(int roomId,
                                                                   Department department);

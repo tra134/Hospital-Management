@@ -40,6 +40,12 @@ import com.Hospital.api.modules.payment.entity.Transaction;
 import com.Hospital.api.modules.payment.service.IPaymentServices;
 import com.Hospital.api.modules.staff.entity.LaboratoryTechnician;
 import com.Hospital.api.modules.staff.service.ILaboratoryTechnicianServices;
+import com.Hospital.api.modules.notification.constant.StaffNotificationRole;
+import com.Hospital.api.modules.notification.constant.StaffNotificationType;
+import com.Hospital.api.modules.notification.event.StaffNotificationEvent;
+import com.Hospital.api.modules.staff.entity.Doctor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -55,6 +61,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class MedicalTestServicesImpl implements IMedicalTestServices {
     // How many patients a laboratory room calls up each time "next" is pressed.
@@ -69,6 +76,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     private final IRoomServices roomServices;
     private final RoomRepository roomRepository;
     private final IAccountServices accountServices;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MedicalTestServicesImpl(
             IMedicalServiceServices medicalServiceServices,
@@ -79,7 +87,8 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
             IPatientServices patientServices,
             IRoomServices roomServices,
             RoomRepository roomRepository,
-            IAccountServices accountServices
+            IAccountServices accountServices,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.medicalServiceServices = medicalServiceServices;
         this.medicalTestRepository = medicalTestRepository;
@@ -90,6 +99,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         this.roomServices = roomServices;
         this.roomRepository = roomRepository;
         this.accountServices = accountServices;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -145,6 +155,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         medicalTest.setTestResult(request.testResult());
         medicalTestRepository.save(medicalTest);
         updateStateMedicalTest(medicalTest, MedicalTestState.DONE);
+        notifyOrderingDoctor(medicalTest);
         return true;
     }
 
@@ -251,8 +262,9 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     @Override
+    @Transactional
     public Map<String, String> getNextQueueNumber(Integer roomId) {
-        Room room = getLabRoomById(roomId);
+        Room room = getLabRoomById(roomId, true);
         if (room.getMedicalTestQueueNumber() >= room.getMedicalTestQueueNumberMax()) {
             throw new BadRequestException("No more patient", 10050);
         }
@@ -301,7 +313,9 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         if (roomPage.getContent().isEmpty()) {
             throw new NotFoundException("Laboratory Room not found");
         }
-        Room laboratoryRoom = roomPage.getContent().get(0);
+        // Re-read the chosen room under a row lock, so two tests never take the same number.
+        Room laboratoryRoom = roomRepository.findByIdForUpdate(roomPage.getContent().get(0).getRoomId())
+                .orElseThrow(() -> new NotFoundException("Laboratory Room not found"));
         int queueNumber = laboratoryRoom.getMedicalTestQueueNumberMax() + 1;
         medicalTest.setQueueNumber(queueNumber);
         medicalTest.setRoom(laboratoryRoom);
@@ -309,7 +323,63 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         medicalTest.setDate(LocalDate.now(com.Hospital.api.common.util.DateCommon.ZONE));
 
         roomRepository.save(laboratoryRoom);
-        return medicalTestRepository.save(medicalTest);
+        MedicalTest saved = medicalTestRepository.save(medicalTest);
+        notifyTestOrdered(saved, medicalService, examinationRecord, hospitalAdmission);
+        return saved;
+    }
+
+    // The lab sees the new order; for an outpatient, who pays before the test, the cashier does too.
+    private void notifyTestOrdered(MedicalTest test, MedicalService service, MedicalExaminationRecord record,
+                                   HospitalAdmission admission) {
+        try {
+            publishTestOrdered(test, service, record, admission);
+        } catch (RuntimeException e) {
+            log.warn("Could not notify about medical test {}", test.getMedicalTestId(), e);
+        }
+    }
+
+    private void publishTestOrdered(MedicalTest test, MedicalService service, MedicalExaminationRecord record,
+                                    HospitalAdmission admission) {
+        PatientProfile profile = record != null ? record.getPatientProfile()
+                : admission != null ? admission.getPatientProfile() : null;
+        String content = service.getServiceName() + " - " + (profile == null ? "Bệnh nhân" : profile.getFullName())
+                + " (số " + test.getQueueNumber() + ")";
+        eventPublisher.publishEvent(StaffNotificationEvent.toRole(StaffNotificationRole.LABORATORY_TECHNICIAN, null,
+                StaffNotificationType.MEDICAL_TEST_ORDERED, "Có chỉ định xét nghiệm mới", content, "MEDICAL_TEST",
+                test.getMedicalTestId()));
+        if (record != null) {
+            eventPublisher.publishEvent(StaffNotificationEvent.toRole(StaffNotificationRole.CASHIER, null,
+                    StaffNotificationType.PAYMENT_REQUIRED, "Cần thu tiền xét nghiệm", content, "MEDICAL_TEST",
+                    test.getMedicalTestId()));
+        }
+    }
+
+    // The result goes back to the doctor who ordered the test.
+    private void notifyOrderingDoctor(MedicalTest test) {
+        try {
+            publishResultReady(test);
+        } catch (RuntimeException e) {
+            log.warn("Could not notify the doctor about medical test {}", test.getMedicalTestId(), e);
+        }
+    }
+
+    private void publishResultReady(MedicalTest test) {
+        Doctor doctor = null;
+        MedicalExaminationRecord record = test.getMedicalExaminationRecord();
+        if (record != null && record.getDoctorSchedule() != null) {
+            doctor = record.getDoctorSchedule().getDoctor();
+        } else if (test.getHospitalAdmission() != null) {
+            doctor = test.getHospitalAdmission().getDoctor();
+        }
+        if (doctor == null) {
+            return;
+        }
+        PatientProfile profile = patientProfileOf(test);
+        String content = test.getMedicalService().getServiceName() + " - "
+                + (profile == null ? "Bệnh nhân" : profile.getFullName());
+        eventPublisher.publishEvent(StaffNotificationEvent.toStaff(doctor.getStaffId(),
+                StaffNotificationType.MEDICAL_TEST_RESULT_READY, "Có kết quả xét nghiệm", content, "MEDICAL_TEST",
+                test.getMedicalTestId()));
     }
 
     @Override
@@ -377,10 +447,14 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     private Room getLabRoomById(Integer roomId) {
+        return getLabRoomById(roomId, false);
+    }
+
+    private Room getLabRoomById(Integer roomId, boolean forUpdate) {
         if (roomId == null) {
             throw new BadRequestException("Invalid room id", 400);
         }
-        Room room = roomServices.findRoomById(roomId);
+        Room room = forUpdate ? roomServices.findRoomByIdForUpdate(roomId) : roomServices.findRoomById(roomId);
         if (room.getRoomType() != RoomType.LABORATORY_ROOM_NORMAL
                 && room.getRoomType() != RoomType.LABORATORY_ROOM_ADMISSION) {
             throw new BadRequestException("Invalid room type", 400);

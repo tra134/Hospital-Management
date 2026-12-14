@@ -94,4 +94,6 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
     List<Doctor> findDoctorsByDepartmentAndDeletedIsFalse(Department department);
 
     Optional<Doctor> findByDepartmentAndHeadOfDepartmentIsTrue(Department department);
+
+    List<Doctor> findByDepartment_DepartmentIdAndHeadOfDepartmentIsTrueAndDeletedIsFalse(int departmentId);
 }

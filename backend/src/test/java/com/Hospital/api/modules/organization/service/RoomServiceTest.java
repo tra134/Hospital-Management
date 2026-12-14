@@ -75,6 +75,36 @@ class RoomServiceTest {
         room.setCapacity(0);
     }
 
+    // ==================== findRoomByIdForUpdate ====================
+
+    @Test
+    @DisplayName("findRoomByIdForUpdate reads the room through the row-locking query")
+    void findRoomByIdForUpdate_usesLockingQuery() {
+        when(roomRepository.findByIdForUpdate(101)).thenReturn(java.util.Optional.of(room));
+
+        assertThat(roomServices.findRoomByIdForUpdate(101)).isSameAs(room);
+        verify(roomRepository, never()).findById(101);
+    }
+
+    @Test
+    @DisplayName("findRoomByIdForUpdate throws NotFound for an unknown room")
+    void findRoomByIdForUpdate_unknown() {
+        when(roomRepository.findByIdForUpdate(5)).thenReturn(java.util.Optional.empty());
+
+        assertThatThrownBy(() -> roomServices.findRoomByIdForUpdate(5))
+                .isInstanceOf(com.Hospital.api.common.exception.NotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("The repository lock query asks for PESSIMISTIC_WRITE")
+    void lockQueryIsPessimistic() throws Exception {
+        org.springframework.data.jpa.repository.Lock lock = RoomRepository.class
+                .getMethod("findByIdForUpdate", int.class)
+                .getAnnotation(org.springframework.data.jpa.repository.Lock.class);
+
+        assertThat(lock.value()).isEqualTo(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    }
+
     // ==================== createRoom ====================
 
     @Test

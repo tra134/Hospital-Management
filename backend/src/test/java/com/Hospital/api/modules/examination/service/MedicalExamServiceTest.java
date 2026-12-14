@@ -34,6 +34,13 @@ import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
 import com.Hospital.api.modules.schedule.service.IScheduleDoctorServices;
 import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.staff.service.IDoctorServices;
+import com.Hospital.api.modules.examination.dto.response.DoctorMedicalRecordResponse;
+import com.Hospital.api.modules.examination.dto.response.HistoryMedicalRecordResponse;
+import com.Hospital.api.modules.followup.service.IFollowUpReminderServices;
+import com.Hospital.api.modules.notification.constant.StaffNotificationRole;
+import com.Hospital.api.modules.notification.constant.StaffNotificationType;
+import com.Hospital.api.modules.notification.event.StaffNotificationEvent;
+import com.Hospital.api.modules.pharmacy.entity.PrescriptionItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,6 +49,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -91,6 +99,10 @@ class MedicalExamServiceTest {
     private IPrescriptionItemServices prescriptionItemServices;
     @Mock
     private DiagnosisEnricher diagnosisEnricher;
+    @Mock
+    private IFollowUpReminderServices followUpReminderServices;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private MedicalExamServicesImpl service;
@@ -269,7 +281,7 @@ class MedicalExamServiceTest {
         DoctorSchedule target = new DoctorSchedule();
         target.setDoctorScheduleId(UUID.randomUUID());
         target.setDoctor(colleague);
-        when(scheduleDoctorServices.doctorGetScheduleById("t", target.getDoctorScheduleId())).thenReturn(target);
+        when(scheduleDoctorServices.doctorGetScheduleById(colleague, target.getDoctorScheduleId())).thenReturn(target);
         when(medicalExaminationRepository.save(record)).thenReturn(record);
 
         service.acceptMedicalExamination("t", record.getMedicalExaminationRecordId(), target.getDoctorScheduleId());
@@ -277,6 +289,9 @@ class MedicalExamServiceTest {
         assertThat(record.getDoctorSchedule()).isSameAs(target);
         assertThat(record.getPreviousDoctorScheduleId()).isEqualTo(schedule.getDoctorScheduleId());
         assertThat(record.getState()).isEqualTo(MedicalExamState.PROCESSING);
+        // The doctor is read from the token once, not once for the record and again for the schedule.
+        verify(doctorServices, times(1)).getDoctorByToken("t");
+        verify(scheduleDoctorServices, never()).doctorGetScheduleById(any(String.class), any());
     }
 
     @Test
@@ -379,5 +394,236 @@ class MedicalExamServiceTest {
         PatientProfile profile = new PatientProfile();
         profile.setFullName("Nguyen Van A");
         record.setPatientProfile(profile);
+    }
+
+    // ---- open admission rule ----
+
+    private HospitalAdmissionRequest admissionRequest() {
+        when(diagnosisEnricher.enrich(any(), any())).thenReturn(null);
+        return new HospitalAdmissionRequest(LocalDate.now(DateCommon.ZONE), "viem phoi", "ho", null, null, null);
+    }
+
+    @Test
+    @DisplayName("A patient profile with an open admission cannot be admitted again")
+    void admission_blockedByOpenAdmissionOfSameProfile() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        when(hospitalAdmissionRepository.countOpenByPatientProfile(any(), any())).thenReturn(1L);
+        HospitalAdmissionRequest request = admissionRequest();
+
+        assertThatThrownBy(() -> service.doctorHospitalAdmission(
+                "t", record.getMedicalExaminationRecordId(), request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("The patient already has an open hospital admission");
+        verify(hospitalAdmissionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("An open admission on another profile of the same patient also blocks the new one")
+    void admission_blockedByOpenAdmissionOfSamePatient() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        when(hospitalAdmissionRepository.countOpenByPatientProfile(any(), any())).thenReturn(0L);
+        when(hospitalAdmissionRepository.countOpenByPatient(any(), any())).thenReturn(1L);
+        HospitalAdmissionRequest request = admissionRequest();
+
+        assertThatThrownBy(() -> service.doctorHospitalAdmission(
+                "t", record.getMedicalExaminationRecordId(), request))
+                .isInstanceOf(BadRequestException.class);
+        verify(hospitalAdmissionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("The patient and the profile are locked before the open admission check")
+    void admission_locksBeforeChecking() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        HospitalAdmissionRequest request = admissionRequest();
+
+        service.doctorHospitalAdmission("t", record.getMedicalExaminationRecordId(), request);
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(hospitalAdmissionRepository);
+        order.verify(hospitalAdmissionRepository).lockPatient(any());
+        order.verify(hospitalAdmissionRepository).lockPatientProfile(any());
+        order.verify(hospitalAdmissionRepository).countOpenByPatientProfile(any(), any());
+        order.verify(hospitalAdmissionRepository).save(any(HospitalAdmission.class));
+    }
+
+    @Test
+    @DisplayName("Updating the admission of this very record does not count as another open admission")
+    void admission_updateExcludesItself() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        HospitalAdmission existing = new HospitalAdmission();
+        existing.setHospitalAdmissionId(UUID.randomUUID());
+        existing.setState(com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState.WAITING_FOR_PAYMENT);
+        record.setHospitalAdmission(existing);
+        HospitalAdmissionRequest request = admissionRequest();
+
+        service.doctorHospitalAdmission("t", record.getMedicalExaminationRecordId(), request);
+
+        verify(hospitalAdmissionRepository).countOpenByPatientProfile(any(), org.mockito.ArgumentMatchers.eq(existing.getHospitalAdmissionId()));
+    }
+
+    @Test
+    @DisplayName("A new admission tells the cashier the advance payment is due")
+    void admission_notifiesCashier() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        HospitalAdmissionRequest request = admissionRequest();
+
+        service.doctorHospitalAdmission("t", record.getMedicalExaminationRecordId(), request);
+
+        ArgumentCaptor<Object> event = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher).publishEvent(event.capture());
+        StaffNotificationEvent sent = (StaffNotificationEvent) event.getValue();
+        assertThat(sent.recipientRole()).isEqualTo(StaffNotificationRole.CASHIER);
+        assertThat(sent.type()).isEqualTo(StaffNotificationType.PAYMENT_REQUIRED);
+    }
+
+    // ---- state, history and follow-up ----
+
+    @Test
+    @DisplayName("The doctor's record response carries the state, so the screen can lock a DONE record")
+    void getRecord_returnsState() {
+        record.setState(MedicalExamState.DONE);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+
+        DoctorMedicalRecordResponse response = service.doctorGetMedicalExamination(
+                "t", record.getMedicalExaminationRecordId());
+
+        assertThat(response.state()).isEqualTo(MedicalExamState.DONE);
+    }
+
+    @Test
+    @DisplayName("History lists the patient's finished records of every department with the department name")
+    void history_allDepartmentsDoneOnly() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        Department cardiology = new Department();
+        cardiology.setDepartmentName("Tim mạch");
+        MedicalService cardioService = new MedicalService();
+        cardioService.setDepartment(cardiology);
+        DoctorSchedule otherSchedule = new DoctorSchedule();
+        otherSchedule.setDate(LocalDate.of(2026, 1, 5));
+        otherSchedule.setMedicalService(cardioService);
+        MedicalExaminationRecord past = new MedicalExaminationRecord();
+        past.setMedicalExaminationRecordId(UUID.randomUUID());
+        past.setDoctorSchedule(otherSchedule);
+        when(medicalExaminationRepository
+                .findByPatientAndDeletedIsFalseAndStateAndMedicalExaminationRecordIdNotOrderByDoctorSchedule_DateDesc(
+                        record.getPatient(), MedicalExamState.DONE, record.getMedicalExaminationRecordId()))
+                .thenReturn(List.of(past));
+
+        DoctorMedicalRecordResponse response = service.doctorGetMedicalExamination(
+                "t", record.getMedicalExaminationRecordId());
+
+        assertThat(response.history()).hasSize(1);
+        assertThat(response.history().get(0).departmentName()).isEqualTo("Tim mạch");
+        assertThat(response.history().get(0).medicalRecordId()).isEqualTo(past.getMedicalExaminationRecordId());
+    }
+
+    private MedicalExaminationRecord pastRecord(MedicalExamState state, Patient patient) {
+        MedicalExaminationRecord past = new MedicalExaminationRecord();
+        past.setMedicalExaminationRecordId(UUID.randomUUID());
+        past.setState(state);
+        past.setPatient(patient);
+        past.setPatientProfile(record.getPatientProfile());
+        DoctorSchedule pastSchedule = new DoctorSchedule();
+        pastSchedule.setDate(LocalDate.of(2026, 1, 5));
+        pastSchedule.setDoctor(colleague);
+        Department cardiology = new Department();
+        cardiology.setDepartmentName("Tim mạch");
+        MedicalService cardioService = new MedicalService();
+        cardioService.setDepartment(cardiology);
+        pastSchedule.setMedicalService(cardioService);
+        past.setDoctorSchedule(pastSchedule);
+        colleague.setFullName("BS Khác");
+        when(medicalExaminationRepository.findById(past.getMedicalExaminationRecordId())).thenReturn(Optional.of(past));
+        return past;
+    }
+
+    @Test
+    @DisplayName("History detail opens a finished record of another department, with the department name")
+    void historyDetail_otherDepartmentAllowed() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        MedicalExaminationRecord past = pastRecord(MedicalExamState.DONE, record.getPatient());
+
+        HistoryMedicalRecordResponse response = service.doctorGetHistoryMedicalExamination(
+                "t", record.getMedicalExaminationRecordId(), past.getMedicalExaminationRecordId());
+
+        assertThat(response.departmentName()).isEqualTo("Tim mạch");
+        assertThat(response.doctorName()).isEqualTo("BS Khác");
+    }
+
+    @Test
+    @DisplayName("History detail rejects a record that is not finished, deleted or of another patient")
+    void historyDetail_rejectsUnfinishedDeletedOrOtherPatient() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        UUID current = record.getMedicalExaminationRecordId();
+
+        MedicalExaminationRecord processing = pastRecord(MedicalExamState.PROCESSING, record.getPatient());
+        MedicalExaminationRecord deleted = pastRecord(MedicalExamState.DONE, record.getPatient());
+        deleted.setDeleted(true);
+        Patient other = new Patient();
+        other.setPatientId(UUID.randomUUID());
+        record.getPatient().setPatientId(UUID.randomUUID());
+        MedicalExaminationRecord stranger = pastRecord(MedicalExamState.DONE, other);
+
+        for (MedicalExaminationRecord bad : List.of(processing, deleted, stranger)) {
+            assertThatThrownBy(() -> service.doctorGetHistoryMedicalExamination(
+                    "t", current, bad.getMedicalExaminationRecordId()))
+                    .isInstanceOf(BadRequestException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("Saving a re-examination date creates the follow-up reminder")
+    void update_syncsFollowUpReminder() {
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        givenPatientAndService();
+        LocalDate date = LocalDate.now(DateCommon.ZONE).plusDays(14);
+        UpdateMedicalRecordRequest request = new UpdateMedicalRecordRequest("ho", "viem phoi", date, null);
+
+        service.doctorUpdateMedicalRecord("t", record.getMedicalExaminationRecordId(), request);
+
+        assertThat(record.getReExaminationDate()).isEqualTo(date);
+        verify(followUpReminderServices).syncFromMedicalRecord(record);
+    }
+
+    @Test
+    @DisplayName("A finished visit with medicine tells the pharmacist and the cashier")
+    void complete_notifiesPharmacyAndCashier() {
+        record.setState(MedicalExamState.PROCESSING);
+        Prescription prescription = new Prescription();
+        prescription.setPrescriptionId(UUID.randomUUID());
+        prescription.setPrescriptionCode("RX1");
+        PrescriptionItem line = new PrescriptionItem();
+        prescription.setPrescriptionItems(List.of(line));
+        record.setPrescription(prescription);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        when(medicalExaminationRepository.save(record)).thenReturn(record);
+
+        service.completeMedicalExamination("t", record.getMedicalExaminationRecordId());
+
+        ArgumentCaptor<Object> events = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, times(2)).publishEvent(events.capture());
+        assertThat(events.getAllValues()).extracting(e -> ((StaffNotificationEvent) e).recipientRole())
+                .containsExactly(StaffNotificationRole.PHARMACIST, StaffNotificationRole.CASHIER);
+    }
+
+    @Test
+    @DisplayName("A finished visit without medicine sends no notification")
+    void complete_withoutMedicine_noNotification() {
+        record.setState(MedicalExamState.PROCESSING);
+        when(doctorServices.getDoctorByToken("t")).thenReturn(me);
+        when(medicalExaminationRepository.save(record)).thenReturn(record);
+
+        service.completeMedicalExamination("t", record.getMedicalExaminationRecordId());
+
+        verifyNoInteractions(eventPublisher);
     }
 }

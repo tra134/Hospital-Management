@@ -17,6 +17,7 @@ import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.schedule.entity.TimeSlot;
 import com.Hospital.api.modules.payment.entity.PaymentEvent;
 import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.inpatient.entity.DepartmentTransfer;
 import com.Hospital.api.modules.payment.event.DischargePaidEvent;
 import com.Hospital.api.modules.booking.repository.BookingRepository;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
@@ -838,19 +839,29 @@ public class PaymentServicesImpl implements IPaymentServices {
         }
         LocalDate today = LocalDate.now(DateCommon.ZONE);
 
-        // Room Fee
-        long days = DateCommon.getDaysBetween(hospitalAdmission.getAdmissionDate(), today) + 1;
+        // Room Fee: one line per stay. After a department transfer, each earlier room is charged for
+        // the days up to the transfer day, and the current room from that day.
+        List<InvoiceDetailsRequest> details = new ArrayList<>();
+        for (DepartmentTransfer transfer : hospitalAdmission.getAcceptedTransfers()) {
+            long previousDays = DateCommon.getDaysBetween(
+                    transfer.getPreviousRoomStartDate(), transfer.getTransferDate());
+            if (previousDays > 0) {
+                details.add(InvoiceDetailsRequest.of(
+                        roomLabel(transfer.getPreviousRoomType()),
+                        BigDecimal.valueOf(previousDays),
+                        transfer.getPreviousRoomFee()
+                ));
+            }
+        }
+        long days = DateCommon.getDaysBetween(hospitalAdmission.getCurrentRoomStartDate(), today) + 1;
         Room room = hospitalAdmission.getRoom();
-        InvoiceDetailsRequest roomFee = InvoiceDetailsRequest.of(
-                room.getRoomType() == RoomType.TREATMENT_ROOM_STANDARD
-                        ? "Phòng điều trị thường"
-                        : "Phòng dịch vụ",
+        details.add(InvoiceDetailsRequest.of(
+                roomLabel(room.getRoomType()),
                 BigDecimal.valueOf(days),
                 hospitalAdmission.getRoomFee()
-        );
+        ));
 
         // Medicine Fee
-        List<InvoiceDetailsRequest> details = new ArrayList<>(List.of(roomFee));
         details.addAll(treatmentMedicineServices.getTreatmentMedicineInvoices(hospitalAdmission));
 
         // Inpatient tests that were not paid on their own at the cashier
@@ -928,6 +939,10 @@ public class PaymentServicesImpl implements IPaymentServices {
                     surplus, hospitalAdmission.getHospitalAdmissionCode());
         }
         savePaymentEvent(event, refund.getTransactionId(), outcome);
+    }
+
+    private static String roomLabel(RoomType roomType) {
+        return roomType == RoomType.TREATMENT_ROOM_STANDARD ? "Phòng điều trị thường" : "Phòng dịch vụ";
     }
 
     private Transaction getHospitalAdmissionTransaction(

@@ -672,7 +672,11 @@ public class ScheduleDoctorServicesImpl implements IScheduleDoctorServices {
     @Override
     public DoctorSchedule doctorGetScheduleById(String authorization,
                                                 UUID doctorScheduleId) {
-        Doctor doctor = doctorServices.getDoctorByToken(authorization);
+        return doctorGetScheduleById(doctorServices.getDoctorByToken(authorization), doctorScheduleId);
+    }
+
+    @Override
+    public DoctorSchedule doctorGetScheduleById(Doctor doctor, UUID doctorScheduleId) {
         DoctorSchedule doctorSchedule = doctorScheduleRepository.findById(doctorScheduleId)
                 .orElseThrow(() -> new NotFoundException("Doctor schedule not found"));
 

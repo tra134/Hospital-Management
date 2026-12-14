@@ -34,10 +34,19 @@ import com.Hospital.api.modules.staff.service.ILaboratoryTechnicianServices;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import com.Hospital.api.modules.examination.dto.request.CreateMedicalTestRequest;
+import com.Hospital.api.modules.notification.constant.StaffNotificationRole;
+import com.Hospital.api.modules.notification.constant.StaffNotificationType;
+import com.Hospital.api.modules.notification.event.StaffNotificationEvent;
+import com.Hospital.api.modules.schedule.entity.DoctorSchedule;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -50,9 +59,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,6 +89,8 @@ class MedicalTestServiceTest {
     private RoomRepository roomRepository;
     @Mock
     private IAccountServices accountServices;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private MedicalTestServicesImpl service;
@@ -305,7 +318,7 @@ class MedicalTestServiceTest {
         room.setRoomType(RoomType.LABORATORY_ROOM_NORMAL);
         room.setMedicalTestQueueNumber(8);
         room.setMedicalTestQueueNumberMax(10);
-        when(roomServices.findRoomById(1)).thenReturn(room);
+        when(roomServices.findRoomByIdForUpdate(1)).thenReturn(room);
 
         Map<String, String> result = service.getNextQueueNumber(1);
 
@@ -319,7 +332,7 @@ class MedicalTestServiceTest {
         room.setRoomType(RoomType.LABORATORY_ROOM_NORMAL);
         room.setMedicalTestQueueNumber(10);
         room.setMedicalTestQueueNumberMax(10);
-        when(roomServices.findRoomById(1)).thenReturn(room);
+        when(roomServices.findRoomByIdForUpdate(1)).thenReturn(room);
 
         assertThatThrownBy(() -> service.getNextQueueNumber(1)).isInstanceOf(BadRequestException.class);
     }
@@ -329,7 +342,7 @@ class MedicalTestServiceTest {
     void queueNumber_wrongRoomType() {
         Room room = new Room();
         room.setRoomType(RoomType.EXAMINATION_ROOM);
-        when(roomServices.findRoomById(1)).thenReturn(room);
+        when(roomServices.findRoomByIdForUpdate(1)).thenReturn(room);
 
         assertThatThrownBy(() -> service.getNextQueueNumber(1)).isInstanceOf(BadRequestException.class);
     }
@@ -483,5 +496,138 @@ class MedicalTestServiceTest {
         profile.setAccount(account);
         profile.setDeleted(deleted);
         return profile;
+    }
+
+    // ---- queue number lock and notifications ----
+
+    private Room labRoom(int id, int max) {
+        Room room = new Room();
+        room.setRoomId(id);
+        room.setRoomType(RoomType.LABORATORY_ROOM_NORMAL);
+        room.setMedicalTestQueueNumberMax(max);
+        return room;
+    }
+
+    private MedicalService givenService() {
+        MedicalService medicalService = new MedicalService();
+        medicalService.setServiceId(5);
+        medicalService.setServiceName("Công thức máu");
+        medicalService.setPrice(50_000);
+        when(medicalServiceServices.findMedicalServiceById(5)).thenReturn(medicalService);
+        return medicalService;
+    }
+
+    private List<StaffNotificationEvent> publishedEvents(int times) {
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, times(times)).publishEvent(captor.capture());
+        return captor.getAllValues().stream().map(StaffNotificationEvent.class::cast).toList();
+    }
+
+    @Test
+    @DisplayName("A new test takes its queue number from the room re-read under a row lock")
+    void createTest_numbersUnderRowLock() {
+        MedicalService medicalService = givenService();
+        Room candidate = labRoom(9, 3);
+        Room locked = labRoom(9, 7);   // another request already took 4..7 before the lock was granted
+        when(roomRepository.findLaboratoryRoom(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(candidate)));
+        when(roomRepository.findByIdForUpdate(9)).thenReturn(Optional.of(locked));
+        when(medicalTestRepository.save(any(MedicalTest.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MedicalTest created = service.createMedicalTest(
+                new CreateMedicalTestRequest(5, "n"), new MedicalExaminationRecord(), null);
+
+        assertThat(created.getQueueNumber()).isEqualTo(8);
+        assertThat(locked.getMedicalTestQueueNumberMax()).isEqualTo(8);
+        assertThat(created.getRoom()).isSameAs(locked);
+        verify(roomRepository).save(locked);
+        assertThat(medicalService).isNotNull();
+    }
+
+    @Test
+    @DisplayName("An outpatient test is announced to the lab and to the cashier")
+    void createTest_outpatientNotifiesLabAndCashier() {
+        givenService();
+        when(roomRepository.findLaboratoryRoom(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(labRoom(1, 0))));
+        when(roomRepository.findByIdForUpdate(1)).thenReturn(Optional.of(labRoom(1, 0)));
+        when(medicalTestRepository.save(any(MedicalTest.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.createMedicalTest(new CreateMedicalTestRequest(5, null), new MedicalExaminationRecord(), null);
+
+        List<StaffNotificationEvent> events = publishedEvents(2);
+        assertThat(events).extracting(StaffNotificationEvent::recipientRole)
+                .containsExactly(StaffNotificationRole.LABORATORY_TECHNICIAN, StaffNotificationRole.CASHIER);
+        assertThat(events).extracting(StaffNotificationEvent::type)
+                .containsExactly(StaffNotificationType.MEDICAL_TEST_ORDERED, StaffNotificationType.PAYMENT_REQUIRED);
+    }
+
+    @Test
+    @DisplayName("An inpatient test is billed at discharge, so only the lab is told")
+    void createTest_inpatientNotifiesLabOnly() {
+        givenService();
+        Room admissionLab = labRoom(2, 0);
+        admissionLab.setRoomType(RoomType.LABORATORY_ROOM_ADMISSION);
+        when(roomRepository.findLaboratoryRoom(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(admissionLab)));
+        when(roomRepository.findByIdForUpdate(2)).thenReturn(Optional.of(admissionLab));
+        when(medicalTestRepository.save(any(MedicalTest.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.createMedicalTest(new CreateMedicalTestRequest(5, null), null, new HospitalAdmission());
+
+        assertThat(publishedEvents(1).get(0).recipientRole()).isEqualTo(StaffNotificationRole.LABORATORY_TECHNICIAN);
+    }
+
+    @Test
+    @DisplayName("A finished result is sent to the doctor who ordered the test")
+    void complete_notifiesOrderingDoctor() throws Exception {
+        Doctor doctor = new Doctor();
+        doctor.setStaffId(UUID.randomUUID());
+        DoctorSchedule schedule = new DoctorSchedule();
+        schedule.setDoctor(doctor);
+        MedicalExaminationRecord record = new MedicalExaminationRecord();
+        record.setDoctorSchedule(schedule);
+        record.setPatientProfile(profile(account(), false));
+        MedicalService medicalService = new MedicalService();
+        medicalService.setServiceName("X-quang");
+
+        MedicalTest test = test(MedicalTestState.PROCESSING);
+        test.setMedicalExaminationRecord(record);
+        test.setMedicalService(medicalService);
+        LaboratoryTechnician technician = technician();
+        test.setLaboratoryTechnician(technician);
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician);
+        when(cloudinaryServices.uploadFile((MultipartFile) null)).thenReturn("url");
+
+        service.completeMedicalTest("t", test.getMedicalTestId(), new CompleteMedicalTestRequest(null, "ok"));
+
+        StaffNotificationEvent event = publishedEvents(1).get(0);
+        assertThat(event.recipientStaffId()).isEqualTo(doctor.getStaffId());
+        assertThat(event.type()).isEqualTo(StaffNotificationType.MEDICAL_TEST_RESULT_READY);
+        assertThat(event.referenceId()).isEqualTo(test.getMedicalTestId().toString());
+    }
+
+    @Test
+    @DisplayName("A result of an inpatient test goes to the admission's doctor")
+    void complete_inpatientNotifiesAdmissionDoctor() throws Exception {
+        Doctor doctor = new Doctor();
+        doctor.setStaffId(UUID.randomUUID());
+        HospitalAdmission admission = new HospitalAdmission();
+        admission.setDoctor(doctor);
+        admission.setPatientProfile(profile(account(), false));
+        MedicalService medicalService = new MedicalService();
+        medicalService.setServiceName("Siêu âm");
+
+        MedicalTest test = test(MedicalTestState.PROCESSING);
+        test.setHospitalAdmission(admission);
+        test.setMedicalService(medicalService);
+        LaboratoryTechnician technician = technician();
+        test.setLaboratoryTechnician(technician);
+        when(laboratoryTechnicianServices.getLaboratoryTechnicianByToken("t")).thenReturn(technician);
+        when(cloudinaryServices.uploadFile((MultipartFile) null)).thenReturn("url");
+
+        service.completeMedicalTest("t", test.getMedicalTestId(), new CompleteMedicalTestRequest(null, "ok"));
+
+        assertThat(publishedEvents(1).get(0).recipientStaffId()).isEqualTo(doctor.getStaffId());
     }
 }

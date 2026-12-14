@@ -139,7 +139,11 @@ class PersistenceModelTest {
                     }
                     String hql = query.value().replaceAll("%:(\\w+)%", ":$1");
                     try {
-                        session.createQuery(hql, Object.class);
+                        if (method.isAnnotationPresent(org.springframework.data.jpa.repository.Modifying.class)) {
+                            session.createMutationQuery(hql);
+                        } else {
+                            session.createQuery(hql, Object.class);
+                        }
                     } catch (RuntimeException e) {
                         throw new AssertionError(method.getDeclaringClass().getSimpleName() + "."
                                 + method.getName() + ": " + e.getMessage(), e);

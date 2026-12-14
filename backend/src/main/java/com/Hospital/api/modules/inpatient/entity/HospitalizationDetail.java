@@ -18,7 +18,13 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "hospitalization_detail")
+@Table(
+        name = "hospitalization_detail",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_hospitalization_detail_admission_date",
+                columnNames = {"hospital_admission_hospital_admission_id", "hospitalization_date"}
+        )
+)
 @Getter
 @Setter
 @NoArgsConstructor
