@@ -6,6 +6,10 @@ import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.modules.patient.entity.Patient;
 import com.Hospital.api.modules.patient.entity.PatientProfile;
 import jakarta.persistence.LockModeType;
+import com.Hospital.api.modules.organization.entity.Department;
+import com.Hospital.api.modules.staff.entity.Doctor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -24,6 +28,12 @@ public interface HospitalAdmissionRepository extends JpaRepository<HospitalAdmis
             HospitalAdmissionState state,
             String patientProfileFullName
     );
+
+    Page<HospitalAdmission> findByDoctorAndStateAndDeletedIsFalseOrderByAdmissionDateDesc(
+            Doctor doctor, HospitalAdmissionState state, Pageable pageable);
+
+    Page<HospitalAdmission> findByDepartmentAndStateAndDeletedIsFalseOrderByAdmissionDateDesc(
+            Department department, HospitalAdmissionState state, Pageable pageable);
 
     Optional<HospitalAdmission> findByHospitalAdmissionCodeAndDeletedIsFalse(String hospitalAdmissionCode);
 

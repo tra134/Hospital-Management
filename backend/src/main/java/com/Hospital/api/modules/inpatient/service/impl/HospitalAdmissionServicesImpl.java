@@ -7,9 +7,17 @@ import com.Hospital.api.modules.organization.constant.RoomType;
 import com.Hospital.api.modules.inpatient.dto.request.HospitalAdmissionDetailsRequest;
 import com.Hospital.api.modules.inpatient.dto.request.UpdateRoomHospitalAdmissionRequest;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
+import com.Hospital.api.common.dto.PaginationResponse;
+import com.Hospital.api.modules.inpatient.dto.response.DoctorHospitalAdmissionResponse;
+import com.Hospital.api.modules.staff.entity.Doctor;
 import com.Hospital.api.modules.staff.entity.Nurse;
+import com.Hospital.api.modules.staff.service.IDoctorServices;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import com.Hospital.api.modules.organization.entity.Room;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.ConflictException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.inpatient.repository.HospitalAdmissionRepository;
 import com.Hospital.api.modules.inpatient.service.IDischargeServices;
 import com.Hospital.api.modules.inpatient.service.IHospitalAdmissionServices;
@@ -34,6 +42,7 @@ import static com.Hospital.api.common.util.DateCommon.ZONE;
 public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices {
     private final IRoomServices roomServices;
     private final INurseServices nurseServices;
+    private final IDoctorServices doctorServices;
     private final IDischargeServices dischargeServices;
     private final HospitalAdmissionRepository hospitalAdmissionRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -41,12 +50,14 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
     public HospitalAdmissionServicesImpl(
             IRoomServices roomServices,
             INurseServices nurseServices,
+            IDoctorServices doctorServices,
             IDischargeServices dischargeServices,
             HospitalAdmissionRepository hospitalAdmissionRepository,
             ApplicationEventPublisher eventPublisher
     ) {
         this.roomServices = roomServices;
         this.nurseServices = nurseServices;
+        this.doctorServices = doctorServices;
         this.dischargeServices = dischargeServices;
         this.hospitalAdmissionRepository = hospitalAdmissionRepository;
         this.eventPublisher = eventPublisher;
@@ -65,7 +76,7 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
                 );
 
         if (optionalHospitalAdmission.isEmpty()) {
-            throw new BadRequestException("Hospital admission not found");
+            throw new NotFoundException("Hospital admission not found");
         }
 
         HospitalAdmission hospitalAdmission = optionalHospitalAdmission.get();
@@ -87,7 +98,7 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
             throw new BadRequestException("Nurse does not have permission to update this room");
         }
         if (room.getBeingUsed() != null && room.getBeingUsed() >= room.getCapacity()) {
-            throw new BadRequestException("Room is full", 10062);
+            throw new ConflictException("Room is full", 10062);
         }
 
         hospitalAdmission.setRoom(room);
@@ -116,7 +127,7 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
                 .findByHospitalAdmissionCodeAndDeletedIsFalse(hospitalAdmissionCode);
 
         if (optionalHospitalAdmission.isEmpty()) {
-            throw new BadRequestException("Hospital admission not found");
+            throw new NotFoundException("Hospital admission not found");
         }
 
         HospitalAdmission hospitalAdmission = optionalHospitalAdmission.get();
@@ -147,7 +158,7 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
         Optional<HospitalAdmission> hospitalAdmission = hospitalAdmissionRepository
                 .findByHospitalAdmissionIdAndDeletedIsFalse(hospitalAdmissionId);
         if (hospitalAdmission.isEmpty()) {
-            throw new BadRequestException("Hospitalization not found", 404);
+            throw new NotFoundException("Hospitalization not found", 404);
         }
 
         return hospitalAdmission.get();
@@ -222,5 +233,29 @@ public class HospitalAdmissionServicesImpl implements IHospitalAdmissionServices
         // The discharge summary is emailed once the discharge is committed, not when it is paid.
         eventPublisher.publishEvent(new DischargeConfirmedEvent(hospitalAdmission.getHospitalAdmissionId()));
         return true;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaginationResponse<DoctorHospitalAdmissionResponse> getDoctorHospitalAdmissions(
+            String doctorAuthorization,
+            HospitalAdmissionState state,
+            int page,
+            int limit
+    ) {
+        Doctor doctor = doctorServices.getDoctorByToken(doctorAuthorization);
+        var pageable = PageRequest.of(Math.max(page - 1, 0), Math.max(limit, 1));
+        Page<HospitalAdmission> result = doctor.isHeadOfDepartment() && doctor.getDepartment() != null
+                ? hospitalAdmissionRepository.findByDepartmentAndStateAndDeletedIsFalseOrderByAdmissionDateDesc(
+                        doctor.getDepartment(), state, pageable)
+                : hospitalAdmissionRepository.findByDoctorAndStateAndDeletedIsFalseOrderByAdmissionDateDesc(
+                        doctor, state, pageable);
+        return PaginationResponse.<DoctorHospitalAdmissionResponse>builder()
+                .page(Math.max(page, 1))
+                .limit(Math.max(limit, 1))
+                .totalPages(result.getTotalPages())
+                .totalItems((int) result.getTotalElements())
+                .items(result.getContent().stream().map(DoctorHospitalAdmissionResponse::from).toList())
+                .build();
     }
 }

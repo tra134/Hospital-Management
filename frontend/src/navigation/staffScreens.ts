@@ -26,6 +26,7 @@ import { DoctorHistoryScreen } from '../screens/staff/doctor/DoctorHistoryScreen
 import { HeadDoctorScheduleScreen } from '../screens/staff/head/HeadDoctorScheduleScreen';
 import { HeadNurseScheduleScreen } from '../screens/staff/head/HeadNurseScheduleScreen';
 import { DepartmentTransfersScreen } from '../screens/staff/transfer/DepartmentTransfersScreen';
+import { DoctorInpatientsScreen } from '../screens/staff/doctor/DoctorInpatientsScreen';
 import { DoctorTransferScreen } from '../screens/staff/transfer/DoctorTransferScreen';
 import { StaffNotificationsScreen } from '../screens/staff/notifications/StaffNotificationsScreen';
 
@@ -57,6 +58,7 @@ export const staffScreenComponents: Record<StaffScreenName, React.ComponentType<
   HeadDoctorSchedule: HeadDoctorScheduleScreen,
   HeadNurseSchedule: HeadNurseScheduleScreen,
   DepartmentTransfers: DepartmentTransfersScreen,
+  DoctorInpatients: DoctorInpatientsScreen,
   DoctorTransfer: DoctorTransferScreen,
   StaffNotifications: StaffNotificationsScreen,
 };

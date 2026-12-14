@@ -44,6 +44,7 @@ import com.Hospital.api.modules.inpatient.dto.request.InvoiceDetailsRequest;
 import com.Hospital.api.modules.payment.dto.response.PaymentResponse;
 import com.Hospital.api.modules.inpatient.dto.response.HospitalAdmissionResponse;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
@@ -636,7 +637,7 @@ public class PaymentServicesImpl implements IPaymentServices {
                     );
 
             if (optional.isEmpty()) {
-                throw new BadRequestException("Not found medical test", 10010);
+                throw new NotFoundException("Not found medical test", 10010);
             }
             MedicalTest medicalTest = optional.get();
             if (medicalTest.getTransaction() != null &&
@@ -666,7 +667,7 @@ public class PaymentServicesImpl implements IPaymentServices {
             medicalTestRepository.save(medicalTest);
 
             return transaction;
-        } catch (BadRequestException e) {
+        } catch (BadRequestException | NotFoundException e) {
             throw e;
         } catch (Exception e) {
             System.out.println(e.getMessage());
@@ -684,7 +685,7 @@ public class PaymentServicesImpl implements IPaymentServices {
                             "HA" + request.referenceCode().substring(2)
                     );
             if (optional.isEmpty()) {
-                throw new BadRequestException("Not found hospital admission", 10010);
+                throw new NotFoundException("Not found hospital admission", 10010);
             }
             HospitalAdmission hospitalAdmission = optional.get();
             Discharge discharge = dischargeServices
@@ -711,7 +712,7 @@ public class PaymentServicesImpl implements IPaymentServices {
             discharge.setTransaction(transaction);
             dischargeServices.saveDischarge(discharge);
             return transaction;
-        } catch (BadRequestException e) {
+        } catch (BadRequestException | NotFoundException e) {
             throw e;
         } catch (Exception e) {
             System.out.println(e.getMessage());
@@ -729,7 +730,7 @@ public class PaymentServicesImpl implements IPaymentServices {
                             request.referenceCode()
                     );
             if (optional.isEmpty()) {
-                throw new BadRequestException("Not found hospital admission", 10010);
+                throw new NotFoundException("Not found hospital admission", 10010);
             }
             HospitalAdmission hospitalAdmission = optional.get();
             List<Transaction> advanceFees = hospitalAdmission.getTransactions()
@@ -751,7 +752,7 @@ public class PaymentServicesImpl implements IPaymentServices {
             transactionRepository.save(transaction);
 
             return transaction;
-        } catch (BadRequestException e) {
+        } catch (BadRequestException | NotFoundException e) {
             throw e;
         } catch (Exception e) {
             System.out.println(e.getMessage());
@@ -893,8 +894,10 @@ public class PaymentServicesImpl implements IPaymentServices {
                 .filter(t -> t.getPaymentType() == PaymentType.REFUND && t.getStatus() != TransactionStatus.FAILED)
                 .max(Comparator.comparing(Transaction::getCreatedAt));
         if (refund.isPresent()) {
-            return refund.get().getStatus() == TransactionStatus.SUCCESS
-                    ? "REFUNDED_TO_WALLET" : MANUAL_REFUND_REQUIRED;
+            if (refund.get().getStatus() != TransactionStatus.SUCCESS) {
+                return MANUAL_REFUND_REQUIRED;
+            }
+            return "CASH".equals(refund.get().getPaymentMethod()) ? "MANUAL_REFUND_PAID" : "REFUNDED_TO_WALLET";
         }
         Account account = hospitalAdmission.getPatientProfile() == null
                 ? null : hospitalAdmission.getPatientProfile().getAccount();

@@ -34,6 +34,8 @@ class PaymentRefundServiceTest {
     @Mock
     private PaymentEventRepository paymentEventRepository;
     @Mock
+    private com.Hospital.api.modules.payment.repository.TransactionRepository transactionRepository;
+    @Mock
     private MomoClient momoClient;
     @Mock
     private PlatformTransactionManager transactionManager;
@@ -44,7 +46,7 @@ class PaymentRefundServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PaymentRefundServicesImpl(paymentEventRepository, momoClient, transactionManager);
+        service = new PaymentRefundServicesImpl(paymentEventRepository, transactionRepository, momoClient, transactionManager);
         transactionId = UUID.randomUUID();
         late = new PaymentEvent();
         late.prePersist();
@@ -152,5 +154,65 @@ class PaymentRefundServiceTest {
         when(paymentEventRepository.findByIdForUpdate(late.getId())).thenReturn(Optional.of(late));
 
         assertThat(service.refundPendingLatePayments()).isZero();
+    }
+
+    private com.Hospital.api.modules.payment.entity.Transaction manualRefund() {
+        var refund = new com.Hospital.api.modules.payment.entity.Transaction();
+        refund.setTransactionId(transactionId);
+        refund.setPaymentType(com.Hospital.api.modules.payment.constant.PaymentType.REFUND);
+        refund.setStatus(com.Hospital.api.modules.payment.constant.TransactionStatus.PENDING);
+        refund.setFailureReason("MANUAL_REFUND_REQUIRED");
+        refund.setAmount(new java.math.BigDecimal("50000"));
+        return refund;
+    }
+
+    @Test
+    @DisplayName("Marking a manual refund paid sets it SUCCESS and records an event")
+    void markManualRefundPaid() {
+        var refund = manualRefund();
+        when(transactionRepository.findByIdForUpdate(transactionId)).thenReturn(Optional.of(refund));
+        when(paymentEventRepository.save(any(PaymentEvent.class))).thenAnswer(i -> i.getArgument(0));
+
+        var result = service.markManualRefundPaid(transactionId, "cashier@x.vn");
+
+        assertThat(refund.getStatus()).isEqualTo(com.Hospital.api.modules.payment.constant.TransactionStatus.SUCCESS);
+        assertThat(result.outcome()).isEqualTo("MANUAL_REFUND_PAID");
+        assertThat(result.amount()).isEqualTo("50000");
+        assertThat(result.message()).contains("cashier@x.vn");
+    }
+
+    @Test
+    @DisplayName("A refund that was already paid out, or is not a manual refund, is refused")
+    void markManualRefundPaid_refused() {
+        var paid = manualRefund();
+        paid.setStatus(com.Hospital.api.modules.payment.constant.TransactionStatus.SUCCESS);
+        when(transactionRepository.findByIdForUpdate(transactionId)).thenReturn(Optional.of(paid));
+        assertThatThrownBy(() -> service.markManualRefundPaid(transactionId, "c"))
+                .isInstanceOf(com.Hospital.api.common.exception.ConflictException.class);
+
+        var other = manualRefund();
+        other.setPaymentType(com.Hospital.api.modules.payment.constant.PaymentType.BOOKING);
+        when(transactionRepository.findByIdForUpdate(transactionId)).thenReturn(Optional.of(other));
+        assertThatThrownBy(() -> service.markManualRefundPaid(transactionId, "c"))
+                .isInstanceOf(BadRequestException.class);
+        verify(paymentEventRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Payment events are paged 1-based and can be filtered by outcome")
+    void paymentEvents_pagedAndFiltered() {
+        var page = new org.springframework.data.domain.PageImpl<>(List.of(late));
+        when(paymentEventRepository.findByOutcomeOrderByCreatedAtDesc(eq("LATE_PAYMENT_NEED_REFUND"),
+                eq(org.springframework.data.domain.PageRequest.of(1, 5)))).thenReturn(page);
+        when(paymentEventRepository.findAllByOrderByCreatedAtDesc(
+                eq(org.springframework.data.domain.PageRequest.of(0, 10)))).thenReturn(page);
+
+        var late2 = service.getLatePaymentsNeedingRefund(2, 5);
+        var all = service.getPaymentEvents(null, 1, 10);
+
+        assertThat(late2.page()).isEqualTo(2);
+        assertThat(late2.items()).hasSize(1);
+        assertThat(late2.items().get(0).outcome()).isEqualTo("LATE_PAYMENT_NEED_REFUND");
+        assertThat(all.items()).hasSize(1);
     }
 }

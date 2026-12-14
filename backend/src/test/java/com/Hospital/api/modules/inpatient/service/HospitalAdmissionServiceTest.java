@@ -21,6 +21,7 @@ import com.Hospital.api.modules.pharmacy.entity.PrescriptionItem;
 import com.Hospital.api.modules.staff.constant.NurseType;
 import com.Hospital.api.modules.staff.entity.Nurse;
 import com.Hospital.api.modules.staff.service.INurseServices;
+import com.Hospital.api.modules.staff.service.IDoctorServices;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,8 @@ class HospitalAdmissionServiceTest {
     private IRoomServices roomServices;
     @Mock
     private INurseServices nurseServices;
+    @Mock
+    private IDoctorServices doctorServices;
     @Mock
     private IDischargeServices dischargeServices;
     @Mock
@@ -120,7 +123,7 @@ class HospitalAdmissionServiceTest {
         when(roomServices.findRoomByIdForUpdate(8)).thenReturn(room);
 
         assertThatThrownBy(() -> service.updateRoomHospitalAdmission("t", new UpdateRoomHospitalAdmissionRequest(8, "HA1")))
-                .isInstanceOf(BadRequestException.class).hasMessage("Room is full");
+                .isInstanceOf(com.Hospital.api.common.exception.ConflictException.class).hasMessage("Room is full");
         assertThat(room.getBeingUsed()).isEqualTo(2);
         verify(roomServices, never()).saveRoom(any());
         assertThat(admission.getRoom()).isNull();

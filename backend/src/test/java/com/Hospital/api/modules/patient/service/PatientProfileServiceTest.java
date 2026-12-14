@@ -227,6 +227,36 @@ class PatientProfileServiceTest {
     }
 
     @Test
+    @DisplayName("Find patient code shows only the last 4 digits of the identity number")
+    void findPatientCode_masksIdentityNumber() {
+        Province province = new Province();
+        province.setProvinceId(79);
+        profile.setIdentityNumber("079123456789");
+        when(provinceRepository.findById(79)).thenReturn(Optional.of(province));
+        when(patientProfileRepository.findPatientProfilesByInfo("%tran thi hoa%", 1990, 79, Gender.MALE))
+                .thenReturn(List.of(profile));
+
+        var result = service.findPatientCode(new FindPatientCodeRequest("Trần Thị Hòa", 1990, 79, Gender.MALE));
+
+        assertThat(result.get(0).identityNumber()).isEqualTo("********6789");
+    }
+
+    @Test
+    @DisplayName("Patient profile JSON never contains the OTP fields")
+    void patientProfileJson_hidesOtp() throws Exception {
+        profile.setOtp("123456");
+        profile.setOtpCount(2);
+        profile.setOtpExpiredAt(java.time.Instant.now());
+        profile.setOtpCreatedAt(java.time.Instant.now());
+
+        String json = new com.fasterxml.jackson.databind.ObjectMapper()
+                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
+                .writeValueAsString(profile);
+
+        assertThat(json).doesNotContain("otp", "Otp");
+    }
+
+    @Test
     @DisplayName("Send OTP gives the same answer for an unknown profile and a wrong phone number")
     void sendOtp_uniformFailure() {
         UUID unknownId = UUID.randomUUID();

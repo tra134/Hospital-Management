@@ -316,7 +316,7 @@ public class PatientProfileServicesImpl implements IPatientProfileServices {
                         request.gender()
                 )
                 .stream()
-                .map(PatientProfileItemResponse::from)
+                .map(profile -> PatientProfileItemResponse.from(profile).withMaskedIdentity())
                 .toList();
     }
 

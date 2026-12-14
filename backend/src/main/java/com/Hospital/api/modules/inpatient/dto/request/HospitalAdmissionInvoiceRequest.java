@@ -14,7 +14,7 @@ public record HospitalAdmissionInvoiceRequest(
         String paymentCode,
         // When the advance payment is larger than the bill: the amount to give back
         BigDecimal refundAmount,
-        // NONE, WILL_REFUND_TO_WALLET, WILL_NEED_MANUAL_REFUND, REFUNDED_TO_WALLET or MANUAL_REFUND_REQUIRED
+        // NONE, WILL_REFUND_TO_WALLET, WILL_NEED_MANUAL_REFUND, REFUNDED_TO_WALLET, MANUAL_REFUND_REQUIRED or MANUAL_REFUND_PAID
         String refundStatus
 ) {
     /**

@@ -26,6 +26,7 @@ export const ERROR_CODE_MESSAGES: Record<number, string> = {
   10012: 'Đợt nhập viện đã được thanh toán nên không thể thay đổi nữa.',
   10062: 'Phòng điều trị đã đầy, hãy chọn phòng khác.',
   10074: 'Bệnh nhân đã có một đợt nhập viện đang mở.',
+  10075: 'Đơn thuốc đã thanh toán nên không thể sửa thuốc.',
 };
 
 /** Replaces a known error code or backend message by a friendly Vietnamese one; others stay as they are. */
@@ -166,7 +167,7 @@ export interface NotificationTarget {
 
 /** Screen to open for a notification, or null when this role has nothing to open for it. */
 export function notificationTarget(
-  n: Pick<StaffNotification, 'referenceType' | 'referenceId'>,
+  n: Pick<StaffNotification, 'referenceType' | 'referenceId'> & { type?: StaffNotification['type'] },
   role: string | null | undefined
 ): NotificationTarget | null {
   const id = n.referenceId ?? '';
@@ -182,6 +183,10 @@ export function notificationTarget(
     case 'PRESCRIPTION':
       return (id ? pick('PharmacistPrescriptionDetail', { prescriptionId: id }) : null) ?? pick('CashierPayment');
     case 'DEPARTMENT_TRANSFER':
+      // The answer to a transfer the doctor asked for: back to their inpatient list.
+      if (n.type === 'DEPARTMENT_TRANSFER_ACCEPTED' || n.type === 'DEPARTMENT_TRANSFER_REJECTED') {
+        return pick('DoctorInpatients') ?? pick('DepartmentTransfers');
+      }
       return pick('DepartmentTransfers');
     case 'HOSPITAL_ADMISSION':
       return pick('CashierPayment') ?? pick('InpatientBeds');
