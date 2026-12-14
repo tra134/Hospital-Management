@@ -97,9 +97,7 @@ const styles = StyleSheet.create({
   card: { marginBottom: spacing.md },
   title: { ...typography.h3, color: colors.text, marginBottom: spacing.sm },
   row: {
-    paddingVertical: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    paddingVertical: spacing.md,
   },
   date: { ...typography.button, color: colors.primary },
   text: { ...typography.body, color: colors.text },

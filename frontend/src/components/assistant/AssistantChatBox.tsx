@@ -147,6 +147,7 @@ export const AssistantChatBox: React.FC<AssistantChatBoxProps> = ({ medicalExami
                 testID={isUser ? 'assistant-message-user' : 'assistant-message-assistant'}
                 style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}
               >
+                {isUser ? null : <Ionicons name="sparkles-outline" size={14} color={colors.primary} style={styles.sparkle} />}
                 {m.imageUri ? <Image source={{ uri: m.imageUri }} style={styles.messageImage} /> : null}
                 <Text style={styles.text}>{m.content}</Text>
                 {m.sources && m.sources.length > 0 ? (
@@ -172,7 +173,7 @@ export const AssistantChatBox: React.FC<AssistantChatBoxProps> = ({ medicalExami
             onPress={() => setImage(null)}
             style={styles.previewRemove}
           >
-            <Ionicons name="close-circle" size={22} color={colors.textSecondary} />
+            <Ionicons name="close-circle-outline" size={22} color={colors.textSecondary} />
           </Pressable>
         </View>
       ) : null}
@@ -231,10 +232,11 @@ const styles = StyleSheet.create({
     maxWidth: '85%',
     borderRadius: borderRadius.md,
     padding: spacing.sm + 2,
-    borderWidth: 1,
+    paddingHorizontal: spacing.md,
   },
-  bubbleUser: { backgroundColor: colors.borderLight, borderColor: colors.border },
-  bubbleAssistant: { backgroundColor: colors.surface, borderColor: colors.border },
+  bubbleUser: { backgroundColor: colors.primaryLight, borderBottomRightRadius: borderRadius.sm },
+  bubbleAssistant: { backgroundColor: colors.surfaceAlt, borderBottomLeftRadius: borderRadius.sm },
+  sparkle: { marginBottom: spacing.xs },
   text: { ...typography.body, color: colors.text },
   messageImage: { width: 160, height: 160, borderRadius: borderRadius.sm, marginBottom: spacing.xs },
   preview: { alignSelf: 'flex-start', marginTop: spacing.sm },
@@ -249,10 +251,8 @@ const styles = StyleSheet.create({
     flex: 1,
     ...typography.body,
     color: colors.text,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.xl,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     maxHeight: 120,

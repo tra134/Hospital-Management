@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, typography, shadows } from '../../theme';
+import { colors, spacing, borderRadius, typography } from '../../theme';
 import { AssistantChatBox } from './AssistantChatBox';
 
 interface AssistantBubbleProps {
@@ -43,9 +43,10 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ hidden = false
       {/* Kept mounted while closed so the conversation survives toggling. */}
       <View testID="assistant-panel" style={[styles.panel, panelPosition, !open && styles.hidden]}>
         <View style={styles.header}>
+          <Ionicons name="sparkles-outline" size={20} color={colors.primary} style={styles.sparkle} />
           <Text style={styles.title}>Trợ lý Hospital Management</Text>
           <Pressable accessibilityLabel="Đóng trợ lý" onPress={() => setOpen(false)} hitSlop={8}>
-            <Ionicons name="close" size={22} color={colors.text} />
+            <Ionicons name="close-outline" size={24} color={colors.text} />
           </Pressable>
         </View>
         <View style={styles.body}>
@@ -60,7 +61,7 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ hidden = false
           onPress={() => setOpen((v) => !v)}
           style={[styles.bubble, { right, bottom }]}
         >
-          <Ionicons name={open ? 'close' : 'chatbubble-ellipses'} size={26} color={colors.white} />
+          <Ionicons name={open ? 'close-outline' : 'sparkles-outline'} size={26} color={colors.white} />
         </Pressable>
       ) : null}
     </View>
@@ -78,16 +79,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadows.lg,
   },
   panel: {
     position: 'absolute',
     backgroundColor: colors.background,
     borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: 'hidden',
-    ...shadows.lg,
   },
   header: {
     flexDirection: 'row',
@@ -95,10 +92,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
   },
+  sparkle: { marginRight: spacing.sm },
   title: { ...typography.button, color: colors.text, flex: 1 },
   body: { flex: 1, padding: spacing.sm },
 });

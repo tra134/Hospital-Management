@@ -9,9 +9,8 @@ import {
   Linking,
   useWindowDimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, borderRadius, shadows } from '../../theme';
+import { colors, spacing, typography, borderRadius } from '../../theme';
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -39,7 +38,6 @@ const MAX_WIDTH = 1100;
 const PADDING = spacing.lg;
 const GAP = spacing.md;
 
-const BANNER_IMAGE = 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=800&q=80';
 
 const roleLabels: Record<string, string> = {
   User: 'Bệnh nhân',
@@ -70,7 +68,7 @@ const patientTiles: { title: string; description: string; icon: IconName; route:
 
 // Tiles shown to every role.
 const commonTiles: { title: string; description: string; icon: IconName; route: TileRoute }[] = [
-  { title: 'Hỏi trợ lý', description: 'Giải đáp nhanh các thắc mắc về sức khỏe', icon: 'chatbubbles-outline', route: 'Assistant' },
+  { title: 'Hỏi trợ lý', description: 'Giải đáp nhanh các thắc mắc về sức khỏe', icon: 'sparkles-outline', route: 'Assistant' },
 ];
 
 // Tiles shown only to admins.
@@ -144,15 +142,11 @@ export const DashboardScreen: React.FC = () => {
         >
           {/* Greeting banner */}
           <View style={styles.banner}>
-            <Image source={{ uri: BANNER_IMAGE }} style={styles.bannerImage} resizeMode="cover" />
-            <LinearGradient
-              colors={['rgba(2, 62, 138, 0.92)', 'rgba(0, 119, 182, 0.7)', 'rgba(0, 180, 216, 0.25)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.bannerOverlay}
-            />
             <View style={styles.bannerContent}>
-              <Text style={styles.bannerHello}>Xin chào,</Text>
+              <View style={styles.bannerHelloRow}>
+                <Ionicons name="sparkles-outline" size={18} color={colors.primary} />
+                <Text style={styles.bannerHello}>Xin chào,</Text>
+              </View>
               <Text style={styles.bannerName}>{user.fullName}</Text>
               <Text style={styles.bannerText}>Vai trò: {roleLabels[user.role] ?? user.role}</Text>
               {isNurse && user.nurseType ? (
@@ -185,7 +179,7 @@ export const DashboardScreen: React.FC = () => {
                   <Text style={styles.tileTitle}>{t.title}</Text>
                   <Text style={styles.tileText}>{t.description}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={colors.textLight} />
+                <Ionicons name="chevron-forward-outline" size={20} color={colors.textLight} />
               </TouchableOpacity>
             ))}
           </View>
@@ -197,7 +191,7 @@ export const DashboardScreen: React.FC = () => {
 
           {/* Emergency notice */}
           <View style={styles.emergency}>
-            <Ionicons name="alert-circle" size={28} color={colors.white} />
+            <Ionicons name="alert-circle-outline" size={28} color={colors.error} />
             <View style={styles.flex}>
               <Text style={styles.emergencyTitle}>Cấp cứu: gọi 115</Text>
               <Text style={styles.emergencyText}>
@@ -240,16 +234,15 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: MAX_WIDTH + PADDING * 2, alignSelf: 'center', paddingHorizontal: PADDING },
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  sectionTitle: { ...typography.h2, color: colors.primaryDark, marginTop: spacing.xl, marginBottom: spacing.md },
+  sectionTitle: { ...typography.h2, color: colors.text, marginTop: spacing.xl, marginBottom: spacing.md },
 
-  banner: { minHeight: 220, borderRadius: borderRadius.xl, overflow: 'hidden', justifyContent: 'center' },
-  bannerImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  bannerOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  banner: { minHeight: 200, borderRadius: borderRadius.xl, backgroundColor: colors.tint[200], justifyContent: 'center' },
   bannerContent: { padding: spacing.xl },
-  bannerHello: { ...typography.body, color: colors.white, opacity: 0.9 },
-  bannerName: { ...typography.h1, color: colors.white, marginBottom: spacing.sm },
-  bannerText: { ...typography.body, color: colors.white },
-  bannerSub: { ...typography.bodySmall, color: colors.white, opacity: 0.9, marginTop: spacing.md },
+  bannerHelloRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  bannerHello: { ...typography.body, color: colors.textSecondary },
+  bannerName: { ...typography.h1, color: colors.text, marginBottom: spacing.sm },
+  bannerText: { ...typography.body, color: colors.text },
+  bannerSub: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.md },
 
   tile: {
     flexDirection: 'row',
@@ -258,19 +251,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
   },
   tileIcon: {
     width: 52,
     height: 52,
-    borderRadius: 26,
+    borderRadius: borderRadius.full,
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileTitle: { ...typography.body, fontWeight: '600', color: colors.text, marginBottom: spacing.xs },
+  tileTitle: { ...typography.body, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
   tileText: { ...typography.bodySmall, color: colors.textSecondary },
   note: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.md },
 
@@ -278,15 +268,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     alignItems: 'flex-start',
-    backgroundColor: colors.error,
+    backgroundColor: colors.errorSoft,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
     marginTop: spacing.xl,
   },
-  emergencyTitle: { ...typography.h3, color: colors.white },
-  emergencyText: { ...typography.bodySmall, color: colors.white, marginTop: spacing.xs },
+  emergencyTitle: { ...typography.h3, color: colors.error },
+  emergencyText: { ...typography.bodySmall, color: colors.text, marginTop: spacing.xs },
 
-  tipCard: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, overflow: 'hidden', ...shadows.sm },
+  tipCard: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, overflow: 'hidden' },
   tipImage: { width: '100%', aspectRatio: 16 / 10 },
   tipBody: { padding: spacing.md },
   tipLink: { ...typography.bodySmall, color: colors.primary, marginTop: spacing.sm },

@@ -98,15 +98,13 @@ export const DemoLoginPanel: React.FC = () => {
 const styles = StyleSheet.create({
   container: { marginTop: spacing.lg },
   divider: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
-  line: { flex: 1, height: 1, backgroundColor: colors.border },
+  line: { flex: 1, height: 1, backgroundColor: colors.borderLight },
   dividerText: { ...typography.caption, color: colors.textLight, marginHorizontal: spacing.sm },
   panel: {
     marginTop: spacing.md,
     padding: spacing.md,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
   },
   hint: { ...typography.bodySmall, color: colors.textSecondary, marginBottom: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
@@ -117,10 +115,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
     marginTop: spacing.sm,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.full,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   tileDimmed: { opacity: 0.5 },
   iconWrap: {

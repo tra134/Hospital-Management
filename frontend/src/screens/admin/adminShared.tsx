@@ -78,7 +78,7 @@ export const SearchBar: React.FC<{ placeholder: string; onSearch: (text: string)
         value={text}
         onChangeText={setText}
         placeholder={placeholder}
-        leftIcon="search"
+        leftIcon="search-outline"
         returnKeyType="search"
         onSubmitEditing={() => onSearch(text.trim())}
         containerStyle={adminStyles.searchInput}
@@ -150,10 +150,10 @@ export const adminStyles = StyleSheet.create({
   badge: {
     ...typography.caption,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: borderRadius.sm,
+    paddingVertical: 4,
+    borderRadius: borderRadius.full,
     overflow: 'hidden',
   },
   badgeActive: { backgroundColor: colors.surfaceAlt, color: colors.primary },
-  badgeDeleted: { backgroundColor: colors.error, color: colors.white },
+  badgeDeleted: { backgroundColor: colors.errorSoft, color: colors.error },
 });
