@@ -485,6 +485,20 @@ export interface DepartmentTransfer {
 /** AcceptDepartmentTransferRequest. doctorId may be left out by a head doctor (they take the patient). */
 export interface AcceptTransferForm { roomId: number; doctorId?: string }
 
+/** DoctorHospitalAdmissionResponse (GET /doctor/hospital-admissions) */
+export interface DoctorHospitalAdmission {
+  hospitalAdmissionId: string;
+  hospitalAdmissionCode: string;
+  patientName: string | null;
+  patientCode: string | null;
+  admissionDate: string | null;
+  state: 'WAITING_FOR_PAYMENT' | 'WAITING_FOR_TREATMENT' | 'BEING_TREATED' | 'DISCHARGED';
+  diagnosis: string | null;
+  departmentName: string | null;
+  roomName: string | null;
+  doctorName: string | null;
+}
+
 /** StaffNotificationType */
 export type StaffNotificationType =
   | 'MEDICAL_TEST_ORDERED'
@@ -540,6 +554,7 @@ export type StaffStackParamList = {
   HeadDoctorSchedule: undefined;
   HeadNurseSchedule: undefined;
   DepartmentTransfers: undefined;
+  DoctorInpatients: undefined;
   DoctorTransfer: { hospitalAdmissionId: string; patientName: string };
   StaffNotifications: undefined;
 };

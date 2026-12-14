@@ -1,6 +1,15 @@
 package com.Hospital.api.modules.payment.service.impl;
 
+import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.ConflictException;
+import com.Hospital.api.modules.payment.constant.PaymentType;
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
+import com.Hospital.api.modules.payment.dto.response.PaymentEventResponse;
+import com.Hospital.api.modules.payment.entity.Transaction;
+import com.Hospital.api.modules.payment.repository.TransactionRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import com.Hospital.api.modules.payment.client.MomoClient;
@@ -10,6 +19,7 @@ import com.Hospital.api.modules.payment.service.IPaymentRefundServices;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
@@ -25,15 +35,20 @@ public class PaymentRefundServicesImpl implements IPaymentRefundServices {
     static final String REFUNDED = "LATE_PAYMENT_REFUNDED";
     static final String REFUND_SUCCESS = "REFUND_SUCCESS";
     static final String REFUND_FAILED = "REFUND_FAILED";
+    static final String MANUAL_REFUND_REQUIRED = "MANUAL_REFUND_REQUIRED";
+    static final String MANUAL_REFUND_PAID = "MANUAL_REFUND_PAID";
 
     private final PaymentEventRepository paymentEventRepository;
+    private final TransactionRepository transactionRepository;
     private final MomoClient momoClient;
     private final TransactionTemplate transactionTemplate;
 
     public PaymentRefundServicesImpl(PaymentEventRepository paymentEventRepository,
+                                     TransactionRepository transactionRepository,
                                      MomoClient momoClient,
                                      PlatformTransactionManager transactionManager) {
         this.paymentEventRepository = paymentEventRepository;
+        this.transactionRepository = transactionRepository;
         this.momoClient = momoClient;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
@@ -50,6 +65,58 @@ public class PaymentRefundServicesImpl implements IPaymentRefundServices {
             results.add(transactionTemplate.execute(status -> refundEvent(event.getId())));
         }
         return results;
+    }
+
+    @Override
+    @Transactional
+    public PaymentEventResponse markManualRefundPaid(UUID refundTransactionId, String paidBy) {
+        Transaction refund = transactionRepository.findByIdForUpdate(refundTransactionId)
+                .orElseThrow(() -> new NotFoundException("Refund transaction not found"));
+        if (refund.getPaymentType() != PaymentType.REFUND
+                || !MANUAL_REFUND_REQUIRED.equals(refund.getFailureReason())) {
+            throw new BadRequestException("This transaction is not a refund waiting for a manual payout");
+        }
+        if (refund.getStatus() != TransactionStatus.PENDING) {
+            throw new ConflictException("This refund has already been paid out");
+        }
+        refund.setStatus(TransactionStatus.SUCCESS);
+        transactionRepository.save(refund);
+
+        PaymentEvent event = new PaymentEvent();
+        event.setProvider("HOSPITAL");
+        event.setTransactionId(refund.getTransactionId());
+        event.setOrderId(refund.getHospitalAdmission() == null
+                ? null : refund.getHospitalAdmission().getHospitalAdmissionCode());
+        event.setAmount(refund.getAmount().toPlainString());
+        event.setMessage("Cash refund handed to the patient, recorded by " + paidBy);
+        event.setSource("SYSTEM");
+        event.setOutcome(MANUAL_REFUND_PAID);
+        return PaymentEventResponse.from(paymentEventRepository.save(event));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaginationResponse<PaymentEventResponse> getPaymentEvents(String outcome, int page, int limit) {
+        var pageable = PageRequest.of(Math.max(page - 1, 0), Math.max(limit, 1));
+        return toPage(outcome == null || outcome.isBlank()
+                ? paymentEventRepository.findAllByOrderByCreatedAtDesc(pageable)
+                : paymentEventRepository.findByOutcomeOrderByCreatedAtDesc(outcome.trim(), pageable), page, limit);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaginationResponse<PaymentEventResponse> getLatePaymentsNeedingRefund(int page, int limit) {
+        return getPaymentEvents(NEED_REFUND, page, limit);
+    }
+
+    private static PaginationResponse<PaymentEventResponse> toPage(Page<PaymentEvent> result, int page, int limit) {
+        return PaginationResponse.<PaymentEventResponse>builder()
+                .page(Math.max(page, 1))
+                .limit(Math.max(limit, 1))
+                .totalPages(result.getTotalPages())
+                .totalItems((int) result.getTotalElements())
+                .items(result.getContent().stream().map(PaymentEventResponse::from).toList())
+                .build();
     }
 
     @Override

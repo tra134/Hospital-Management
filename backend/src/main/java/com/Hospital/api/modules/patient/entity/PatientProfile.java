@@ -9,6 +9,7 @@ import com.Hospital.api.modules.pharmacy.entity.MedicineReminder;
 import com.Hospital.api.modules.address.entity.Nation;
 import com.Hospital.api.modules.address.entity.Ward;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.Hospital.api.common.constant.Gender;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -71,10 +72,14 @@ public class PatientProfile {
     private boolean deleted;
 
     // --- OTP (sensitive — never expose via toString/equals) ---
+    @JsonIgnore
     private String otp;
+    @JsonIgnore
     private Integer otpCount;
 
+    @JsonIgnore
     private Instant otpExpiredAt;
+    @JsonIgnore
     private Instant otpCreatedAt;
 
     // --- Relationships ---

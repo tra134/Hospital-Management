@@ -31,6 +31,11 @@ describe('clinical screens: role mapping and linking', () => {
     expect(canOpenStaffScreen('HeadNurse', 'DepartmentTransfers')).toBe(true);
     expect(canOpenStaffScreen('Doctor', 'DepartmentTransfers')).toBe(false);
     expect(canOpenStaffScreen('Nurse', 'DepartmentTransfers')).toBe(false);
+    expect(canOpenStaffScreen('Doctor', 'DoctorInpatients')).toBe(true);
+    expect(canOpenStaffScreen('HeadDoctor', 'DoctorInpatients')).toBe(true);
+    expect(canOpenStaffScreen('Nurse', 'DoctorInpatients')).toBe(false);
+    expect(staffLinking.DoctorInpatients).toBe('staff/doctor/inpatients');
+    expect(staffTilesForRole('Doctor').map((t) => t.route)).toContain('DoctorInpatients');
     expect(canOpenStaffScreen('Doctor', 'DoctorTransfer')).toBe(true);
     expect(canOpenStaffScreen('HeadDoctor', 'DoctorTransfer')).toBe(true);
     expect(canOpenStaffScreen('Nurse', 'DoctorTransfer')).toBe(false);
@@ -88,6 +93,11 @@ describe('error codes and notification helpers', () => {
       params: { prescriptionId: 'p1' },
     });
     expect(notificationTarget({ referenceType: 'DEPARTMENT_TRANSFER', referenceId: 'd1' }, 'HeadNurse')?.name).toBe('DepartmentTransfers');
+    for (const type of ['DEPARTMENT_TRANSFER_ACCEPTED', 'DEPARTMENT_TRANSFER_REJECTED'] as const) {
+      expect(notificationTarget({ type, referenceType: 'DEPARTMENT_TRANSFER', referenceId: 'd1' }, 'Doctor')?.name).toBe('DoctorInpatients');
+      expect(notificationTarget({ type, referenceType: 'DEPARTMENT_TRANSFER', referenceId: 'd1' }, 'HeadDoctor')?.name).toBe('DoctorInpatients');
+    }
+    expect(notificationTarget({ type: 'DEPARTMENT_TRANSFER_REQUESTED', referenceType: 'DEPARTMENT_TRANSFER', referenceId: 'd1' }, 'HeadDoctor')?.name).toBe('DepartmentTransfers');
     expect(notificationTarget({ referenceType: 'DEPARTMENT_TRANSFER', referenceId: 'd1' }, 'Doctor')).toBeNull();
     expect(notificationTarget({ referenceType: 'HOSPITAL_ADMISSION', referenceId: 'a1' }, 'Cashier')?.name).toBe('CashierPayment');
     expect(notificationTarget({ referenceType: null, referenceId: null }, 'Cashier')).toBeNull();

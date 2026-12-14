@@ -15,6 +15,7 @@ import type {
   AcceptTransferForm,
   DepartmentTransfer,
   DepartmentTransferState,
+  DoctorHospitalAdmission,
   DoctorTest,
   HeadDoctorMember,
   HeadTreatmentRoom,
@@ -373,6 +374,14 @@ export const headScheduleApi = {
 
   nurseRoomWeek: (roomId: number) =>
     apiRequest<HeadNurseSchedule[]>(`/head-nurse/schedules/rooms/${roomId}/examination-room-schedules`),
+};
+
+/** The doctor's own inpatients (a head doctor sees the department). Page numbers start at 1. */
+export const doctorAdmissionApi = {
+  list: (page = 1, limit = 10) =>
+    apiRequest<Paginated<DoctorHospitalAdmission>>(
+      `/doctor/hospital-admissions?state=BEING_TREATED&page=${page}&limit=${limit}`,
+    ),
 };
 
 const TRANSFERS = '/department-transfers';

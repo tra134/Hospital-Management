@@ -4,6 +4,8 @@ import com.Hospital.api.modules.inpatient.constant.HospitalAdmissionState;
 import com.Hospital.api.modules.inpatient.dto.request.HospitalAdmissionDetailsRequest;
 import com.Hospital.api.modules.inpatient.dto.request.UpdateRoomHospitalAdmissionRequest;
 import com.Hospital.api.modules.inpatient.entity.HospitalAdmission;
+import com.Hospital.api.common.dto.PaginationResponse;
+import com.Hospital.api.modules.inpatient.dto.response.DoctorHospitalAdmissionResponse;
 import com.Hospital.api.modules.staff.entity.Nurse;
 
 import java.util.List;
@@ -39,5 +41,13 @@ public interface IHospitalAdmissionServices {
     boolean confirmDischarge(
             String inpatientNurseAuthorization,
             UUID hospitalizationId
+    );
+
+    /** Admissions of the treating doctor; a head doctor also sees the whole department. Page is 1-based. */
+    PaginationResponse<DoctorHospitalAdmissionResponse> getDoctorHospitalAdmissions(
+            String doctorAuthorization,
+            HospitalAdmissionState state,
+            int page,
+            int limit
     );
 }

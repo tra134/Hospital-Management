@@ -32,6 +32,15 @@ public record PatientProfileItemResponse(
         return build(patientProfile, false);
     }
 
+    /** Copy with the identity number reduced to its last 4 digits, for lookups open to any patient. */
+    public PatientProfileItemResponse withMaskedIdentity() {
+        String masked = identityNumber == null || identityNumber.length() <= 4
+                ? identityNumber
+                : "*".repeat(identityNumber.length() - 4) + identityNumber.substring(identityNumber.length() - 4);
+        return new PatientProfileItemResponse(patientProfileId, fullName, dateOfBirth, phoneNumber, masked, gender,
+                nationName, provinceName, districtName, wardName, streetName, email, patientCode, patientId);
+    }
+
     private static PatientProfileItemResponse build(PatientProfile patientProfile, boolean maskPhone) {
         return new PatientProfileItemResponse(
                 patientProfile.getPatientProfileId(),

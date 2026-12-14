@@ -12,6 +12,7 @@ const DOCTOR: StaffScreenName[] = [
   'DoctorTests',
   'DoctorAdmission',
   'DoctorHistory',
+  'DoctorInpatients',
   'DoctorTransfer',
   'StaffNotifications',
 ];
@@ -67,6 +68,7 @@ export const staffLinking: Record<StaffScreenName, string> = {
   HeadDoctorSchedule: 'staff/head-doctor/schedule',
   HeadNurseSchedule: 'staff/head-nurse/schedule',
   DepartmentTransfers: 'staff/transfers',
+  DoctorInpatients: 'staff/doctor/inpatients',
   DoctorTransfer: 'staff/doctor/transfer/:hospitalAdmissionId',
   StaffNotifications: 'staff/notifications',
 };
@@ -80,6 +82,7 @@ export const canOpenStaffScreen = (role: string | null | undefined, screen: Staf
 /** Screens without params that the dashboard shows as tiles. */
 export type StaffEntryScreen =
   | 'DoctorToday'
+  | 'DoctorInpatients'
   | 'NurseCheckIn'
   | 'NurseCounterBooking'
   | 'CashierPayment'
@@ -104,6 +107,7 @@ export interface StaffTile {
 
 const STAFF_TILES: StaffTile[] = [
   { title: 'Lịch khám hôm nay', description: 'Ca khám, bệnh nhân chờ và đang khám', icon: 'medkit-outline', route: 'DoctorToday' },
+  { title: 'Bệnh nhân nội trú', description: 'Bệnh nhân đang điều trị của bạn, gửi yêu cầu chuyển khoa', icon: 'people-circle-outline', route: 'DoctorInpatients' },
   { title: 'Tiếp nhận bệnh nhân', description: 'Kiểm tra mã đặt lịch và tạo hồ sơ khám', icon: 'clipboard-outline', route: 'NurseCheckIn' },
   { title: 'Đặt lịch tại quầy', description: 'Đặt lịch khám hôm nay cho bệnh nhân', icon: 'calendar-outline', route: 'NurseCounterBooking' },
   { title: 'Gọi số', description: 'Gọi số thứ tự tiếp theo của ca khám', icon: 'megaphone-outline', route: 'NurseQueue' },

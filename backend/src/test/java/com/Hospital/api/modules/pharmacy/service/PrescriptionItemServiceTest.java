@@ -43,4 +43,21 @@ class PrescriptionItemServiceTest {
                 .isInstanceOf(BadRequestException.class);
         verifyNoInteractions(medicineRepository, prescriptionItemRepository, prescriptionServices);
     }
+
+    @Test
+    @DisplayName("A prescription whose payment succeeded cannot be edited (error code 10075)")
+    void paid_blocksChanges() {
+        Prescription prescription = new Prescription();
+        com.Hospital.api.modules.payment.entity.Transaction paid = new com.Hospital.api.modules.payment.entity.Transaction();
+        paid.setStatus(com.Hospital.api.modules.payment.constant.TransactionStatus.SUCCESS);
+        prescription.setTransaction(paid);
+
+        assertThatThrownBy(() -> service.addMedicineToPrescription(prescription, null))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(e -> org.assertj.core.api.Assertions.assertThat(((BadRequestException) e).getStatusCode())
+                        .isEqualTo(10075));
+        assertThatThrownBy(() -> service.deleteMedicineFromPrescription(prescription, UUID.randomUUID()))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(medicineRepository, prescriptionItemRepository, prescriptionServices);
+    }
 }

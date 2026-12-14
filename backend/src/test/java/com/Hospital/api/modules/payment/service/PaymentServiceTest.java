@@ -1223,4 +1223,22 @@ class PaymentServiceTest {
                 new PayMedicalTestRequest("MT1", PaymentMethod.CASH, null, false), "o", null))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    @DisplayName("An unknown medical test or hospital admission is a 404 with its error code kept")
+    void notFound_keepsCode() {
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT9")).thenReturn(Optional.empty());
+        when(hospitalAdmissionRepository.findByHospitalAdmissionCodeAndDeletedIsFalse("HA9")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.createMedicalTestTransaction(
+                new PayMedicalTestRequest("MT9", PaymentMethod.CASH, null, false), "o", null))
+                .isInstanceOf(com.Hospital.api.common.exception.NotFoundException.class)
+                .satisfies(e -> assertThat(((com.Hospital.api.common.exception.NotFoundException) e).getErrorCode())
+                        .isEqualTo(10010));
+        assertThatThrownBy(() -> service.createHospitalAdmissionTransaction(
+                new PayMedicalTestRequest("HA9", PaymentMethod.CASH, null, false), "o", null))
+                .isInstanceOf(com.Hospital.api.common.exception.NotFoundException.class)
+                .satisfies(e -> assertThat(((com.Hospital.api.common.exception.NotFoundException) e).getErrorCode())
+                        .isEqualTo(10010));
+    }
 }

@@ -2,6 +2,8 @@ package com.Hospital.api.modules.payment.repository;
 
 import com.Hospital.api.modules.payment.entity.PaymentEvent;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -25,4 +27,8 @@ public interface PaymentEventRepository extends JpaRepository<PaymentEvent, UUID
     List<PaymentEvent> findTop50ByProviderAndOutcomeOrderByCreatedAtAsc(String provider, String outcome);
 
     List<PaymentEvent> findByTransactionIdOrderByCreatedAtAsc(UUID transactionId);
+
+    Page<PaymentEvent> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    Page<PaymentEvent> findByOutcomeOrderByCreatedAtDesc(String outcome, Pageable pageable);
 }

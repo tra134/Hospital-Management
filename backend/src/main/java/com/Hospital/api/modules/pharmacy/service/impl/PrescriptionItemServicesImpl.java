@@ -1,5 +1,6 @@
 package com.Hospital.api.modules.pharmacy.service.impl;
 
+import com.Hospital.api.modules.payment.constant.TransactionStatus;
 import com.Hospital.api.modules.pharmacy.dto.request.AddMedicineRequest;
 import com.Hospital.api.modules.pharmacy.dto.response.PrescriptionItemResponse;
 import com.Hospital.api.modules.pharmacy.entity.Medicine;
@@ -101,6 +102,11 @@ public class PrescriptionItemServicesImpl implements IPrescriptionItemServices {
     private static void requireNotDispensed(Prescription prescription) {
         if (prescription.getPharmacist() != null) {
             throw new BadRequestException("Prescription has been dispensed");
+        }
+        // The paid amount is not rechecked, so a paid prescription can no longer change
+        if (prescription.getTransaction() != null
+                && prescription.getTransaction().getStatus() == TransactionStatus.SUCCESS) {
+            throw new BadRequestException("Prescription has been paid and can no longer be edited", 10075);
         }
     }
 
