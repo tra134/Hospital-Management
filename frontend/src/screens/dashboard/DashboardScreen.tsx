@@ -14,7 +14,9 @@ import { colors, spacing, typography, borderRadius } from '../../theme';
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../../types';
 import { useAuth } from '../../context/AuthContext';
-import { staffTilesForRole, type StaffEntryScreen } from '../../navigation/staffRoles';
+import { canOpenStaffScreen, staffTilesForRole, type StaffEntryScreen } from '../../navigation/staffRoles';
+import { StaffBell } from './StaffBell';
+import { FollowUpCard } from './FollowUpCard';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 type TileRoute =
@@ -142,6 +144,7 @@ export const DashboardScreen: React.FC = () => {
         >
           {/* Greeting banner */}
           <View style={styles.banner}>
+            {canOpenStaffScreen(user.role, 'StaffNotifications') ? <StaffBell /> : null}
             <View style={styles.bannerContent}>
               <View style={styles.bannerHelloRow}>
                 <Ionicons name="sparkles-outline" size={18} color={colors.primary} />
@@ -159,6 +162,8 @@ export const DashboardScreen: React.FC = () => {
               </Text>
             </View>
           </View>
+
+          {user.role === 'User' ? <FollowUpCard /> : null}
 
           {/* Feature tiles */}
           <Text style={styles.sectionTitle}>Tiện ích</Text>

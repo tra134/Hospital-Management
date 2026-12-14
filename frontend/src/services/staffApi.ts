@@ -12,7 +12,13 @@ import type {
   DischargeDetails,
   DischargeForm,
   DischargeMedicine,
+  AcceptTransferForm,
+  DepartmentTransfer,
+  DepartmentTransferState,
   DoctorTest,
+  HeadDoctorMember,
+  HeadTreatmentRoom,
+  StaffNotification,
   HeadDoctorDaySchedule,
   HeadNurseSchedule,
   HistoryRecord,
@@ -367,4 +373,58 @@ export const headScheduleApi = {
 
   nurseRoomWeek: (roomId: number) =>
     apiRequest<HeadNurseSchedule[]>(`/head-nurse/schedules/rooms/${roomId}/examination-room-schedules`),
+};
+
+const TRANSFERS = '/department-transfers';
+
+/** Page numbers start at 1 here. */
+export const transferApi = {
+  request: (hospitalAdmissionId: string, toDepartmentId: number, reason: string) =>
+    apiRequest<DepartmentTransfer>(TRANSFERS, {
+      method: 'POST',
+      body: JSON.stringify({ hospitalAdmissionId, toDepartmentId, reason }),
+    }),
+
+  incoming: (state?: DepartmentTransferState, page = 1, limit = 10) =>
+    apiRequest<Paginated<DepartmentTransfer>>(`${TRANSFERS}/incoming${transferQuery(state, page, limit)}`),
+
+  outgoing: (state?: DepartmentTransferState, page = 1, limit = 10) =>
+    apiRequest<Paginated<DepartmentTransfer>>(`${TRANSFERS}/outgoing${transferQuery(state, page, limit)}`),
+
+  accept: (departmentTransferId: string, form: AcceptTransferForm) =>
+    apiRequest<DepartmentTransfer>(`${TRANSFERS}/${departmentTransferId}/accept`, {
+      method: 'PUT',
+      body: JSON.stringify(form),
+    }),
+
+  reject: (departmentTransferId: string, reason: string) =>
+    apiRequest<DepartmentTransfer>(`${TRANSFERS}/${departmentTransferId}/reject`, {
+      method: 'PUT',
+      body: JSON.stringify({ reason }),
+    }),
+
+  history: (hospitalAdmissionId: string) =>
+    apiRequest<DepartmentTransfer[]>(`${TRANSFERS}/admission/${hospitalAdmissionId}`),
+
+  /** Rooms and doctors a head doctor can pick; a head nurse uses inpatientApi.treatmentRooms / doctors. */
+  headDoctorRooms: () => apiRequest<HeadTreatmentRoom[]>('/head-doctor/schedules/treatment-rooms'),
+  headDoctorMembers: () => apiRequest<HeadDoctorMember[]>('/head-doctor/schedules/active-doctors'),
+};
+
+function transferQuery(state: DepartmentTransferState | undefined, page: number, limit: number) {
+  return `?${state ? `state=${state}&` : ''}page=${page}&limit=${limit}`;
+}
+
+const NOTIFICATIONS = '/staff-notifications';
+
+export const notificationApi = {
+  list: (unreadOnly = false, page = 1, limit = 10) =>
+    apiRequest<Paginated<StaffNotification>>(`${NOTIFICATIONS}?unreadOnly=${unreadOnly}&page=${page}&limit=${limit}`),
+
+  unreadCount: () => apiRequest<{ unread: number }>(`${NOTIFICATIONS}/unread-count`),
+
+  markRead: (staffNotificationId: string) =>
+    apiRequest<boolean>(`${NOTIFICATIONS}/${staffNotificationId}/read`, { method: 'PUT' }),
+
+  markAllRead: () => apiRequest<{ updated: number }>(`${NOTIFICATIONS}/read-all`, { method: 'PUT' }),
 };

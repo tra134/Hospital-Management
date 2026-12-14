@@ -1,6 +1,15 @@
 // Pure helpers shared by the staff screens.
 import { ApiError } from '../services/api';
-import type { AddMedicineForm, ChatMessage, ScheduleSession } from '../types/staff';
+import type { StaffScreenName } from '../navigation/staffRoles';
+import { canOpenStaffScreen } from '../navigation/staffRoles';
+import type {
+  AddMedicineForm,
+  ChatMessage,
+  DepartmentTransferState,
+  ScheduleSession,
+  StaffNotification,
+  StaffNotificationType,
+} from '../types/staff';
 
 /** Vietnamese texts for the backend messages the staff screens care about. */
 const FRIENDLY_MESSAGES: Record<string, string> = {
@@ -9,12 +18,23 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   'Hospital admission has been paid': 'Đợt nhập viện đã được thanh toán ra viện nên không thể thay đổi nữa.',
 };
 
-/** Replaces known backend messages by a friendly Vietnamese one; other messages stay as they are. */
-export const friendlyMessage = (message: string) => FRIENDLY_MESSAGES[message] ?? message;
+/** Vietnamese texts for the error codes of department transfers, admissions and rooms (statusCode). */
+export const ERROR_CODE_MESSAGES: Record<number, string> = {
+  10070: 'Chỉ có thể chuyển khoa cho bệnh nhân đang điều trị nội trú.',
+  10071: 'Bệnh nhân đang ở khoa này rồi, hãy chọn khoa khác.',
+  10072: 'Đã có một yêu cầu chuyển khoa đang chờ khoa đích trả lời.',
+  10012: 'Đợt nhập viện đã được thanh toán nên không thể thay đổi nữa.',
+  10062: 'Phòng điều trị đã đầy, hãy chọn phòng khác.',
+  10074: 'Bệnh nhân đã có một đợt nhập viện đang mở.',
+};
+
+/** Replaces a known error code or backend message by a friendly Vietnamese one; others stay as they are. */
+export const friendlyMessage = (message: string, code?: number) =>
+  (code !== undefined ? ERROR_CODE_MESSAGES[code] : undefined) ?? FRIENDLY_MESSAGES[message] ?? message;
 
 /** Resolves to `data`, or throws an Error whose message can be shown to the user. */
 export async function unwrap<T>(
-  request: Promise<{ success: boolean; message: string; data: T }>
+  request: Promise<{ success: boolean; message: string; data: T; statusCode?: number }>
 ): Promise<T> {
   let response;
   try {
@@ -22,7 +42,7 @@ export async function unwrap<T>(
   } catch (e) {
     throw new Error(e instanceof ApiError ? friendlyMessage(e.message) : 'Đã có lỗi xảy ra');
   }
-  if (!response.success) throw new Error(friendlyMessage(response.message || 'Đã có lỗi xảy ra'));
+  if (!response.success) throw new Error(friendlyMessage(response.message || 'Đã có lỗi xảy ra', response.statusCode));
   return response.data;
 }
 
@@ -118,3 +138,57 @@ export const TEST_STATE_LABELS = { WAITING: 'Chờ', PROCESSING: 'Đang xử lý
 export const DAY_LABELS: Record<number, string> = {
   1: 'Thứ hai', 2: 'Thứ ba', 3: 'Thứ tư', 4: 'Thứ năm', 5: 'Thứ sáu', 6: 'Thứ bảy', 7: 'Chủ nhật',
 };
+
+export const TRANSFER_STATE_LABELS: Record<DepartmentTransferState, string> = {
+  REQUESTED: 'Chờ trả lời',
+  ACCEPTED: 'Đã chấp nhận',
+  REJECTED: 'Đã từ chối',
+};
+
+/** Vietnamese title per notification type; the backend title is the fallback for new types. */
+export const NOTIFICATION_TITLES: Record<StaffNotificationType, string> = {
+  MEDICAL_TEST_ORDERED: 'Có chỉ định xét nghiệm mới',
+  MEDICAL_TEST_RESULT_READY: 'Có kết quả xét nghiệm',
+  PRESCRIPTION_READY: 'Đơn thuốc chờ cấp',
+  DEPARTMENT_TRANSFER_REQUESTED: 'Yêu cầu chuyển khoa mới',
+  DEPARTMENT_TRANSFER_ACCEPTED: 'Yêu cầu chuyển khoa đã được chấp nhận',
+  DEPARTMENT_TRANSFER_REJECTED: 'Yêu cầu chuyển khoa bị từ chối',
+  PAYMENT_REQUIRED: 'Cần thu tiền',
+};
+
+export const notificationTitle = (n: Pick<StaffNotification, 'type' | 'title'>) =>
+  NOTIFICATION_TITLES[n.type] ?? n.title ?? 'Thông báo';
+
+export interface NotificationTarget {
+  name: StaffScreenName;
+  params?: Record<string, string>;
+}
+
+/** Screen to open for a notification, or null when this role has nothing to open for it. */
+export function notificationTarget(
+  n: Pick<StaffNotification, 'referenceType' | 'referenceId'>,
+  role: string | null | undefined
+): NotificationTarget | null {
+  const id = n.referenceId ?? '';
+  const pick = (name: StaffScreenName, params?: Record<string, string>) =>
+    canOpenStaffScreen(role, name) ? { name, params } : null;
+  switch (n.referenceType) {
+    case 'MEDICAL_TEST':
+      return (
+        (id ? pick('LabComplete', { medicalTestId: id }) : null) ??
+        pick('CashierPayment') ??
+        pick('DoctorToday')
+      );
+    case 'PRESCRIPTION':
+      return (id ? pick('PharmacistPrescriptionDetail', { prescriptionId: id }) : null) ?? pick('CashierPayment');
+    case 'DEPARTMENT_TRANSFER':
+      return pick('DepartmentTransfers');
+    case 'HOSPITAL_ADMISSION':
+      return pick('CashierPayment') ?? pick('InpatientBeds');
+    default:
+      return null;
+  }
+}
+
+/** The bell shows at most "99+". */
+export const unreadBadge = (count: number) => (count > 99 ? '99+' : String(count));

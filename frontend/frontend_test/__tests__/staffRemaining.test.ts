@@ -21,7 +21,7 @@ const call = (i = 0) => {
 
 describe('remaining staff screens: roles', () => {
   it('lab technician gets the lab screens and a tile', () => {
-    expect(staffScreensForRole('LaboratoryTechnician')).toEqual(['LabQueue', 'LabComplete']);
+    expect(staffScreensForRole('LaboratoryTechnician')).toEqual(['LabQueue', 'LabComplete', 'StaffNotifications']);
     expect(staffTilesForRole('LaboratoryTechnician').map((t) => t.route)).toEqual(['LabQueue']);
   });
 

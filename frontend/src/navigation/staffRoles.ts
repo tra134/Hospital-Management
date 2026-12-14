@@ -12,6 +12,8 @@ const DOCTOR: StaffScreenName[] = [
   'DoctorTests',
   'DoctorAdmission',
   'DoctorHistory',
+  'DoctorTransfer',
+  'StaffNotifications',
 ];
 // Inpatient screens are open to every nurse: the backend checks the room schedule of the account.
 const NURSE: StaffScreenName[] = [
@@ -21,6 +23,7 @@ const NURSE: StaffScreenName[] = [
   'InpatientRooms',
   'InpatientBeds',
   'InpatientPatient',
+  'StaffNotifications',
 ];
 
 /**
@@ -29,13 +32,13 @@ const NURSE: StaffScreenName[] = [
  */
 export const staffRoleScreens: Record<string, StaffScreenName[]> = {
   Doctor: DOCTOR,
-  HeadDoctor: [...DOCTOR, 'HeadDoctorSchedule'],
+  HeadDoctor: [...DOCTOR, 'HeadDoctorSchedule', 'DepartmentTransfers'],
   Nurse: NURSE,
-  HeadNurse: [...NURSE, 'HeadNurseSchedule'],
-  Cashier: ['CashierPayment'],
-  Pharmacist: ['PharmacistPrescriptions', 'PharmacistPrescriptionDetail', 'PharmacistMedicines'],
-  SupportAgent: ['SupportConversations', 'SupportChat'],
-  LaboratoryTechnician: ['LabQueue', 'LabComplete'],
+  HeadNurse: [...NURSE, 'HeadNurseSchedule', 'DepartmentTransfers'],
+  Cashier: ['CashierPayment', 'StaffNotifications'],
+  Pharmacist: ['PharmacistPrescriptions', 'PharmacistPrescriptionDetail', 'PharmacistMedicines', 'StaffNotifications'],
+  SupportAgent: ['SupportConversations', 'SupportChat', 'StaffNotifications'],
+  LaboratoryTechnician: ['LabQueue', 'LabComplete', 'StaffNotifications'],
 };
 
 /** Web paths for `linking.config.screens`. */
@@ -63,6 +66,9 @@ export const staffLinking: Record<StaffScreenName, string> = {
   DoctorHistory: 'staff/doctor/exams/:medicalExaminationId/history/:historyId',
   HeadDoctorSchedule: 'staff/head-doctor/schedule',
   HeadNurseSchedule: 'staff/head-nurse/schedule',
+  DepartmentTransfers: 'staff/transfers',
+  DoctorTransfer: 'staff/doctor/transfer/:hospitalAdmissionId',
+  StaffNotifications: 'staff/notifications',
 };
 
 export const staffScreensForRole = (role: string | null | undefined): StaffScreenName[] =>
@@ -85,7 +91,8 @@ export type StaffEntryScreen =
   | 'InpatientBeds'
   | 'NurseQueue'
   | 'HeadDoctorSchedule'
-  | 'HeadNurseSchedule';
+  | 'HeadNurseSchedule'
+  | 'DepartmentTransfers';
 
 export interface StaffTile {
   title: string;
@@ -105,6 +112,7 @@ const STAFF_TILES: StaffTile[] = [
   { title: 'Hàng chờ xét nghiệm', description: 'Nhận mẫu và tải kết quả xét nghiệm', icon: 'flask-outline', route: 'LabQueue' },
   { title: 'Lịch trực bác sĩ', description: 'Xem lịch trực của khoa (chỉ đọc)', icon: 'calendar-number-outline', route: 'HeadDoctorSchedule' },
   { title: 'Lịch trực điều dưỡng', description: 'Xem lịch trực của khoa (chỉ đọc)', icon: 'people-outline', route: 'HeadNurseSchedule' },
+  { title: 'Yêu cầu chuyển khoa', description: 'Duyệt bệnh nhân khoa khác chuyển đến, theo dõi yêu cầu đã gửi', icon: 'swap-horizontal-outline', route: 'DepartmentTransfers' },
   { title: 'Thu ngân', description: 'Tra cứu mã thanh toán và thu tiền mặt', icon: 'cash-outline', route: 'CashierPayment' },
   { title: 'Đơn thuốc chờ cấp', description: 'Xem đơn và xác nhận đã cấp thuốc', icon: 'bandage-outline', route: 'PharmacistPrescriptions' },
   { title: 'Tra cứu thuốc', description: 'Tên thuốc, đơn vị, giá và tồn kho', icon: 'search-outline', route: 'PharmacistMedicines' },
