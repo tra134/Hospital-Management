@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, borderRadius, shadows } from '../../theme';
+import { colors, spacing, typography, borderRadius } from '../../theme';
 import { Button } from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { bookingApi } from '../../services/api';
@@ -16,7 +15,6 @@ const MAX_WIDTH = 1100;
 const PADDING = spacing.lg;
 const GAP = spacing.md;
 
-const HERO_IMAGE = 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=800&q=80';
 const ABOUT_IMAGE = 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=800&q=80';
 
 const stats = [
@@ -170,15 +168,11 @@ export const HomeScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Hero */}
         <View style={styles.hero}>
-          <Image source={{ uri: HERO_IMAGE }} style={styles.heroImage} resizeMode="cover" />
-          <LinearGradient
-            colors={['rgba(2, 62, 138, 0.92)', 'rgba(0, 119, 182, 0.75)', 'rgba(0, 180, 216, 0.35)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroOverlay}
-          />
           <View style={[styles.content, styles.heroContent]}>
-            <Text style={styles.heroBadge}>Hospital Management</Text>
+            <View style={styles.heroBadge}>
+              <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
+              <Text style={styles.heroBadgeText}>Hospital Management</Text>
+            </View>
             <Text style={[styles.heroTitle, !isWide && styles.heroTitleSmall]}>
               Chăm sóc sức khỏe tận tâm cho mọi gia đình
             </Text>
@@ -187,14 +181,12 @@ export const HomeScreen: React.FC = () => {
               điện thoại hoặc máy tính và theo dõi hồ sơ sức khỏe của bạn mọi lúc.
             </Text>
             <View style={styles.heroActions}>
-              <Button title="Đặt lịch khám" size="lg" variant="secondary" onPress={goBooking} />
+              <Button title="Đặt lịch khám" size="lg" onPress={goBooking} />
               {isAuthenticated ? (
                 <Button
                   title="Vào trang tổng quan"
                   size="lg"
                   variant="outline"
-                  style={styles.heroOutline}
-                  textStyle={styles.heroOutlineText}
                   onPress={() => navigation.navigate('Dashboard')}
                 />
               ) : (
@@ -202,14 +194,12 @@ export const HomeScreen: React.FC = () => {
                   title="Đăng nhập"
                   size="lg"
                   variant="outline"
-                  style={styles.heroOutline}
-                  textStyle={styles.heroOutlineText}
                   onPress={() => navigation.navigate('Login')}
                 />
               )}
             </View>
             <View style={styles.heroHotline}>
-              <Ionicons name="call" size={18} color={colors.white} />
+              <Ionicons name="call-outline" size={18} color={colors.primary} />
               <Text style={styles.heroHotlineText}>Hotline đặt lịch: 1900 1234</Text>
             </View>
           </View>
@@ -231,7 +221,7 @@ export const HomeScreen: React.FC = () => {
 
           {/* Emergency notice */}
           <View style={styles.emergency}>
-            <Ionicons name="alert-circle" size={28} color={colors.white} />
+            <Ionicons name="alert-circle-outline" size={28} color={colors.error} />
             <View style={styles.flex}>
               <Text style={styles.emergencyTitle}>Cấp cứu: gọi 115</Text>
               <Text style={styles.emergencyText}>
@@ -369,34 +359,31 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: MAX_WIDTH + PADDING * 2, alignSelf: 'center', paddingHorizontal: PADDING },
   flex: { flex: 1 },
 
-  hero: { minHeight: 440, justifyContent: 'center', overflow: 'hidden' },
-  heroImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  heroOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  hero: { minHeight: 440, justifyContent: 'center', backgroundColor: colors.lavender[100] },
   heroContent: { paddingVertical: spacing.xxl },
+  heroBadgeText: { ...typography.bodySmall, color: colors.primaryDark, fontWeight: '600' },
   heroBadge: {
-    ...typography.bodySmall,
-    color: colors.white,
-    fontWeight: '600',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: colors.lavender[200],
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.full,
     marginBottom: spacing.md,
   },
-  heroTitle: { fontSize: 40, lineHeight: 50, fontWeight: '700', color: colors.white, maxWidth: 640 },
+  heroTitle: { fontSize: 40, lineHeight: 50, fontWeight: '800', color: colors.text, maxWidth: 640 },
   heroTitleSmall: { fontSize: 30, lineHeight: 38 },
-  heroText: { ...typography.body, color: colors.white, opacity: 0.95, marginTop: spacing.md, maxWidth: 600 },
+  heroText: { ...typography.body, color: colors.textSecondary, marginTop: spacing.md, maxWidth: 600 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.lg },
-  heroOutline: { borderColor: colors.white },
-  heroOutlineText: { color: colors.white },
   heroHotline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg },
-  heroHotlineText: { ...typography.body, color: colors.white, fontWeight: '600' },
+  heroHotlineText: { ...typography.body, color: colors.text, fontWeight: '600' },
 
   body: { paddingBottom: spacing.xxl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   sectionSpacing: { marginTop: spacing.xxl },
-  sectionTitle: { ...typography.h2, color: colors.primaryDark, marginTop: spacing.xxl, marginBottom: spacing.sm },
+  sectionTitle: { ...typography.h2, color: colors.text, marginTop: spacing.xxl, marginBottom: spacing.sm },
   sectionText: { ...typography.body, color: colors.textSecondary, marginBottom: spacing.md },
 
   statsGrid: { marginTop: -spacing.xl },
@@ -405,7 +392,6 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
     alignItems: 'center',
-    ...shadows.md,
   },
   statValue: { fontSize: 30, lineHeight: 38, fontWeight: '700', color: colors.primary },
   statLabel: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center' },
@@ -414,15 +400,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     alignItems: 'flex-start',
-    backgroundColor: colors.error,
+    backgroundColor: colors.errorSoft,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
     marginTop: spacing.xl,
   },
-  emergencyTitle: { ...typography.h3, color: colors.white },
-  emergencyText: { ...typography.bodySmall, color: colors.white, marginTop: spacing.xs },
+  emergencyTitle: { ...typography.h3, color: colors.error },
+  emergencyText: { ...typography.bodySmall, color: colors.text, marginTop: spacing.xs },
 
-  card: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, overflow: 'hidden', ...shadows.sm },
+  card: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, overflow: 'hidden' },
   cardImage: { width: '100%', aspectRatio: 4 / 3 },
   cardBody: { padding: spacing.md },
   cardTitle: { ...typography.body, fontWeight: '600', color: colors.text, marginBottom: spacing.xs },
@@ -432,15 +418,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
-    borderTopWidth: 4,
-    borderTopColor: colors.primary,
-    ...shadows.sm,
   },
   stepHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   stepNumber: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: borderRadius.full,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -453,7 +436,7 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: borderRadius.full,
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
@@ -463,17 +446,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  infoTitle: { ...typography.h3, color: colors.primaryDark, marginBottom: spacing.md },
+  infoTitle: { ...typography.h3, color: colors.text, marginBottom: spacing.md },
   hoursRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: spacing.md,
     paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
   },
   hoursDay: { ...typography.body, color: colors.text },
   hoursTime: { ...typography.body, color: colors.primary, fontWeight: '600', textAlign: 'right' },
@@ -486,13 +465,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
     padding: spacing.md,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.secondary,
   },
   faqQuestion: { ...typography.body, fontWeight: '600', color: colors.text, marginBottom: spacing.xs },
 
-  footer: { backgroundColor: colors.primaryDark, paddingVertical: spacing.xl },
-  footerBrand: { ...typography.h3, color: colors.white, marginBottom: spacing.sm },
-  footerText: { ...typography.bodySmall, color: colors.white },
-  footerNote: { ...typography.caption, color: colors.primaryLight, marginTop: spacing.sm },
+  footer: { backgroundColor: colors.lavender[200], paddingVertical: spacing.xl },
+  footerBrand: { ...typography.h3, color: colors.text, marginBottom: spacing.sm },
+  footerText: { ...typography.bodySmall, color: colors.text },
+  footerNote: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.sm },
 });

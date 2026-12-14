@@ -1,10 +1,10 @@
-import { colors, spacing, borderRadius, typography, shadows } from '../../src/theme';
+import { colors, spacing, borderRadius, typography } from '../../src/theme';
 
 describe('Theme', () => {
   describe('colors', () => {
     it('should have primary color defined', () => {
       expect(colors.primary).toBeDefined();
-      expect(colors.primary).toBe('#0077B6');
+      expect(colors.primary).toBe('#6B58B5');
     });
 
     it('should have all required color categories', () => {
@@ -35,12 +35,12 @@ describe('Theme', () => {
 
   describe('spacing', () => {
     it('should have all spacing values', () => {
-      expect(spacing.xs).toBe(4);
-      expect(spacing.sm).toBe(8);
-      expect(spacing.md).toBe(16);
-      expect(spacing.lg).toBe(24);
-      expect(spacing.xl).toBe(32);
-      expect(spacing.xxl).toBe(48);
+      expect(spacing.xs).toBe(6);
+      expect(spacing.sm).toBe(12);
+      expect(spacing.md).toBe(20);
+      expect(spacing.lg).toBe(28);
+      expect(spacing.xl).toBe(40);
+      expect(spacing.xxl).toBe(64);
     });
 
     it('should have ascending spacing values', () => {
@@ -93,18 +93,20 @@ describe('Theme', () => {
     });
   });
 
-  describe('shadows', () => {
-    it('should have all shadow levels', () => {
-      expect(shadows.sm).toBeDefined();
-      expect(shadows.md).toBeDefined();
-      expect(shadows.lg).toBeDefined();
+  describe('soft UI', () => {
+    it('has a lavender scale from 50 to 900', () => {
+      expect(Object.keys(colors.lavender)).toHaveLength(10);
+      expect(colors.lavender[600]).toBe(colors.primary);
     });
 
-    it('should have shadow properties', () => {
-      expect(shadows.sm.shadowColor).toBeDefined();
-      expect(shadows.sm.shadowOffset).toBeDefined();
-      expect(shadows.sm.shadowOpacity).toBeDefined();
-      expect(shadows.sm.shadowRadius).toBeDefined();
+    it('uses pill radius for full', () => {
+      expect(borderRadius.full).toBe(999);
+      expect(borderRadius.lg).toBe(24);
+    });
+
+    it('uses bold headings and light body text', () => {
+      expect(Number(typography.h1.fontWeight)).toBeGreaterThanOrEqual(700);
+      expect(Number(typography.body.fontWeight)).toBeLessThanOrEqual(400);
     });
   });
 });
