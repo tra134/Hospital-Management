@@ -38,13 +38,22 @@ const errorRateMetric = new Rate('error_rate');
 
 // ── Options ───────────────────────────────────────────────────────────
 export const options = {
-  stages: [
-    { duration: '15s', target: 10 },
-    { duration: '60s', target: 10 },
-    { duration: '15s', target: 0 },
-  ],
+  scenarios: {
+    // Cold start (JVM, first database connections) is measured here but no threshold applies to it.
+    warmup: { executor: 'constant-vus', vus: 5, duration: '15s', exec: 'default' },
+    main: {
+      executor: 'ramping-vus',
+      startTime: '15s',
+      startVUs: 0,
+      stages: [
+        { duration: '15s', target: 10 },
+        { duration: '60s', target: 10 },
+        { duration: '15s', target: 0 },
+      ],
+    },
+  },
   thresholds: {
-    http_req_duration: ['p(95)<800'],
+    'http_req_duration{scenario:main}': ['p(95)<800'],
   },
 };
 
@@ -74,7 +83,7 @@ export default function (data) {
 
   // ── 2. Wrong Password → expect 401 ──
   group('Wrong Password', () => {
-    const res = loginWithPassword(data.phone, 'WrongPassword!!!');
+    const res = loginWithPassword(data.phone, 'WrongPassword!!!', [401]);
     const is401 = check(res, { 'wrong-pw → 401': (r) => r.status === 401 });
     if (is401) {
       wrongPwOk.add(1);
@@ -92,7 +101,7 @@ export default function (data) {
     const res = postJson('/login-password', {
       emailOrPhoneNumber: '',
       passwordOrOTP: 'test',
-    });
+    }, {}, [400, 401]);
     const isClientErr = check(res, {
       'missing-phone → 4xx': (r) => r.status >= 400 && r.status < 500,
     });
@@ -111,7 +120,7 @@ export default function (data) {
   group('Invalid Token', () => {
     const res = getJson('/check-token', {
       token: 'invalid.jwt.token.12345',
-    });
+    }, [401]);
     const is401 = check(res, { 'bad-token → 401': (r) => r.status === 401 });
     if (is401) {
       badTokenOk.add(1);
@@ -132,6 +141,7 @@ export default function (data) {
       {
         headers: { 'Content-Type': 'application/json' },
         tags: { name: '/login-password-malformed' },
+        responseCallback: http.expectedStatuses(400),
       }
     );
     const is400 = check(res, { 'bad-json → 400': (r) => r.status === 400 });
@@ -146,9 +156,9 @@ export default function (data) {
 
   sleep(0.2);
 
-  // ── 6. Non-existent endpoint → expect 403 (Security) or 404 (MVC) ──
+  // ── 6. Non-existent endpoint → expect 401 (no valid token) or 404 (MVC) ──
   group('Not Found', () => {
-    const res = getJson('/nonexistent-endpoint');
+    const res = getJson('/nonexistent-endpoint', {}, [401, 404]);
     const isClientErr = check(res, {
       'not-found → 4xx': (r) => r.status >= 400 && r.status < 500,
     });

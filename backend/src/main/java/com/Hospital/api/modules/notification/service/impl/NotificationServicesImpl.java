@@ -6,6 +6,7 @@ import com.Hospital.api.common.dto.PaginationResponse;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.notification.entity.Notification;
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.modules.notification.repository.NotificationRepository;
 import com.Hospital.api.modules.account.service.IAccountServices;
 import com.Hospital.api.modules.notification.service.INotificationServices;
@@ -35,7 +36,7 @@ public class NotificationServicesImpl implements INotificationServices {
         Account account = accountServices.findAccountByToken(authorization);
         Notification notification = notificationRepository
                 .findByNotificationIdAndAccount(notificationId, account)
-                .orElseThrow(() -> new BadRequestException("Notification not found", 10009));
+                .orElseThrow(() -> new NotFoundException("Notification not found", 10009));
 
         notification.setState(state);
 

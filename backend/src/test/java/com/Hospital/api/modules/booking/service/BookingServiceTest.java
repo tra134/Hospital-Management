@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.booking.service;
 
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.common.exception.ConflictException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.common.exception.StatusCodeException;
 import com.Hospital.api.modules.account.service.IAccountServices;
@@ -137,7 +138,7 @@ class BookingServiceTest {
         givenSlot(slot("a-1", schedule(1, 100), 5, 5));
 
         assertThatThrownBy(() -> bookingServices.createBookingAndPayment("t", request("a-1"), null))
-                .isInstanceOf(BadRequestException.class).hasMessageContaining("full");
+                .isInstanceOf(ConflictException.class).hasMessageContaining("full");
     }
 
     @Test
@@ -149,7 +150,7 @@ class BookingServiceTest {
                 .thenReturn(2L);
 
         assertThatThrownBy(() -> bookingServices.createBookingAndPayment("t", request("a-1"), null))
-                .isInstanceOf(BadRequestException.class).hasMessageContaining("full");
+                .isInstanceOf(ConflictException.class).hasMessageContaining("full");
         verify(transactionRepository, never()).save(any());
     }
 

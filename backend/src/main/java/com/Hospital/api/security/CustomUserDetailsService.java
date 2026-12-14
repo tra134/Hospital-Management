@@ -35,6 +35,11 @@ public class CustomUserDetailsService implements UserDetailsService {
         return new CustomUserDetails(account, secretHashPassword);
     }
 
+    /** Wraps an account that was already read, so login does not read it a second time. */
+    public CustomUserDetails toUserDetails(Account account) {
+        return new CustomUserDetails(account, secretHashPassword);
+    }
+
     public UserDetails loadUserById(String userId) throws UsernameNotFoundException {
         Account account = accountRepository.findAccountByUserIdAndDeletedIsFalse(UUID.fromString(userId));
 

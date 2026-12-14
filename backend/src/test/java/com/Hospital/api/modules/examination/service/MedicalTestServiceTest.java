@@ -1,6 +1,9 @@
 package com.Hospital.api.modules.examination.service;
 
 import com.Hospital.api.common.exception.BadRequestException;
+import com.Hospital.api.modules.staff.entity.Cashier;
+import com.Hospital.api.common.exception.NotFoundException;
+import com.Hospital.api.common.exception.AccessDeniedException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
 import com.Hospital.api.modules.account.entity.Account;
 import com.Hospital.api.modules.account.service.IAccountServices;
@@ -205,10 +208,53 @@ class MedicalTestServiceTest {
         test.setMedicalService(new MedicalService());
         test.setHospitalAdmission(admission);
         when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1")).thenReturn(Optional.of(test));
+        when(accountServices.findAccountByToken("t")).thenReturn(owner);
 
-        var result = service.patientGetMedicalTestDetails("MT1");
+        var result = service.patientGetMedicalTestDetails("t", "MT1");
 
         assertThat(result.patientProfile().fullName()).isEqualTo("Nguyen Van A");
+    }
+
+    private MedicalTest testOwnedBy(Account owner) {
+        HospitalAdmission admission = new HospitalAdmission();
+        admission.setPatientProfile(profile(owner, false));
+        MedicalTest test = new MedicalTest();
+        test.setMedicalService(new MedicalService());
+        test.setHospitalAdmission(admission);
+        return test;
+    }
+
+    @Test
+    @DisplayName("A patient cannot read another patient's medical test")
+    void patientDetails_otherAccountDenied() {
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1"))
+                .thenReturn(Optional.of(testOwnedBy(account())));
+        when(accountServices.findAccountByToken("t")).thenReturn(account());
+
+        assertThatThrownBy(() -> service.patientGetMedicalTestDetails("t", "MT1"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("A staff member can read any medical test")
+    void patientDetails_staffAllowed() {
+        Account staffAccount = account();
+        staffAccount.setStaff(new Cashier());
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("MT1"))
+                .thenReturn(Optional.of(testOwnedBy(account())));
+        when(accountServices.findAccountByToken("t")).thenReturn(staffAccount);
+
+        assertThat(service.patientGetMedicalTestDetails("t", "MT1")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("An unknown medical test code is a 404, not a 400")
+    void patientDetails_unknownCode() {
+        when(accountServices.findAccountByToken("t")).thenReturn(account());
+        when(medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse("NOPE")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.patientGetMedicalTestDetails("t", "NOPE"))
+                .isInstanceOf(NotFoundException.class);
     }
 
     @Test

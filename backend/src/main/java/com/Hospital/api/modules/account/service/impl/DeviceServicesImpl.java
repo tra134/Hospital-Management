@@ -20,11 +20,14 @@ public class DeviceServicesImpl implements IDeviceServices {
 
     private final DeviceRepository deviceRepository;
     private final JwtTokenProvider tokenProvider;
+    private final DeviceAuthorizationCache authorizationCache;
 
     public DeviceServicesImpl(DeviceRepository deviceRepository,
-                              JwtTokenProvider tokenProvider) {
+                              JwtTokenProvider tokenProvider,
+                              DeviceAuthorizationCache authorizationCache) {
         this.deviceRepository = deviceRepository;
         this.tokenProvider = tokenProvider;
+        this.authorizationCache = authorizationCache;
     }
 
     @Override
@@ -71,18 +74,27 @@ public class DeviceServicesImpl implements IDeviceServices {
 
     @Override
     public boolean checkAuthorizationDevice(String tokenId) {
+        if (authorizationCache.isAuthorized(tokenId)) {
+            return true;
+        }
         Optional<Device> optionalDevice = deviceRepository.findByJwtTokenId(tokenId);
-        return optionalDevice.isPresent() && !optionalDevice.get().isDeleted();
+        boolean authorized = optionalDevice.isPresent() && !optionalDevice.get().isDeleted();
+        if (authorized) {
+            authorizationCache.markAuthorized(tokenId);
+        }
+        return authorized;
     }
 
     @Override
     public boolean deleteDeviceJwtToken(String tokenId) {
         Optional<Device> optionalDevice = deviceRepository.findByJwtTokenId(tokenId);
         if (optionalDevice.isEmpty()) {
+            authorizationCache.evict(tokenId);
             return false;
         }
 
         deviceRepository.delete(optionalDevice.get());
+        authorizationCache.evict(tokenId);
         return true;
     }
 
@@ -106,6 +118,7 @@ public class DeviceServicesImpl implements IDeviceServices {
         }
 
         deviceRepository.delete(optionalDevice.get());
+        authorizationCache.evict(logoutTokenId);
         return true;
     }
 
@@ -113,7 +126,10 @@ public class DeviceServicesImpl implements IDeviceServices {
     public boolean remoteLogoutAll(Account account,
                                    String jwtTokenId) {
         List<Device> devices = deviceRepository.findOtherDevices(account, jwtTokenId);
-        devices.forEach(deviceRepository::delete);
+        devices.forEach(device -> {
+            deviceRepository.delete(device);
+            authorizationCache.evict(device.getJwtTokenId());
+        });
         return true;
     }
 }

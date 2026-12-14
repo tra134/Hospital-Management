@@ -1,6 +1,6 @@
 package com.Hospital.api.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
 import com.Hospital.api.common.exception.AccessDeniedException;
 import com.Hospital.api.modules.account.service.IDeviceServices;
 import jakarta.servlet.FilterChain;
@@ -13,8 +13,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -22,7 +20,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService userDetailsService;
     private final IDeviceServices deviceServices;
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public JwtAuthenticationFilter(
             JwtTokenProvider jwtTokenProvider,
@@ -50,13 +47,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         try {
             String jwt = getJwtFromRequest(request);
-            if (jwt != null && jwtTokenProvider.validateToken(jwt)) {
-                String tokenId = jwtTokenProvider.getTokenIdFromJwt(jwt);
+            if (jwt != null) {
+                // Parse once: the signature check and both claims come from the same parse.
+                Claims claims = jwtTokenProvider.parseToken(jwt);
+                String tokenId = claims.get("tokenId", String.class);
                 if (!deviceServices.checkAuthorizationDevice(tokenId)) {
                     throw new AccessDeniedException("Unauthorized device");
                 }
 
-                String userId = jwtTokenProvider.getUserIdFromJwt(jwt);
+                String userId = claims.getSubject();
                 CustomUserDetails userDetails = (CustomUserDetails) userDetailsService.loadUserById(userId);
 
                 UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
@@ -66,25 +65,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authenticationToken);
             }
         } catch (Exception ex) {
-            writeUnauthorizedResponse(response);
+            RestAuthenticationEntryPoint.writeUnauthorized(response);
             return;
         }
 
         filterChain.doFilter(request, response);
-    }
-
-    private void writeUnauthorizedResponse(HttpServletResponse response) throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("success", false);
-        body.put("message", "Access Denied");
-        body.put("result", "Please login again!");
-        body.put("statusCode", HttpServletResponse.SC_UNAUTHORIZED);
-
-        response.getWriter().write(objectMapper.writeValueAsString(body));
-        response.getWriter().flush();
     }
 }

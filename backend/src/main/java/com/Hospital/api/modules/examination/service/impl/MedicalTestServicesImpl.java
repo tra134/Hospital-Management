@@ -1,6 +1,7 @@
 package com.Hospital.api.modules.examination.service.impl;
 
 import com.Hospital.api.common.dto.PaginationResponse;
+import com.Hospital.api.common.exception.AccessDeniedException;
 import com.Hospital.api.common.exception.BadRequestException;
 import com.Hospital.api.common.exception.NotFoundException;
 import com.Hospital.api.integration.cloudinary.ICloudinaryServices;
@@ -148,9 +149,17 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
     }
 
     @Override
-    public PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String medicalTestCode) {
+    public PatientMedicalTestDetailsResponse patientGetMedicalTestDetails(String authorization, String medicalTestCode) {
+        Account account = accountServices.findAccountByToken(authorization);
         MedicalTest medicalTest = medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse(medicalTestCode)
-                .orElseThrow(() -> new BadRequestException("Not found medical test", 10010));
+                .orElseThrow(() -> new NotFoundException("Not found medical test", 10010));
+
+        // Only the owner of the profile or a staff member may see the test
+        Account owner = patientProfileOf(medicalTest).getAccount();
+        boolean isOwner = owner != null && owner.getUserId().equals(account.getUserId());
+        if (!isOwner && account.getStaff() == null) {
+            throw new AccessDeniedException("Medical test does not belong to this account");
+        }
 
         if (isPaid(medicalTest)) {
             throw new BadRequestException("This medical test has been paid", 10011);
@@ -167,7 +176,7 @@ public class MedicalTestServicesImpl implements IMedicalTestServices {
         }
         Account account = accountServices.findAccountByToken(authorization);
         MedicalTest medicalTest = medicalTestRepository.findByMedicalTestCodeAndDeletedIsFalse(request.referenceCode())
-                .orElseThrow(() -> new BadRequestException("Not found medical test", 10010));
+                .orElseThrow(() -> new NotFoundException("Not found medical test", 10010));
         Account owner = patientProfileOf(medicalTest).getAccount();
         if (owner == null || !owner.getUserId().equals(account.getUserId())) {
             throw new BadRequestException("Medical test does not belong to this account", 403);
