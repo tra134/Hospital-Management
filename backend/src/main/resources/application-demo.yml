@@ -1,0 +1,22 @@
+# Public demo profile: SPRING_PROFILES_ACTIVE=demo.
+# Hardened like prod (no SQL logging, quiet logs, no error details) but it is NOT the prod profile,
+# so demo login (@Profile("!prod") + APP_DEMO_ENABLED=true) still works. Secrets come from the environment.
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+spring:
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+logging:
+  level:
+    root: INFO
+    com.Hospital.api: INFO
+    org.hibernate.SQL: WARN
+    org.springframework.security: WARN

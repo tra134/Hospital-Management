@@ -1,0 +1,46 @@
+# Fly.io config. Run `fly` commands from the backend/ directory. See docs/deploy.md.
+# Only non-secret values here. Secrets go in `fly secrets` (DB_PASSWORD, JWT_SECRET, ...).
+app = "hospital-management"        # must be globally unique: change it if `fly apps create` says taken
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # "demo" = prod-like hardening but demo login works (the prod profile disables it).
+  SPRING_PROFILES_ACTIVE = "demo"
+  APP_DEMO_ENABLED = "true"          # set to "false" after the interview
+  DB_POOL_SIZE = "5"                 # Supabase connection limit
+  SERVER_CALLBACK_URL = "https://hospital-management.fly.dev/api"
+  APP_FRONTEND_URL = "https://YOUR-APP.vercel.app"
+  CORS_ALLOWED_ORIGINS = "https://YOUR-APP.vercel.app"
+
+# [[services]] is used instead of [http_service] because it supports a TCP health check. The API has
+# no actuator and no public GET that returns 2xx without touching the database (an HTTP check would
+# need 2xx), so the check passes once the JVM listens on 8080.
+[[services]]
+  protocol = "tcp"
+  internal_port = 8080
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  # Set to 1 before a live demo so the first request does not wait for a cold start (~30-60 s).
+  min_machines_running = 0
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+  [[services.tcp_checks]]
+    grace_period = "90s"
+    interval = "30s"
+    timeout = "5s"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
